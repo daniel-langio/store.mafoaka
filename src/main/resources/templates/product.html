@@ -6,9 +6,20 @@
 <main class="page">
   <p class="crumbs"><a th:href="@{/}">All products</a> / <a th:href="@{/(category=${product.category})}" th:text="${product.category}">Category</a></p>
   <section class="detail">
-    <div class="pimg" th:style="${product.imageKey == null} ? ('background:' + ${product.color})">
-      <img th:if="${product.imageKey != null}" th:src="${product.fullUrl}" th:alt="${product.name}">
-      <span th:if="${product.imageKey == null}">M</span><small th:if="${product.digital}" class="tag">DIGITAL</small>
+    <div class="gallery" data-gallery th:if="${!images.isEmpty()}">
+      <div class="pimg stage">
+        <img class="main" data-main th:src="${images[0].fullUrl}" th:alt="${product.name}" title="Click to enlarge">
+        <small th:if="${product.digital}" class="tag">DIGITAL</small>
+        <div th:replace="~{fragments :: heart(${product}, ${favIds.contains(product.id)})}"></div>
+        <button type="button" class="nav prev" data-nav="-1" aria-label="Previous photo" th:if="${images.size() > 1}">‹</button>
+        <button type="button" class="nav next" data-nav="1" aria-label="Next photo" th:if="${images.size() > 1}">›</button>
+      </div>
+      <div class="thumbs" th:if="${images.size() > 1}">
+        <button type="button" class="thumb" th:each="im, st : ${images}" th:classappend="${st.first} ? 'on'" th:attr="data-full=${im.fullUrl},aria-label='Photo ' + ${st.count}"><img th:src="${im.thumbUrl}" alt=""></button>
+      </div>
+    </div>
+    <div class="pimg" th:if="${images.isEmpty()}" th:style="'background:' + ${product.color}">
+      <span>M</span><small th:if="${product.digital}" class="tag">DIGITAL</small>
       <div th:replace="~{fragments :: heart(${product}, ${favIds.contains(product.id)})}"></div>
     </div>
     <div class="pinfo">

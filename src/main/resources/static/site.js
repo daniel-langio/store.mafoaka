@@ -47,3 +47,44 @@ document.addEventListener("click", e => {
 document.body.addEventListener("htmx:afterSwap", e => {
   if (e.target.querySelector("#thanks")) setTimeout(() => drawer.classList.remove("open"), 2500);
 });
+
+// product gallery: arrows, thumbnails, click-to-enlarge lightbox
+const gallery = document.querySelector("[data-gallery]");
+if (gallery) {
+  const main = gallery.querySelector("[data-main]");
+  const thumbs = [...gallery.querySelectorAll(".thumb")];
+  const urls = thumbs.length ? thumbs.map(t => t.dataset.full) : [main.getAttribute("src")];
+  let idx = 0;
+  const lb = document.createElement("div");
+  lb.id = "lb";
+  lb.innerHTML = '<button class="x" aria-label="Close">✕</button><img alt=""><button class="p" aria-label="Previous photo">‹</button><button class="n" aria-label="Next photo">›</button>';
+  document.body.append(lb);
+  const lbImg = lb.querySelector("img");
+  if (urls.length < 2) lb.querySelectorAll(".p,.n").forEach(b => b.remove());
+
+  const show = i => {
+    idx = (i + urls.length) % urls.length;
+    main.src = urls[idx];
+    lbImg.src = urls[idx];
+    thumbs.forEach((t, n) => t.classList.toggle("on", n === idx));
+  };
+  const closeLb = () => lb.classList.remove("open");
+
+  gallery.addEventListener("click", e => {
+    const nav = e.target.closest("[data-nav]"), th = e.target.closest(".thumb");
+    if (nav) show(idx + +nav.dataset.nav);
+    else if (th) show(thumbs.indexOf(th));
+    else if (e.target === main) { lbImg.src = urls[idx]; lb.classList.add("open"); }
+  });
+  lb.addEventListener("click", e => {
+    if (e.target.closest(".p")) show(idx - 1);
+    else if (e.target.closest(".n")) show(idx + 1);
+    else closeLb(); // backdrop, image or ✕
+  });
+  document.addEventListener("keydown", e => {
+    if (!lb.classList.contains("open")) return;
+    if (e.key === "Escape") closeLb();
+    else if (e.key === "ArrowLeft") show(idx - 1);
+    else if (e.key === "ArrowRight") show(idx + 1);
+  });
+}

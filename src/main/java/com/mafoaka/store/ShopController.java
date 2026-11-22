@@ -20,9 +20,10 @@ class ShopController {
     private final CartService cart;
     private final Layout layout;
     private final UserRepo users;
+    private final ProductImageRepo productImages;
 
-    ShopController(ProductRepo products, OrderRepo orders, FavoriteRepo favorites, Accounts accounts, CartService cart, Layout layout, UserRepo users) {
-        this.users = users; this.products = products; this.orders = orders; this.favorites = favorites; this.accounts = accounts; this.cart = cart; this.layout = layout;
+    ShopController(ProductRepo products, OrderRepo orders, FavoriteRepo favorites, Accounts accounts, CartService cart, Layout layout, UserRepo users, ProductImageRepo productImages) {
+        this.productImages = productImages; this.users = users; this.products = products; this.orders = orders; this.favorites = favorites; this.accounts = accounts; this.cart = cart; this.layout = layout;
     }
 
     public record Line(Product product, int qty) { public BigDecimal subtotal() { return product.getPrice().multiply(BigDecimal.valueOf(qty)); } }
@@ -68,6 +69,9 @@ class ShopController {
         if (similar.size() < 4) products.findAll().stream()
                 .filter(o -> !o.getId().equals(id) && similar.stream().noneMatch(x -> x.getId().equals(o.getId())))
                 .limit(4 - similar.size()).forEach(similar::add);
+        List<ProductImage> gallery = productImages.findByProductIdOrderByPositionAsc(id);
+        if (gallery.isEmpty() && prod.getImageKey() != null) gallery = List.of(new ProductImage(id, prod.getImageKey(), 0)); // photo saved before galleries existed
+        m.addAttribute("images", gallery);
         m.addAttribute("product", prod);
         m.addAttribute("seller", prod.getOwnerId() == null ? null : users.findById(prod.getOwnerId()).orElse(null));
         m.addAttribute("similar", similar.subList(0, Math.min(4, similar.size())));

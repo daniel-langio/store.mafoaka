@@ -34,3 +34,7 @@ interface FavoriteRepo extends JpaRepository<Favorite, Long> {
     @Transactional @Modifying @Query("delete from Favorite f where f.productId = ?1") void purgeProduct(Long productId);
 }
 interface SiteSettingsRepo extends JpaRepository<SiteSettings, Long> {}
+interface ProductImageRepo extends JpaRepository<ProductImage, Long> {
+    List<ProductImage> findByProductIdOrderByPositionAsc(Long productId);
+    @Transactional @Modifying @Query("delete from ProductImage i where i.productId = ?1") void purgeProduct(Long productId);
+}

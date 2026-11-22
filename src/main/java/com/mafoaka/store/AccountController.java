@@ -25,9 +25,11 @@ class AccountController {
     private final Accounts accounts;
     private final Layout layout;
     private final ImageStore images;
+    private final ProductImageRepo productImages;
+    static final int MAX_PHOTOS = 6;
 
-    AccountController(ProductRepo products, UserRepo users, FavoriteRepo favorites, CartItemRepo cartItems, Accounts accounts, Layout layout, ImageStore images) {
-        this.images = images; this.products = products; this.users = users; this.favorites = favorites; this.cartItems = cartItems; this.accounts = accounts; this.layout = layout;
+    AccountController(ProductRepo products, UserRepo users, FavoriteRepo favorites, CartItemRepo cartItems, Accounts accounts, Layout layout, ImageStore images, ProductImageRepo productImages) {
+        this.productImages = productImages; this.images = images; this.products = products; this.users = users; this.favorites = favorites; this.cartItems = cartItems; this.accounts = accounts; this.layout = layout;
     }
 
     private static ResponseStatusException status(HttpStatus s) { return new ResponseStatusException(s); }
@@ -79,7 +81,7 @@ class AccountController {
     @PostMapping("/products")
     String publish(@RequestParam String name, @RequestParam String category, @RequestParam BigDecimal price,
                    @RequestParam(defaultValue = "false") boolean digital, @RequestParam String color,
-                   @RequestParam(defaultValue = "") String description, @RequestParam(required = false) org.springframework.web.multipart.MultipartFile image,
+                   @RequestParam(defaultValue = "") String description, @RequestParam(required = false) List<org.springframework.web.multipart.MultipartFile> photos,
                    Model m, HttpSession s, Principal p) {
         AppUser me = layout.fill(m, s, p);
         name = name.trim(); category = category.trim(); description = description.trim();
@@ -89,9 +91,12 @@ class AccountController {
         else if (price.signum() <= 0 || price.compareTo(new BigDecimal("100000")) > 0) error = "Price must be between 0.01 and 100000.";
         else if (description.length() > 2000) error = "Description is limited to 2000 characters.";
         else if (!COLORS.contains(color)) error = "Pick one of the colors.";
-        String imageKey = null;
-        if (error == null && image != null && !image.isEmpty()) {
-            try { imageKey = images.save(image); } catch (IllegalArgumentException e) { error = e.getMessage(); }
+        List<org.springframework.web.multipart.MultipartFile> files = photos == null ? List.of() : photos.stream().filter(f -> !f.isEmpty()).toList();
+        List<String> keys = new java.util.ArrayList<>();
+        if (error == null && files.size() > MAX_PHOTOS) error = "You can add up to " + MAX_PHOTOS + " photos.";
+        if (error == null) {
+            try { for (var f : files) keys.add(images.save(f)); }
+            catch (IllegalArgumentException e) { error = e.getMessage(); keys.forEach(images::delete); keys.clear(); }
         }
         if (error != null) {
             m.addAttribute("error", error);
@@ -101,8 +106,10 @@ class AccountController {
         }
         Product created = new Product(name, category, digital, color, price.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString(), me.getId());
         created.description = description.isEmpty() ? null : description;
-        created.imageKey = imageKey;
-        return "redirect:/products/" + products.save(created).getId();
+        created.imageKey = keys.isEmpty() ? null : keys.get(0);
+        Product saved = products.save(created);
+        for (int i = 0; i < keys.size(); i++) productImages.save(new ProductImage(saved.getId(), keys.get(i), i));
+        return "redirect:/products/" + saved.getId();
     }
 
     @PostMapping("/products/{id}/delete")
@@ -113,7 +120,9 @@ class AccountController {
         cartItems.purgeProduct(id);
         favorites.purgeProduct(id);
         products.delete(prod);
-        images.delete(prod.getImageKey());
+        productImages.findByProductIdOrderByPositionAsc(id).forEach(i -> images.delete(i.getImageKey()));
+        if (prod.getImageKey() != null) images.delete(prod.getImageKey()); // no-op if already removed above
+        productImages.purgeProduct(id);
         return "redirect:/profile";
     }
 }
