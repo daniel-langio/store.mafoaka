@@ -36,7 +36,10 @@ class ShopController {
     }
 
     private List<Product> filtered(String category) {
-        return category == null || category.isBlank() ? products.findAll() : products.findByCategoryIgnoreCase(category);
+        if (category == null || category.isBlank()) return products.findAll();
+        // the "Digital" filter means the digital flag, whatever category the seller typed
+        if (category.equalsIgnoreCase("digital")) return products.findByDigitalTrue();
+        return products.findByCategoryIgnoreCase(category);
     }
 
     private Set<Long> favIds(AppUser me) {
@@ -59,7 +62,7 @@ class ShopController {
     String grid(@RequestParam(required = false) String category, Model m, Principal p) {
         m.addAttribute("products", filtered(category));
         m.addAttribute("favIds", favIds(accounts.current(p)));
-        return "fragments :: grid(${products})";
+        return "fragments :: grid(items=${products})";
     }
 
     @PostMapping("/cart/add/{id}")

@@ -65,7 +65,7 @@ class AccountController {
         existing.ifPresentOrElse(favorites::delete, () -> favorites.save(new Favorite(me.getId(), id)));
         m.addAttribute("prod", prod);
         m.addAttribute("isFav", existing.isEmpty());
-        return "fragments :: heart(${prod},${isFav})";
+        return "fragments :: heart(prod=${prod},isFav=${isFav})";
     }
 
     @GetMapping("/products/new")

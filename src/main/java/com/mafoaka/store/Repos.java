@@ -10,6 +10,7 @@ import java.util.Optional;
 
 interface ProductRepo extends JpaRepository<Product, Long> {
     List<Product> findByCategoryIgnoreCase(String category);
+    List<Product> findByDigitalTrue();
     List<Product> findByOwnerIdOrderByIdDesc(Long ownerId);
 }
 interface OrderRepo extends JpaRepository<OrderRecord, Long> {}
