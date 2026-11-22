@@ -1,0 +1,38 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<body>
+<div th:fragment="grid" class="grid">
+  <article class="card" th:each="p : ${products}">
+    <div class="img" th:style="'background:' + ${p.color}"><span>M</span></div>
+    <div class="meta"><span th:text="${#strings.toUpperCase(p.name)}"></span><span th:text="'$' + ${#numbers.formatDecimal(p.price,1,2)}"></span></div>
+    <button class="btn" th:attr="hx-post=@{/cart/add/{id}(id=${p.id})},data-id=${p.id},data-name=${p.name},data-price=${p.price}" hx-target="#cart" hx-swap="innerHTML">ADD TO CART</button>
+  </article>
+</div>
+
+<div th:fragment="cart">
+  <span id="count" hx-swap-oob="true" th:text="${cartCount}">0</span>
+  <h3>YOUR CART</h3>
+  <p class="empty" th:if="${lines.isEmpty()}">Your cart is empty.</p>
+  <ul>
+    <li th:each="l : ${lines}" th:attr="data-id=${l.product.id},data-qty=${l.qty},data-unit=${l.product.price}">
+      <span class="t" th:text="${l.qty} + ' × ' + ${l.product.name}"></span>
+      <span class="p" th:text="'$' + ${#numbers.formatDecimal(l.subtotal(),1,2)}"></span>
+      <button class="link" th:attr="hx-post=@{/cart/remove/{id}(id=${l.product.id})}" hx-target="#cart" hx-swap="innerHTML">remove</button>
+    </li>
+  </ul>
+  <p class="total" th:unless="${lines.isEmpty()}">TOTAL <b th:text="'$' + ${#numbers.formatDecimal(total,1,2)}"></b></p>
+  <p class="err" th:if="${error}" th:text="${error}"></p>
+  <form th:unless="${lines.isEmpty()}" hx-post="/checkout" hx-target="#cart" hx-swap="innerHTML">
+    <input name="name" placeholder="Name" required>
+    <input name="email" type="email" placeholder="Email" required>
+    <button class="btn solid">CHECK OUT</button>
+  </form>
+</div>
+
+<div th:fragment="confirmation">
+  <span id="count" hx-swap-oob="true">0</span>
+  <h3 id="thanks">THANK YOU</h3>
+  <p>Order <b th:text="'#' + ${orderId}"></b> received.</p>
+</div>
+</body>
+</html>

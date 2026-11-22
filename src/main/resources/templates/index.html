@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAFOAKA</title>
+<link rel="stylesheet" th:href="@{/site.css}">
+<script src="https://unpkg.com/htmx.org@2.0.4"></script>
+</head>
+<body>
+<div class="bar">FREE SHIPPING OVER $150</div>
+<header>
+  <nav><a href="#" hx-get="/products" hx-target="#grid" hx-swap="innerHTML">ALL</a>
+       <a th:each="c : ${T(java.util.List).of('Shirts','Tees','Trousers','Outerwear')}" href="#" th:text="${#strings.toUpperCase(c)}"
+          th:attr="hx-get=@{/products(category=${c})}" hx-target="#grid" hx-swap="innerHTML"></a></nav>
+  <a class="logo" href="/"><img th:src="@{/logo.svg}" alt="MAFOAKA"></a>
+  <button class="link" data-cart onclick="document.getElementById('drawer').classList.toggle('open')" hx-get="/cart" hx-target="#cart" hx-swap="innerHTML">CART (<span id="count" th:text="${cartCount}">0</span>)</button>
+</header>
+<section class="hero"><h1>New Season</h1><p>THE AUTUMN EDIT</p></section>
+<h2>ALL CLOTHING</h2>
+<div id="grid" th:replace="~{fragments :: grid}"></div>
+<aside id="drawer"><button class="close" aria-label="Close cart" onclick="drawer.classList.remove('open')">✕</button><div id="cart"></div></aside>
+<footer>MAFOAKA · MAISON · CLOTHING</footer>
+<script>
+const drawer=document.getElementById("drawer");
+document.addEventListener("click",e=>{if(e.target.isConnected&&!drawer.contains(e.target)&&!e.target.closest("[data-cart]"))drawer.classList.remove("open")});
+document.addEventListener("click",e=>{
+  const b=e.target.closest("[data-price]");
+  if(!b)return;
+  b._snap={html:cart.innerHTML,count:count.textContent};
+  if(!cart.querySelector("ul"))cart.innerHTML="<h3>YOUR CART</h3><ul></ul>";
+  cart.querySelector(".empty")?.remove();
+  const ul=cart.querySelector("ul");
+  let li=ul.querySelector('li[data-id="'+b.dataset.id+'"]');
+  if(!li){li=document.createElement("li");li.dataset.id=b.dataset.id;li.dataset.qty=0;li.dataset.unit=b.dataset.price;li.innerHTML='<span class="t"></span><span class="p"></span>';ul.append(li);}
+  const q=++li.dataset.qty;
+  li.querySelector(".t").textContent=q+" × "+b.dataset.name;
+  li.querySelector(".p").textContent="$"+(q*li.dataset.unit).toFixed(2);
+  count.textContent=+count.textContent+1;
+  drawer.classList.add("open");
+});
+// backend failed: roll the optimistic line back
+["htmx:responseError","htmx:sendError"].forEach(n=>document.body.addEventListener(n,e=>{const s=e.target._snap;if(s){cart.innerHTML=s.html;count.textContent=s.count;}}));
+document.body.addEventListener("htmx:afterSwap",e=>{if(e.target.querySelector("#thanks"))setTimeout(()=>drawer.classList.remove("open"),2500)});
+</script>
+</body>
+</html>

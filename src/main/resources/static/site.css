@@ -1,0 +1,20 @@
+:root{--ink:#24292a;--sand:#ded9cb;--blush:#e1d1d2;--sage:#8cbfb5;--sky:#89b2c4;--red:#af272f;--navy:#284c60}
+*{box-sizing:border-box;margin:0}body{font:14px "Helvetica Neue",Helvetica,Arial,sans-serif;color:var(--ink);background:#fff}
+.bar{background:var(--navy);color:#fff;text-align:center;padding:8px;letter-spacing:.15em;font-size:11px}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:14px 30px;border-bottom:1px solid var(--sand)}
+header nav a{margin-right:18px;color:var(--ink);text-decoration:none;font-size:12px;letter-spacing:.12em}
+header .link{justify-self:end}.logo img{height:56px;display:block}
+.hero{background:var(--sage);height:50vh;display:grid;place-content:center;text-align:center}
+.hero h1{font-size:clamp(36px,7vw,80px);font-weight:300;letter-spacing:.06em}.hero p{letter-spacing:.3em;margin-top:10px}
+h2{margin:40px 30px 18px;font-weight:400;letter-spacing:.2em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:24px;padding:0 30px}
+.img{aspect-ratio:4/5;display:grid;place-items:center;font-size:48px;color:rgba(255,255,255,.6)}
+.meta{display:flex;justify-content:space-between;padding:10px 0;font-size:12px;letter-spacing:.06em}
+.btn{width:100%;padding:11px;border:1px solid var(--ink);background:none;letter-spacing:.2em;font-size:11px;cursor:pointer}
+.btn:hover,.btn.solid{background:var(--ink);color:#fff}
+.link{background:none;border:0;cursor:pointer;font:inherit;letter-spacing:.12em;text-decoration:underline;color:inherit}
+#drawer{position:fixed;top:0;right:0;width:min(380px,100%);height:100%;background:var(--blush);padding:30px;transform:translateX(100%);transition:.25s;overflow:auto}
+#drawer.open{transform:none}#drawer ul{list-style:none;padding:0}#drawer li{display:flex;gap:10px;justify-content:space-between;padding:8px 0;border-bottom:1px solid #fff}
+#drawer input{width:100%;padding:10px;margin:8px 0;border:1px solid var(--ink)}.err{color:var(--red)}.total{margin:14px 0}
+footer{margin:60px 0 0;background:var(--ink);color:var(--sand);padding:40px 30px;letter-spacing:.2em;font-size:12px}
+.close{position:absolute;top:14px;right:16px;background:none;border:0;font-size:20px;cursor:pointer;color:var(--ink)}
