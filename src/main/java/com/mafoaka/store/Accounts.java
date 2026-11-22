@@ -21,6 +21,13 @@ public class Accounts implements UserDetailsService {
     /** The logged-in user, or null for guests. */
     AppUser current(Principal p) { return p == null ? null : users.findByEmail(p.getName()).orElse(null); }
 
+    static final String HOUSE_EMAIL = "house@mafoaka.store";
+
+    /** The store's own seller account "MAFOAKA": a normal user whose random password nobody knows, so it can't be logged into. */
+    AppUser house() {
+        return users.findByEmail(HOUSE_EMAIL).orElseGet(() -> register(HOUSE_EMAIL, "MAFOAKA", java.util.UUID.randomUUID().toString(), Role.USER));
+    }
+
     boolean exists(String email) { return users.existsByEmail(norm(email)); }
 
     /** @throws IllegalArgumentException with a user-facing message */

@@ -3,7 +3,7 @@
 <body>
 <div th:fragment="grid(items)" class="grid">
   <article class="card" th:each="p : ${items}">
-    <a class="img" th:href="@{/products/{id}(id=${p.id})}" th:style="'background:' + ${p.color}"><span>M</span><small th:if="${p.digital}" class="tag">DIGITAL</small></a>
+    <a class="img" th:href="@{/products/{id}(id=${p.id})}" th:style="${p.imageKey == null} ? ('background:' + ${p.color})"><img th:if="${p.imageKey != null}" th:src="${@imageStore.thumb(p.imageKey)}" th:alt="${p.name}" loading="lazy"><span th:if="${p.imageKey == null}">M</span><small th:if="${p.digital}" class="tag">DIGITAL</small></a>
     <div th:replace="~{fragments :: heart(${p}, ${favIds.contains(p.id)})}"></div>
     <div class="meta"><a th:href="@{/products/{id}(id=${p.id})}" th:text="${#strings.toUpperCase(p.name)}"></a><span th:text="'$' + ${#numbers.formatDecimal(p.price,1,2)}"></span></div>
     <button class="btn" th:attr="hx-post=@{/cart/add/{id}(id=${p.id})},data-id=${p.id},data-name=${p.name},data-price=${p.price}" hx-target="#cart" hx-swap="innerHTML">ADD TO CART</button>

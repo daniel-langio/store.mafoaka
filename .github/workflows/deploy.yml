@@ -26,6 +26,9 @@ jobs:
           service: mafoaka-store
           region: ${{ env.REGION }}
           image: ${{ env.IMAGE }}:${{ github.sha }}
+          env_vars: |
+            IMAGES_BUCKET=mafoaka-store-images
+            IMAGES_PREFIX=prod/
           secrets: |
             DATABASE_URL=database-url:latest
             DATABASE_USER=database-user:latest

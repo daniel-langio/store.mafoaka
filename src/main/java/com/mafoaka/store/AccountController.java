@@ -24,9 +24,10 @@ class AccountController {
     private final CartItemRepo cartItems;
     private final Accounts accounts;
     private final Layout layout;
+    private final ImageStore images;
 
-    AccountController(ProductRepo products, UserRepo users, FavoriteRepo favorites, CartItemRepo cartItems, Accounts accounts, Layout layout) {
-        this.products = products; this.users = users; this.favorites = favorites; this.cartItems = cartItems; this.accounts = accounts; this.layout = layout;
+    AccountController(ProductRepo products, UserRepo users, FavoriteRepo favorites, CartItemRepo cartItems, Accounts accounts, Layout layout, ImageStore images) {
+        this.images = images; this.products = products; this.users = users; this.favorites = favorites; this.cartItems = cartItems; this.accounts = accounts; this.layout = layout;
     }
 
     private static ResponseStatusException status(HttpStatus s) { return new ResponseStatusException(s); }
@@ -78,7 +79,7 @@ class AccountController {
     @PostMapping("/products")
     String publish(@RequestParam String name, @RequestParam String category, @RequestParam BigDecimal price,
                    @RequestParam(defaultValue = "false") boolean digital, @RequestParam String color,
-                   @RequestParam(defaultValue = "") String description,
+                   @RequestParam(defaultValue = "") String description, @RequestParam(required = false) org.springframework.web.multipart.MultipartFile image,
                    Model m, HttpSession s, Principal p) {
         AppUser me = layout.fill(m, s, p);
         name = name.trim(); category = category.trim(); description = description.trim();
@@ -88,6 +89,10 @@ class AccountController {
         else if (price.signum() <= 0 || price.compareTo(new BigDecimal("100000")) > 0) error = "Price must be between 0.01 and 100000.";
         else if (description.length() > 2000) error = "Description is limited to 2000 characters.";
         else if (!COLORS.contains(color)) error = "Pick one of the colors.";
+        String imageKey = null;
+        if (error == null && image != null && !image.isEmpty()) {
+            try { imageKey = images.save(image); } catch (IllegalArgumentException e) { error = e.getMessage(); }
+        }
         if (error != null) {
             m.addAttribute("error", error);
             m.addAttribute("colors", COLORS);
@@ -96,6 +101,7 @@ class AccountController {
         }
         Product created = new Product(name, category, digital, color, price.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString(), me.getId());
         created.description = description.isEmpty() ? null : description;
+        created.imageKey = imageKey;
         return "redirect:/products/" + products.save(created).getId();
     }
 
@@ -107,6 +113,7 @@ class AccountController {
         cartItems.purgeProduct(id);
         favorites.purgeProduct(id);
         products.delete(prod);
+        images.delete(prod.getImageKey());
         return "redirect:/profile";
     }
 }
