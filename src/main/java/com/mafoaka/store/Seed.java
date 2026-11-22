@@ -1,11 +1,22 @@
 package com.mafoaka.store;
 
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
 @Configuration
 class Seed {
+    @Bean CommandLineRunner seedAdmin(Accounts accounts, @Value("${app.admin.email}") String email, @Value("${app.admin.password}") String password) {
+        return args -> {
+            if (!email.isBlank() && !password.isBlank() && !accounts.exists(email)) accounts.register(email, "Admin", password, Role.ADMIN);
+        };
+    }
+
+    @Bean CommandLineRunner seedSettings(SiteSettingsRepo repo) {
+        return args -> { if (!repo.existsById(SiteSettings.ID)) repo.save(new SiteSettings()); };
+    }
+
     @Bean CommandLineRunner seedFilters(FeaturedFilterRepo repo) {
         return args -> {
             if (repo.count() > 0) return;

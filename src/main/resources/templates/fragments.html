@@ -1,13 +1,21 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
-<div th:fragment="grid" class="grid">
-  <article class="card" th:each="p : ${products}">
+<div th:fragment="grid(items)" class="grid">
+  <article class="card" th:each="p : ${items}">
     <div class="img" th:style="'background:' + ${p.color}"><span>M</span><small th:if="${p.digital}" class="tag">DIGITAL</small></div>
+    <div th:replace="~{fragments :: heart(${p}, ${favIds.contains(p.id)})}"></div>
     <div class="meta"><span th:text="${#strings.toUpperCase(p.name)}"></span><span th:text="'$' + ${#numbers.formatDecimal(p.price,1,2)}"></span></div>
     <button class="btn" th:attr="hx-post=@{/cart/add/{id}(id=${p.id})},data-id=${p.id},data-name=${p.name},data-price=${p.price}" hx-target="#cart" hx-swap="innerHTML">ADD TO CART</button>
+    <form th:if="${showDelete != null and me != null and (me.admin or p.ownerId == me.id)}" th:action="@{/products/{id}/delete(id=${p.id})}" method="post">
+      <button class="btn danger">DELETE</button>
+    </form>
   </article>
 </div>
+
+<button th:fragment="heart(prod, isFav)" class="heart" th:classappend="${isFav} ? 'on'" type="button"
+        th:attr="hx-post=@{/favorites/{id}(id=${prod.id})},aria-label=${isFav} ? 'Remove from favorites' : 'Add to favorites'"
+        hx-swap="outerHTML" th:text="${isFav} ? '♥' : '♡'">♡</button>
 
 <div th:fragment="cart">
   <span id="count" hx-swap-oob="true" th:text="${cartCount}">0</span>
@@ -23,8 +31,8 @@
   <p class="total" th:unless="${lines.isEmpty()}">TOTAL <b th:text="'$' + ${#numbers.formatDecimal(total,1,2)}"></b></p>
   <p class="err" th:if="${error}" th:text="${error}"></p>
   <form th:unless="${lines.isEmpty()}" hx-post="/checkout" hx-target="#cart" hx-swap="innerHTML">
-    <input name="name" placeholder="Name" required>
-    <input name="email" type="email" placeholder="Email" required>
+    <input name="name" placeholder="Name" required th:value="${me?.displayName}">
+    <input name="email" type="email" placeholder="Email" required th:value="${me?.email}">
     <button class="btn solid">CHECK OUT</button>
   </form>
 </div>

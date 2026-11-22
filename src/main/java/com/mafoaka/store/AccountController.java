@@ -1,0 +1,109 @@
+package com.mafoaka.store;
+
+import jakarta.servlet.http.HttpSession;
+import org.springframework.http.HttpStatus;
+import org.springframework.stereotype.Controller;
+import org.springframework.ui.Model;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.web.server.ResponseStatusException;
+
+import java.math.BigDecimal;
+import java.security.Principal;
+import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
+
+/** Profile, favorites, publishing and deleting products. */
+@Controller
+class AccountController {
+    static final List<String> COLORS = List.of("#89b2c4", "#8cbfb5", "#ded9cb", "#e1d1d2", "#de6137", "#284c60", "#af272f", "#24292a");
+
+    private final ProductRepo products;
+    private final UserRepo users;
+    private final FavoriteRepo favorites;
+    private final CartItemRepo cartItems;
+    private final Accounts accounts;
+    private final Layout layout;
+
+    AccountController(ProductRepo products, UserRepo users, FavoriteRepo favorites, CartItemRepo cartItems, Accounts accounts, Layout layout) {
+        this.products = products; this.users = users; this.favorites = favorites; this.cartItems = cartItems; this.accounts = accounts; this.layout = layout;
+    }
+
+    private static ResponseStatusException status(HttpStatus s) { return new ResponseStatusException(s); }
+
+    private String profilePage(AppUser owner, AppUser me, Model m) {
+        List<Product> mine = products.findByOwnerIdOrderByIdDesc(owner.getId());
+        Set<Long> favIds = me == null ? Set.of() : favorites.findByUserId(me.getId()).stream().map(f -> f.productId).collect(Collectors.toSet());
+        boolean own = me != null && me.getId().equals(owner.getId());
+        m.addAttribute("owner", owner);
+        m.addAttribute("items", mine);
+        m.addAttribute("mine", own);
+        m.addAttribute("favIds", favIds);
+        m.addAttribute("favorites", own ? products.findAllById(favIds) : List.of());
+        m.addAttribute("showDelete", true);
+        return "profile";
+    }
+
+    @GetMapping("/profile")
+    String profile(Model m, HttpSession s, Principal p) {
+        AppUser me = layout.fill(m, s, p);
+        return profilePage(me, me, m);
+    }
+
+    @GetMapping("/users/{id}")
+    String user(@PathVariable Long id, Model m, HttpSession s, Principal p) {
+        AppUser me = layout.fill(m, s, p);
+        return profilePage(users.findById(id).orElseThrow(() -> status(HttpStatus.NOT_FOUND)), me, m);
+    }
+
+    @PostMapping("/favorites/{id}")
+    String toggleFavorite(@PathVariable Long id, Principal p, Model m) {
+        AppUser me = accounts.current(p);
+        Product prod = products.findById(id).orElseThrow(() -> status(HttpStatus.NOT_FOUND));
+        if (me == null) throw status(HttpStatus.UNAUTHORIZED);
+        var existing = favorites.findByUserIdAndProductId(me.getId(), id);
+        existing.ifPresentOrElse(favorites::delete, () -> favorites.save(new Favorite(me.getId(), id)));
+        m.addAttribute("prod", prod);
+        m.addAttribute("isFav", existing.isEmpty());
+        return "fragments :: heart(${prod},${isFav})";
+    }
+
+    @GetMapping("/products/new")
+    String sellForm(Model m, HttpSession s, Principal p) {
+        layout.fill(m, s, p);
+        m.addAttribute("colors", COLORS);
+        return "sell";
+    }
+
+    @PostMapping("/products")
+    String publish(@RequestParam String name, @RequestParam String category, @RequestParam BigDecimal price,
+                   @RequestParam(defaultValue = "false") boolean digital, @RequestParam String color,
+                   Model m, HttpSession s, Principal p) {
+        AppUser me = layout.fill(m, s, p);
+        name = name.trim(); category = category.trim();
+        String error = null;
+        if (name.isEmpty() || name.length() > 120) error = "Name must be 1-120 characters.";
+        else if (category.isEmpty() || category.length() > 40) error = "Category must be 1-40 characters.";
+        else if (price.signum() <= 0 || price.compareTo(new BigDecimal("100000")) > 0) error = "Price must be between 0.01 and 100000.";
+        else if (!COLORS.contains(color)) error = "Pick one of the colors.";
+        if (error != null) {
+            m.addAttribute("error", error);
+            m.addAttribute("colors", COLORS);
+            m.addAttribute("name", name); m.addAttribute("category", category); m.addAttribute("price", price); m.addAttribute("digital", digital);
+            return "sell";
+        }
+        products.save(new Product(name, category, digital, color, price.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString(), me.getId()));
+        return "redirect:/profile";
+    }
+
+    @PostMapping("/products/{id}/delete")
+    String delete(@PathVariable Long id, Principal p) {
+        AppUser me = accounts.current(p);
+        Product prod = products.findById(id).orElseThrow(() -> status(HttpStatus.NOT_FOUND));
+        if (me == null || !(me.isAdmin() || me.getId().equals(prod.getOwnerId()))) throw status(HttpStatus.FORBIDDEN);
+        cartItems.purgeProduct(id);
+        favorites.purgeProduct(id);
+        products.delete(prod);
+        return "redirect:/profile";
+    }
+}

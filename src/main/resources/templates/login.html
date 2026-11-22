@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Log in — MAFOAKA')}"></head>
+<body>
+<div th:replace="~{layout :: header}"></div>
+<main class="page narrow">
+  <h2>LOG IN</h2>
+  <p class="ok" th:if="${param.registered}">Account created. Log in below.</p>
+  <p class="err" th:if="${param.error}">Wrong email or password.</p>
+  <form class="form" th:action="@{/login}" method="post">
+    <label>Email <input name="email" type="email" required autofocus></label>
+    <label>Password <input name="password" type="password" required></label>
+    <button class="btn solid">LOG IN</button>
+  </form>
+  <p>No account? <a th:href="@{/register}">Sign up</a></p>
+</main>
+<aside th:replace="~{layout :: drawer}"></aside>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

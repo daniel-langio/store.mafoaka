@@ -1,0 +1,35 @@
+<!doctype html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head th:fragment="head(title)">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="_csrf" th:content="${_csrf.token}">
+<title th:text="${title}">MAFOAKA</title>
+<link rel="stylesheet" th:href="@{/site.css}">
+<script src="https://unpkg.com/htmx.org@2.0.4"></script>
+<script th:src="@{/site.js}" defer></script>
+</head>
+<body>
+<div th:fragment="header">
+<div class="bar" th:if="${site.barEnabled and !#strings.isEmpty(site.barText)}" th:text="${site.barText}">FREE SHIPPING OVER $150</div>
+<header>
+  <nav>
+    <a href="/" th:attr="hx-get=${ajaxNav} ? '/products' : null" hx-target="#grid" hx-swap="innerHTML">ALL</a>
+    <a th:each="f : ${featuredFilters}" th:href="@{/(category=${f.category})}" th:text="${#strings.toUpperCase(f.label)}"
+       th:attr="hx-get=${ajaxNav} ? @{/products(category=${f.category})} : null" hx-target="#grid" hx-swap="innerHTML"></a>
+  </nav>
+  <a class="logo" href="/"><img th:src="@{/logo.svg}" alt="MAFOAKA"></a>
+  <div class="acct">
+    <a th:if="${me == null}" th:href="@{/login}">LOG IN</a>
+    <a th:if="${me == null}" th:href="@{/register}">SIGN UP</a>
+    <a th:if="${me != null and me.admin}" th:href="@{/admin/site}">ADMIN</a>
+    <a th:if="${me != null}" th:href="@{/products/new}">SELL</a>
+    <a th:if="${me != null}" th:href="@{/profile}" th:text="${#strings.toUpperCase(me.displayName)}">PROFILE</a>
+    <form th:if="${me != null}" th:action="@{/logout}" method="post"><button class="link">LOG OUT</button></form>
+    <button class="link" data-cart hx-get="/cart" hx-target="#cart" hx-swap="innerHTML">CART (<span id="count" th:text="${cartCount}">0</span>)</button>
+  </div>
+</header>
+</div>
+<aside th:fragment="drawer" id="drawer"><button class="close" data-close aria-label="Close cart">✕</button><div id="cart"></div></aside>
+<footer th:fragment="footer">MAFOAKA · ONLINE STORE</footer>
+</body>
+</html>

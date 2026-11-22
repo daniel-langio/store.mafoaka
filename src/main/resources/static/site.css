@@ -19,3 +19,23 @@ h2{margin:40px 30px 18px;font-weight:400;letter-spacing:.2em}
 footer{margin:60px 0 0;background:var(--ink);color:var(--sand);padding:40px 30px;letter-spacing:.2em;font-size:12px}
 .close{position:absolute;top:14px;right:16px;background:none;border:0;font-size:20px;cursor:pointer;color:var(--ink)}
 .img{position:relative}.tag{position:absolute;top:10px;left:10px;background:var(--ink);color:#fff;padding:3px 8px;font-size:10px;letter-spacing:.15em}
+.acct{display:flex;gap:16px;justify-self:end;align-items:center}.acct a{color:var(--ink);text-decoration:none;font-size:12px;letter-spacing:.12em}
+.acct form{margin:0}
+.card{position:relative}
+.heart{position:absolute;top:10px;right:10px;background:rgba(255,255,255,.85);border:0;border-radius:50%;width:34px;height:34px;font-size:18px;cursor:pointer;color:var(--red)}
+.page{padding:30px;max-width:1200px;margin:auto}.page.narrow{max-width:460px}.page h1{font-weight:300;font-size:40px}
+.muted{color:#777;margin:6px 0 16px}.badge{background:var(--red);color:#fff;padding:2px 8px;font-size:10px;letter-spacing:.15em}
+.btn.inline{display:inline-block;width:auto;padding:11px 20px;text-decoration:none;color:var(--ink)}.btn.inline:hover{color:#fff}
+.btn.danger{margin-top:8px;border-color:var(--red);color:var(--red)}.btn.danger:hover{background:var(--red);color:#fff}
+.form{display:grid;gap:14px;margin:18px 0}.form label{display:grid;gap:6px;font-size:12px;letter-spacing:.08em}
+.form input:not([type=checkbox],[type=radio]){padding:10px;border:1px solid var(--ink);font:inherit}.form label.row{display:flex;gap:8px;align-items:center}
+.swatches{border:0;display:flex;gap:10px;flex-wrap:wrap}.swatches legend{font-size:12px;letter-spacing:.08em;margin-bottom:6px}
+.swatches input{position:absolute;opacity:0}.swatches span{display:block;width:34px;height:34px;border:2px solid transparent;outline:1px solid var(--sand)}
+.swatches input:checked+span{border-color:#fff;outline:2px solid var(--ink)}
+.ok{color:var(--navy)}
+.page.wide{max-width:640px}.section{border:1px solid var(--sand);padding:16px;display:grid;gap:12px}.section legend{padding:0 8px;letter-spacing:.2em;font-size:12px}
+.form select{padding:10px;border:1px solid var(--ink);font:inherit}
+.hero.showcase{height:auto;min-height:50vh;grid-template-columns:1fr 1fr;place-content:stretch;text-align:left;gap:0;background:var(--sand)}
+.hero.showcase .img{aspect-ratio:auto;min-height:320px}.hero.showcase .info{display:grid;align-content:center;gap:14px;padding:40px;justify-items:start}
+.hero.showcase .btn{width:auto;padding:12px 30px}.hero.showcase h1{margin:0}
+@media(max-width:700px){.hero.showcase{grid-template-columns:1fr}}

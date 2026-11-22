@@ -7,14 +7,15 @@ import java.time.Instant;
 @Entity @Table(name = "orders")
 public class OrderRecord {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) Long id;
+    Long userId; // null for guest checkout
     String customerName;
     String email;
     BigDecimal total;
     Instant createdAt = Instant.now();
 
     protected OrderRecord() {}
-    OrderRecord(String customerName, String email, BigDecimal total) {
-        this.customerName = customerName; this.email = email; this.total = total;
+    OrderRecord(Long userId, String customerName, String email, BigDecimal total) {
+        this.userId = userId; this.customerName = customerName; this.email = email; this.total = total;
     }
     public Long getId() { return id; }
     public BigDecimal getTotal() { return total; }
