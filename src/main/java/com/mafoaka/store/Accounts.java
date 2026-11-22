@@ -33,6 +33,11 @@ public class Accounts implements UserDetailsService {
         return users.save(new AppUser(email, name, encoder.encode(password), role));
     }
 
+    /** Operator-supplied admin from env: skips the signup rules on purpose (e.g. admin/admin on a local run). */
+    void bootstrapAdmin(String email, String password) {
+        if (!users.existsByEmail(norm(email))) users.save(new AppUser(norm(email), "Admin", encoder.encode(password), Role.ADMIN));
+    }
+
     @Override
     public UserDetails loadUserByUsername(String email) {
         AppUser u = users.findByEmail(norm(email)).orElseThrow(() -> new UsernameNotFoundException("unknown user"));

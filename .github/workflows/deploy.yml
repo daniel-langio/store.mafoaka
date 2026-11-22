@@ -1,0 +1,33 @@
+name: Deploy to Cloud Run
+on:
+  push:
+    branches: [main]
+env:
+  PROJECT: mafoaka-store
+  REGION: asia-southeast1
+  IMAGE: asia-southeast1-docker.pkg.dev/mafoaka-store/store/store
+permissions:
+  contents: read
+  id-token: write
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: google-github-actions/auth@v2
+        with:
+          workload_identity_provider: projects/996619919987/locations/global/workloadIdentityPools/github/providers/github
+          service_account: mafoaka-deployer@mafoaka-store.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v2
+      - run: gcloud auth configure-docker asia-southeast1-docker.pkg.dev --quiet
+      - run: docker build -t $IMAGE:$GITHUB_SHA . && docker push $IMAGE:$GITHUB_SHA
+      - uses: google-github-actions/deploy-cloudrun@v2
+        with:
+          service: mafoaka-store
+          region: ${{ env.REGION }}
+          image: ${{ env.IMAGE }}:${{ github.sha }}
+          secrets: |
+            DATABASE_URL=database-url:latest
+            DATABASE_USER=database-user:latest
+            DATABASE_PASSWORD=database-password:latest
+          flags: --service-account=mafoaka-run@mafoaka-store.iam.gserviceaccount.com --allow-unauthenticated --memory=1Gi --cpu=1 --max-instances=3

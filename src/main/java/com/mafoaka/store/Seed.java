@@ -9,7 +9,7 @@ import org.springframework.context.annotation.Configuration;
 class Seed {
     @Bean CommandLineRunner seedAdmin(Accounts accounts, @Value("${app.admin.email}") String email, @Value("${app.admin.password}") String password) {
         return args -> {
-            if (!email.isBlank() && !password.isBlank() && !accounts.exists(email)) accounts.register(email, "Admin", password, Role.ADMIN);
+            if (!email.isBlank() && !password.isBlank()) accounts.bootstrapAdmin(email, password);
         };
     }
 
