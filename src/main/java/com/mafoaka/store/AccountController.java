@@ -78,22 +78,25 @@ class AccountController {
     @PostMapping("/products")
     String publish(@RequestParam String name, @RequestParam String category, @RequestParam BigDecimal price,
                    @RequestParam(defaultValue = "false") boolean digital, @RequestParam String color,
+                   @RequestParam(defaultValue = "") String description,
                    Model m, HttpSession s, Principal p) {
         AppUser me = layout.fill(m, s, p);
-        name = name.trim(); category = category.trim();
+        name = name.trim(); category = category.trim(); description = description.trim();
         String error = null;
         if (name.isEmpty() || name.length() > 120) error = "Name must be 1-120 characters.";
         else if (category.isEmpty() || category.length() > 40) error = "Category must be 1-40 characters.";
         else if (price.signum() <= 0 || price.compareTo(new BigDecimal("100000")) > 0) error = "Price must be between 0.01 and 100000.";
+        else if (description.length() > 2000) error = "Description is limited to 2000 characters.";
         else if (!COLORS.contains(color)) error = "Pick one of the colors.";
         if (error != null) {
             m.addAttribute("error", error);
             m.addAttribute("colors", COLORS);
-            m.addAttribute("name", name); m.addAttribute("category", category); m.addAttribute("price", price); m.addAttribute("digital", digital);
+            m.addAttribute("name", name); m.addAttribute("category", category); m.addAttribute("price", price); m.addAttribute("digital", digital); m.addAttribute("description", description);
             return "sell";
         }
-        products.save(new Product(name, category, digital, color, price.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString(), me.getId()));
-        return "redirect:/profile";
+        Product created = new Product(name, category, digital, color, price.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString(), me.getId());
+        created.description = description.isEmpty() ? null : description;
+        return "redirect:/products/" + products.save(created).getId();
     }
 
     @PostMapping("/products/{id}/delete")

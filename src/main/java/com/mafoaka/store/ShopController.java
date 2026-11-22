@@ -19,9 +19,10 @@ class ShopController {
     private final Accounts accounts;
     private final CartService cart;
     private final Layout layout;
+    private final UserRepo users;
 
-    ShopController(ProductRepo products, OrderRepo orders, FavoriteRepo favorites, Accounts accounts, CartService cart, Layout layout) {
-        this.products = products; this.orders = orders; this.favorites = favorites; this.accounts = accounts; this.cart = cart; this.layout = layout;
+    ShopController(ProductRepo products, OrderRepo orders, FavoriteRepo favorites, Accounts accounts, CartService cart, Layout layout, UserRepo users) {
+        this.users = users; this.products = products; this.orders = orders; this.favorites = favorites; this.accounts = accounts; this.cart = cart; this.layout = layout;
     }
 
     public record Line(Product product, int qty) { public BigDecimal subtotal() { return product.getPrice().multiply(BigDecimal.valueOf(qty)); } }
@@ -55,6 +56,23 @@ class ShopController {
         if (site.isHeroProduct() && site.getHeroProductId() != null) products.findById(site.getHeroProductId()).ifPresent(h -> m.addAttribute("heroProduct", h));
         m.addAttribute("ajaxNav", true);
         return "index";
+    }
+
+    @GetMapping("/products/{id}")
+    String detail(@PathVariable Long id, Model m, HttpSession s, Principal p) {
+        Product prod = products.findById(id).orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
+        AppUser me = layout.fill(m, s, p);
+        // similar: same category first, topped up with other products
+        List<Product> similar = new java.util.ArrayList<>(products.findByCategoryIgnoreCase(prod.getCategory()));
+        similar.removeIf(o -> o.getId().equals(id));
+        if (similar.size() < 4) products.findAll().stream()
+                .filter(o -> !o.getId().equals(id) && similar.stream().noneMatch(x -> x.getId().equals(o.getId())))
+                .limit(4 - similar.size()).forEach(similar::add);
+        m.addAttribute("product", prod);
+        m.addAttribute("seller", prod.getOwnerId() == null ? null : users.findById(prod.getOwnerId()).orElse(null));
+        m.addAttribute("similar", similar.subList(0, Math.min(4, similar.size())));
+        m.addAttribute("favIds", favIds(me));
+        return "product";
     }
 
     /** htmx: swap only the product grid when filtering. */

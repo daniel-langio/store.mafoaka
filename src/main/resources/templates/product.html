@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${product.name} + ' — MAFOAKA')}"></head>
+<body>
+<div th:replace="~{layout :: header}"></div>
+<main class="page">
+  <p class="crumbs"><a th:href="@{/}">All products</a> / <a th:href="@{/(category=${product.category})}" th:text="${product.category}">Category</a></p>
+  <section class="detail">
+    <div class="pimg" th:style="'background:' + ${product.color}">
+      <span>M</span><small th:if="${product.digital}" class="tag">DIGITAL</small>
+      <div th:replace="~{fragments :: heart(${product}, ${favIds.contains(product.id)})}"></div>
+    </div>
+    <div class="pinfo">
+      <h1 th:text="${product.name}">Name</h1>
+      <p class="price" th:text="'$' + ${#numbers.formatDecimal(product.price,1,2)}"></p>
+      <p class="desc" th:text="${product.description != null} ? ${product.description} : 'No description yet.'"></p>
+      <ul class="facts">
+        <li th:if="${product.digital}">Digital product — instant download, nothing is shipped.</li>
+        <li th:unless="${product.digital}">Physical product — shipped to your address.</li>
+        <li>Category: <a th:href="@{/(category=${product.category})}" th:text="${product.category}"></a></li>
+        <li>Sold by:
+          <a th:if="${seller != null}" th:href="@{/users/{id}(id=${seller.id})}" th:text="${seller.displayName}"></a>
+          <span th:if="${seller == null}">MAFOAKA</span>
+        </li>
+      </ul>
+      <button class="btn solid" th:attr="hx-post=@{/cart/add/{id}(id=${product.id})},data-id=${product.id},data-name=${product.name},data-price=${product.price}" hx-target="#cart" hx-swap="innerHTML">ADD TO CART</button>
+    </div>
+  </section>
+  <h2 class="related">YOU MAY ALSO LIKE</h2>
+  <div th:insert="~{fragments :: grid(${similar})}"></div>
+</main>
+<aside th:replace="~{layout :: drawer}"></aside>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

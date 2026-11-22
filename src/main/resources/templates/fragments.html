@@ -3,9 +3,9 @@
 <body>
 <div th:fragment="grid(items)" class="grid">
   <article class="card" th:each="p : ${items}">
-    <div class="img" th:style="'background:' + ${p.color}"><span>M</span><small th:if="${p.digital}" class="tag">DIGITAL</small></div>
+    <a class="img" th:href="@{/products/{id}(id=${p.id})}" th:style="'background:' + ${p.color}"><span>M</span><small th:if="${p.digital}" class="tag">DIGITAL</small></a>
     <div th:replace="~{fragments :: heart(${p}, ${favIds.contains(p.id)})}"></div>
-    <div class="meta"><span th:text="${#strings.toUpperCase(p.name)}"></span><span th:text="'$' + ${#numbers.formatDecimal(p.price,1,2)}"></span></div>
+    <div class="meta"><a th:href="@{/products/{id}(id=${p.id})}" th:text="${#strings.toUpperCase(p.name)}"></a><span th:text="'$' + ${#numbers.formatDecimal(p.price,1,2)}"></span></div>
     <button class="btn" th:attr="hx-post=@{/cart/add/{id}(id=${p.id})},data-id=${p.id},data-name=${p.name},data-price=${p.price}" hx-target="#cart" hx-swap="innerHTML">ADD TO CART</button>
     <form th:if="${showDelete != null and me != null and (me.admin or p.ownerId == me.id)}" th:action="@{/products/{id}/delete(id=${p.id})}" method="post">
       <button class="btn danger">DELETE</button>

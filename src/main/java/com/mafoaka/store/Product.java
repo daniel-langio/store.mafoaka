@@ -8,6 +8,7 @@ public class Product {
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY) Long id;
     String name;
     String category;
+    @Column(length = 2000) String description;
     Long ownerId; // null = sold by the store itself
     boolean digital; // digital = instant download, no shipping
     String color; // swatch hex, stands in for a photo
@@ -24,6 +25,7 @@ public class Product {
     public Long getId() { return id; }
     public String getName() { return name; }
     public String getCategory() { return category; }
+    public String getDescription() { return description; }
     public Long getOwnerId() { return ownerId; }
     public boolean isDigital() { return digital; }
     public String getColor() { return color; }
