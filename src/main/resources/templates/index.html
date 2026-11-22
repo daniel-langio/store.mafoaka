@@ -5,7 +5,7 @@
 <div th:replace="~{layout :: header}"></div>
 <section class="hero" th:if="${heroProduct == null}"><h1 th:text="${site.heroTitle}">Title</h1><p th:text="${site.heroSubtitle}">Subtitle</p></section>
 <section class="hero showcase" th:if="${heroProduct != null}">
-  <div class="img" th:style="${heroProduct.imageKey == null} ? ('background:' + ${heroProduct.color})"><img th:if="${heroProduct.imageKey != null}" th:src="${@imageStore.full(heroProduct.imageKey)}" th:alt="${heroProduct.name}"><span th:if="${heroProduct.imageKey == null}">M</span><small th:if="${heroProduct.digital}" class="tag">DIGITAL</small></div>
+  <div class="img" th:style="${heroProduct.imageKey == null} ? ('background:' + ${heroProduct.color})"><img th:if="${heroProduct.imageKey != null}" th:src="${heroProduct.fullUrl}" th:alt="${heroProduct.name}"><span th:if="${heroProduct.imageKey == null}">M</span><small th:if="${heroProduct.digital}" class="tag">DIGITAL</small></div>
   <div class="info">
     <p th:text="${site.heroSubtitle}">Subtitle</p>
     <h1 th:text="${site.heroTitle}">Title</h1>

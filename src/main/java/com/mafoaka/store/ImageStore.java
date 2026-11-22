@@ -19,7 +19,7 @@ import java.util.List;
 import java.util.UUID;
 
 /** Product photos: validated, re-encoded as JPEG (thumb + full) and kept in a private GCS bucket. */
-@Service("imageStore")
+@Service
 public class ImageStore {
     private static final Logger log = LoggerFactory.getLogger(ImageStore.class);
     static final int THUMB_WIDTH = 400, FULL_WIDTH = 1200;
@@ -31,9 +31,6 @@ public class ImageStore {
     ImageStore(@Value("${app.images.bucket}") String bucket, @Value("${app.images.prefix}") String prefix) {
         this.bucket = bucket; this.prefix = prefix;
     }
-
-    public String thumb(String key) { return key == null ? null : "/img/" + key + "/thumb"; }
-    public String full(String key) { return key == null ? null : "/img/" + key + "/full"; }
 
     record Processed(byte[] thumb, byte[] full) {}
 

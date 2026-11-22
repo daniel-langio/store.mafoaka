@@ -28,6 +28,8 @@ public class Product {
     public String getCategory() { return category; }
     public String getDescription() { return description; }
     public String getImageKey() { return imageKey; }
+    public String getThumbUrl() { return imageKey == null ? null : "/img/" + imageKey + "/thumb"; }
+    public String getFullUrl() { return imageKey == null ? null : "/img/" + imageKey + "/full"; }
     public Long getOwnerId() { return ownerId; }
     public boolean isDigital() { return digital; }
     public String getColor() { return color; }

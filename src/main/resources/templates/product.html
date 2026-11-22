@@ -7,7 +7,7 @@
   <p class="crumbs"><a th:href="@{/}">All products</a> / <a th:href="@{/(category=${product.category})}" th:text="${product.category}">Category</a></p>
   <section class="detail">
     <div class="pimg" th:style="${product.imageKey == null} ? ('background:' + ${product.color})">
-      <img th:if="${product.imageKey != null}" th:src="${@imageStore.full(product.imageKey)}" th:alt="${product.name}">
+      <img th:if="${product.imageKey != null}" th:src="${product.fullUrl}" th:alt="${product.name}">
       <span th:if="${product.imageKey == null}">M</span><small th:if="${product.digital}" class="tag">DIGITAL</small>
       <div th:replace="~{fragments :: heart(${product}, ${favIds.contains(product.id)})}"></div>
     </div>
