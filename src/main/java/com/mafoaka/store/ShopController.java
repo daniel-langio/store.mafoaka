@@ -12,8 +12,9 @@ import java.util.List;
 class ShopController {
     private final ProductRepo products;
     private final OrderRepo orders;
+    private final FeaturedFilterRepo filters;
 
-    ShopController(ProductRepo products, OrderRepo orders) { this.products = products; this.orders = orders; }
+    ShopController(ProductRepo products, OrderRepo orders, FeaturedFilterRepo filters) { this.products = products; this.orders = orders; this.filters = filters; }
 
     private Cart cart(HttpSession s) {
         Cart c = (Cart) s.getAttribute("cart");
@@ -35,6 +36,7 @@ class ShopController {
     String home(@RequestParam(required = false) String category, Model m, HttpSession s) {
         m.addAttribute("products", category == null || category.isBlank() ? products.findAll() : products.findByCategoryIgnoreCase(category));
         m.addAttribute("category", category);
+        m.addAttribute("featuredFilters", filters.findAllByOrderByPositionAsc());
         m.addAttribute("cartCount", cart(s).count());
         return "index";
     }

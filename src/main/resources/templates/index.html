@@ -10,8 +10,8 @@
 <div class="bar">FREE SHIPPING OVER $150</div>
 <header>
   <nav><a href="#" hx-get="/products" hx-target="#grid" hx-swap="innerHTML">ALL</a>
-       <a th:each="c : ${T(java.util.List).of('Shirts','Tees','Trousers','Outerwear')}" href="#" th:text="${#strings.toUpperCase(c)}"
-          th:attr="hx-get=@{/products(category=${c})}" hx-target="#grid" hx-swap="innerHTML"></a></nav>
+       <a th:each="f : ${featuredFilters}" href="#" th:text="${#strings.toUpperCase(f.label)}"
+          th:attr="hx-get=@{/products(category=${f.category})}" hx-target="#grid" hx-swap="innerHTML"></a></nav>
   <a class="logo" href="/"><img th:src="@{/logo.svg}" alt="MAFOAKA"></a>
   <button class="link" data-cart onclick="document.getElementById('drawer').classList.toggle('open')" hx-get="/cart" hx-target="#cart" hx-swap="innerHTML">CART (<span id="count" th:text="${cartCount}">0</span>)</button>
 </header>

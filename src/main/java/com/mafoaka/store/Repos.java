@@ -7,3 +7,6 @@ interface ProductRepo extends JpaRepository<Product, Long> {
     List<Product> findByCategoryIgnoreCase(String category);
 }
 interface OrderRepo extends JpaRepository<OrderRecord, Long> {}
+interface FeaturedFilterRepo extends JpaRepository<FeaturedFilter, Long> {
+    List<FeaturedFilter> findAllByOrderByPositionAsc();
+}

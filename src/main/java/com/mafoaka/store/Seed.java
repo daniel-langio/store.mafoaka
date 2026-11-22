@@ -6,6 +6,16 @@ import org.springframework.context.annotation.Configuration;
 
 @Configuration
 class Seed {
+    @Bean CommandLineRunner seedFilters(FeaturedFilterRepo repo) {
+        return args -> {
+            if (repo.count() > 0) return;
+            repo.save(new FeaturedFilter("Shirts", "Shirts", 1));
+            repo.save(new FeaturedFilter("Tees", "Tees", 2));
+            repo.save(new FeaturedFilter("Trousers", "Trousers", 3));
+            repo.save(new FeaturedFilter("Outerwear", "Outerwear", 4));
+        };
+    }
+
     @Bean CommandLineRunner seedProducts(ProductRepo repo) {
         return args -> {
             if (repo.count() > 0) return;
