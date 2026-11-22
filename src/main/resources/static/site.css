@@ -18,3 +18,4 @@ h2{margin:40px 30px 18px;font-weight:400;letter-spacing:.2em}
 #drawer input{width:100%;padding:10px;margin:8px 0;border:1px solid var(--ink)}.err{color:var(--red)}.total{margin:14px 0}
 footer{margin:60px 0 0;background:var(--ink);color:var(--sand);padding:40px 30px;letter-spacing:.2em;font-size:12px}
 .close{position:absolute;top:14px;right:16px;background:none;border:0;font-size:20px;cursor:pointer;color:var(--ink)}
+.img{position:relative}.tag{position:absolute;top:10px;left:10px;background:var(--ink);color:#fff;padding:3px 8px;font-size:10px;letter-spacing:.15em}

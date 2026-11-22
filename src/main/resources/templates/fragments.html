@@ -3,7 +3,7 @@
 <body>
 <div th:fragment="grid" class="grid">
   <article class="card" th:each="p : ${products}">
-    <div class="img" th:style="'background:' + ${p.color}"><span>M</span></div>
+    <div class="img" th:style="'background:' + ${p.color}"><span>M</span><small th:if="${p.digital}" class="tag">DIGITAL</small></div>
     <div class="meta"><span th:text="${#strings.toUpperCase(p.name)}"></span><span th:text="'$' + ${#numbers.formatDecimal(p.price,1,2)}"></span></div>
     <button class="btn" th:attr="hx-post=@{/cart/add/{id}(id=${p.id})},data-id=${p.id},data-name=${p.name},data-price=${p.price}" hx-target="#cart" hx-swap="innerHTML">ADD TO CART</button>
   </article>
