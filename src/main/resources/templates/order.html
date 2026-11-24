@@ -1,0 +1,17 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Order — MAFOAKA')}"></head>
+<body>
+<div th:replace="~{layout :: header}"></div>
+<main class="page narrow">
+  <h2 th:text="'ORDER #' + ${order.id}"></h2>
+  <p class="ok" th:if="${order.status == 'PAID'}">Payment received. Thank you! A copy was emailed to you.</p>
+  <pre th:if="${order.status == 'PAID' and order.delivery != null}" th:text="${order.delivery}" style="white-space:pre-wrap"></pre>
+  <p class="err" th:if="${order.status == 'FAILED'}">Payment failed or was cancelled.</p>
+  <p th:if="${order.status == 'FAILED' and order.payUrl != null}"><a class="btn solid" th:href="${order.payUrl}">TRY AGAIN</a></p>
+  <p th:if="${order.status == 'PENDING'}">Waiting for payment confirmation… <a th:href="@{/orders/{id}(id=${order.id})}">refresh</a></p>
+</main>
+<aside th:replace="~{layout :: drawer}"></aside>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

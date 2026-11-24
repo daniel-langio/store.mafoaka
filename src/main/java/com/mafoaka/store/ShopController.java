@@ -1,5 +1,8 @@
 package com.mafoaka.store;
 
+import tools.jackson.databind.JsonNode;
+import jakarta.servlet.http.HttpServletResponse;
+import org.springframework.beans.factory.annotation.Value;
 import java.util.UUID;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
@@ -16,6 +19,8 @@ import java.util.stream.Collectors;
 class ShopController {
     private final ProductRepo products;
     private final OrderRepo orders;
+    private final Papi papi;
+    private final String baseUrl;
     private final FavoriteRepo favorites;
     private final Accounts accounts;
     private final CartService cart;
@@ -23,8 +28,8 @@ class ShopController {
     private final UserRepo users;
     private final ProductImageRepo productImages;
 
-    ShopController(ProductRepo products, OrderRepo orders, FavoriteRepo favorites, Accounts accounts, CartService cart, Layout layout, UserRepo users, ProductImageRepo productImages) {
-        this.productImages = productImages; this.users = users; this.products = products; this.orders = orders; this.favorites = favorites; this.accounts = accounts; this.cart = cart; this.layout = layout;
+    ShopController(Papi papi, @Value("${app.base-url}") String baseUrl, ProductRepo products, OrderRepo orders, FavoriteRepo favorites, Accounts accounts, CartService cart, Layout layout, UserRepo users, ProductImageRepo productImages) {
+        this.papi = papi; this.baseUrl = baseUrl; this.productImages = productImages; this.users = users; this.products = products; this.orders = orders; this.favorites = favorites; this.accounts = accounts; this.cart = cart; this.layout = layout;
     }
 
     public record Line(Product product, int qty) { public BigDecimal subtotal() { return product.getPrice().multiply(BigDecimal.valueOf(qty)); } }
@@ -111,7 +116,7 @@ class ShopController {
     }
 
     @PostMapping("/checkout")
-    String checkout(@RequestParam String name, @RequestParam String email, HttpSession s, Principal p, Model m) {
+    String checkout(@RequestParam String name, @RequestParam String email, HttpSession s, Principal p, Model m, HttpServletResponse res) {
         AppUser me = accounts.current(p);
         cartModel(m, s, me);
         BigDecimal total = (BigDecimal) m.getAttribute("total");
@@ -119,10 +124,25 @@ class ShopController {
             m.addAttribute("error", "Add items and enter a valid name and email.");
             return "fragments :: cart";
         }
+        long mga = total.setScale(0, java.math.RoundingMode.HALF_UP).longValue(); // prices are in Ariary
+        if (!papi.enabled() || mga < 300) {
+            m.addAttribute("error", papi.enabled() ? "Minimum order is 300 Ar." : "Payments are not configured.");
+            return "fragments :: cart";
+        }
         OrderRecord o = orders.save(new OrderRecord(me == null ? null : me.getId(), name.trim(), email.trim(), total));
+        o.delivery = ((List<Line>) m.getAttribute("lines")).stream().filter(l -> l.product().isDigital() && l.product().delivery != null)
+                .map(l -> l.product().getName() + ":\n" + l.product().delivery).collect(java.util.stream.Collectors.joining("\n\n"));
+        try {
+            JsonNode link = papi.createLink(o.getId().toString(), mga, o.customerName, "MAFOAKA order " + o.getId(), baseUrl);
+            o.amountMga = mga; o.notificationToken = link.path("notificationToken").asString(); o.payUrl = link.path("paymentLink").asString();
+            orders.save(o);
+        } catch (RuntimeException e) {
+            o.status = "FAILED"; orders.save(o);
+            m.addAttribute("error", "Could not start the payment. Please try again.");
+            return "fragments :: cart";
+        }
         cart.clear(s, me);
-        m.addAttribute("orderId", o.getId());
-        m.addAttribute("cartCount", 0);
-        return "fragments :: confirmation";
+        res.setHeader("HX-Redirect", o.payUrl); // htmx: navigate to Papi's hosted page
+        return "fragments :: cart";
     }
 }

@@ -58,13 +58,13 @@ class Seed {
     @Bean @Order(1) CommandLineRunner seedProducts(ProductRepo repo) {
         return args -> {
             if (repo.count() > 0) return;
-            repo.save(new Product("Ceramic Mug", "Home", false, "#89b2c4", "22.00"));
-            repo.save(new Product("Linen Overshirt", "Fashion", false, "#ded9cb", "220.00"));
-            repo.save(new Product("Canvas Tote", "Fashion", false, "#e1d1d2", "25.00"));
-            repo.save(new Product("Pour-over Kettle", "Home", false, "#24292a", "95.00"));
-            repo.save(new Product("Notebook Set", "Stationery", false, "#8cbfb5", "18.00"));
-            repo.save(new Product("Photo Presets Pack", "Digital", true, "#de6137", "29.00"));
-            repo.save(new Product("Icon Set", "Digital", true, "#284c60", "19.00"));
+            repo.save(new Product("Ceramic Mug", "Home", false, "#89b2c4", "100000"));
+            repo.save(new Product("Linen Overshirt", "Fashion", false, "#ded9cb", "1000000"));
+            repo.save(new Product("Canvas Tote", "Fashion", false, "#e1d1d2", "115000"));
+            repo.save(new Product("Pour-over Kettle", "Home", false, "#24292a", "440000"));
+            repo.save(new Product("Notebook Set", "Stationery", false, "#8cbfb5", "85000"));
+            repo.save(new Product("Photo Presets Pack", "Digital", true, "#de6137", "135000"));
+            repo.save(new Product("Icon Set", "Digital", true, "#284c60", "90000"));
             repo.save(new Product("Slow Living E-book", "Digital", true, "#af272f", "15.00"));
         };
     }

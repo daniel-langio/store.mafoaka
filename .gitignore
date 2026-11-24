@@ -34,3 +34,9 @@ build/
 .neon
 node_modules/
 .env.local
+
+# local Papi credentials
+clee_api
+signature_de_notification
+gapp-password
+gapp-user

@@ -23,7 +23,7 @@ function optimistic(b) {
   }
   const q = ++li.dataset.qty;
   li.querySelector(".t").textContent = q + " × " + b.dataset.name;
-  li.querySelector(".p").textContent = "$" + (q * li.dataset.unit).toFixed(2);
+  li.querySelector(".p").textContent = Math.round(q * li.dataset.unit).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " Ar";
   $("count").textContent = +$("count").textContent + 1;
   drawer.classList.add("open");
 }

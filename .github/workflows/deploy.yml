@@ -29,8 +29,13 @@ jobs:
           env_vars: |
             IMAGES_BUCKET=mafoaka-store-images
             IMAGES_PREFIX=prod/
+            APP_BASE_URL=https://mafoaka-store-bnd6bo5bdq-as.a.run.app
           secrets: |
             DATABASE_URL=database-url:latest
             DATABASE_USER=database-user:latest
             DATABASE_PASSWORD=database-password:latest
+            PAPI_API_KEY=papi-api-key:latest
+            PAPI_WEBHOOK_SECRET=papi-webhook-secret:latest
+            MAIL_USER=mail-user:latest
+            MAIL_PASSWORD=mail-password:latest
           flags: --service-account=mafoaka-run@mafoaka-store.iam.gserviceaccount.com --allow-unauthenticated --memory=1Gi --cpu=1 --max-instances=3 --session-affinity

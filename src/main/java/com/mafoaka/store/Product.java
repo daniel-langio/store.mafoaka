@@ -13,6 +13,7 @@ public class Product {
     String imageKey; // UUID of the stored photo, null = coloured placeholder
     UUID ownerId; // null = sold by the store itself
     boolean digital; // digital = instant download, no shipping
+    @Column(length = 2000) String delivery; // what a buyer of a digital product receives by email (link or instructions)
     String color; // swatch hex, stands in for a photo
     BigDecimal price;
 

@@ -9,7 +9,7 @@
   <div class="info">
     <p th:text="${site.heroSubtitle}">Subtitle</p>
     <h1 th:text="${site.heroTitle}">Title</h1>
-    <p class="price"><a th:href="@{/products/{id}(id=${heroProduct.id})}" th:text="${#strings.toUpperCase(heroProduct.name)} + ' — $' + ${#numbers.formatDecimal(heroProduct.price,1,2)}"></a></p>
+    <p class="price"><a th:href="@{/products/{id}(id=${heroProduct.id})}" th:text="${#strings.toUpperCase(heroProduct.name)} + ' — ' + ${#numbers.formatInteger(heroProduct.price,1,'WHITESPACE')} + ' Ar'"></a></p>
     <button class="btn solid" th:attr="hx-post=@{/cart/add/{id}(id=${heroProduct.id})},data-id=${heroProduct.id},data-name=${heroProduct.name},data-price=${heroProduct.price}" hx-target="#cart" hx-swap="innerHTML">ADD TO CART</button>
   </div>
 </section>

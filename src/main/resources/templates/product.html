@@ -24,7 +24,7 @@
     </div>
     <div class="pinfo">
       <h1 th:text="${product.name}">Name</h1>
-      <p class="price" th:text="'$' + ${#numbers.formatDecimal(product.price,1,2)}"></p>
+      <p class="price" th:text="${#numbers.formatInteger(product.price,1,'WHITESPACE')} + ' Ar'"></p>
       <p class="desc" th:text="${product.description != null} ? ${product.description} : 'No description yet.'"></p>
       <ul class="facts">
         <li th:if="${product.digital}">Digital product — instant download, nothing is shipped.</li>

@@ -13,6 +13,11 @@ public class OrderRecord {
     String email;
     BigDecimal total;
     Instant createdAt = Instant.now();
+    String status = "PENDING"; // PENDING | PAID | FAILED
+    Long amountMga;
+    String notificationToken;
+    String payUrl;
+    @Column(columnDefinition = "text") String delivery; // snapshot of what to email once paid
 
     protected OrderRecord() {}
     OrderRecord(UUID userId, String customerName, String email, BigDecimal total) {
@@ -20,4 +25,7 @@ public class OrderRecord {
     }
     public UUID getId() { return id; }
     public BigDecimal getTotal() { return total; }
+    public String getStatus() { return status; }
+    public String getDelivery() { return delivery; }
+    public String getPayUrl() { return payUrl; }
 }

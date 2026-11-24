@@ -81,15 +81,16 @@ class AccountController {
 
     @PostMapping("/products")
     String publish(@RequestParam String name, @RequestParam String category, @RequestParam BigDecimal price,
-                   @RequestParam(defaultValue = "false") boolean digital, @RequestParam String color,
+                   @RequestParam String delivery, @RequestParam String color,
                    @RequestParam(defaultValue = "") String description, @RequestParam(required = false) List<org.springframework.web.multipart.MultipartFile> photos,
                    Model m, HttpSession s, Principal p) {
         AppUser me = layout.fill(m, s, p);
-        name = name.trim(); category = category.trim(); description = description.trim();
+        name = name.trim(); category = category.trim(); delivery = delivery.trim(); description = description.trim();
         String error = null;
         if (name.isEmpty() || name.length() > 120) error = "Name must be 1-120 characters.";
         else if (category.isEmpty() || category.length() > 40) error = "Category must be 1-40 characters.";
-        else if (price.signum() <= 0 || price.compareTo(new BigDecimal("100000")) > 0) error = "Price must be between 0.01 and 100000.";
+        else if (price.signum() <= 0 || price.compareTo(new BigDecimal("300")) < 0 || price.compareTo(new BigDecimal("100000000")) > 0) error = "Price must be between 300 and 100 000 000 Ar.";
+        else if (delivery.isEmpty() || delivery.length() > 2000) error = "Say what the buyer receives (download link or instructions, max 2000 characters).";
         else if (description.length() > 2000) error = "Description is limited to 2000 characters.";
         else if (!COLORS.contains(color)) error = "Pick one of the colors.";
         List<org.springframework.web.multipart.MultipartFile> files = photos == null ? List.of() : photos.stream().filter(f -> !f.isEmpty()).toList();
@@ -102,10 +103,11 @@ class AccountController {
         if (error != null) {
             m.addAttribute("error", error);
             m.addAttribute("colors", COLORS);
-            m.addAttribute("name", name); m.addAttribute("category", category); m.addAttribute("price", price); m.addAttribute("digital", digital); m.addAttribute("description", description);
+            m.addAttribute("name", name); m.addAttribute("category", category); m.addAttribute("price", price); m.addAttribute("delivery", delivery); m.addAttribute("description", description);
             return "sell";
         }
-        Product created = new Product(name, category, digital, color, price.setScale(2, java.math.RoundingMode.HALF_UP).toPlainString(), me.getId());
+        Product created = new Product(name, category, true, color, price.setScale(0, java.math.RoundingMode.HALF_UP).toPlainString(), me.getId());
+        created.delivery = delivery;
         created.description = description.isEmpty() ? null : description;
         created.imageKey = keys.isEmpty() ? null : keys.get(0);
         Product saved = products.save(created);
