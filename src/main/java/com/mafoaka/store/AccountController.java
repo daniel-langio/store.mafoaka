@@ -1,5 +1,6 @@
 package com.mafoaka.store;
 
+import java.util.UUID;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
@@ -36,7 +37,7 @@ class AccountController {
 
     private String profilePage(AppUser owner, AppUser me, Model m) {
         List<Product> mine = products.findByOwnerIdOrderByIdDesc(owner.getId());
-        Set<Long> favIds = me == null ? Set.of() : favorites.findByUserId(me.getId()).stream().map(f -> f.productId).collect(Collectors.toSet());
+        Set<UUID> favIds = me == null ? Set.of() : favorites.findByUserId(me.getId()).stream().map(f -> f.productId).collect(Collectors.toSet());
         boolean own = me != null && me.getId().equals(owner.getId());
         m.addAttribute("owner", owner);
         m.addAttribute("items", mine);
@@ -54,13 +55,13 @@ class AccountController {
     }
 
     @GetMapping("/users/{id}")
-    String user(@PathVariable Long id, Model m, HttpSession s, Principal p) {
+    String user(@PathVariable UUID id, Model m, HttpSession s, Principal p) {
         AppUser me = layout.fill(m, s, p);
         return profilePage(users.findById(id).orElseThrow(() -> status(HttpStatus.NOT_FOUND)), me, m);
     }
 
     @PostMapping("/favorites/{id}")
-    String toggleFavorite(@PathVariable Long id, Principal p, Model m) {
+    String toggleFavorite(@PathVariable UUID id, Principal p, Model m) {
         AppUser me = accounts.current(p);
         Product prod = products.findById(id).orElseThrow(() -> status(HttpStatus.NOT_FOUND));
         if (me == null) throw status(HttpStatus.UNAUTHORIZED);
@@ -113,7 +114,7 @@ class AccountController {
     }
 
     @PostMapping("/products/{id}/delete")
-    String delete(@PathVariable Long id, Principal p) {
+    String delete(@PathVariable UUID id, Principal p) {
         AppUser me = accounts.current(p);
         Product prod = products.findById(id).orElseThrow(() -> status(HttpStatus.NOT_FOUND));
         if (me == null || !(me.isAdmin() || me.getId().equals(prod.getOwnerId()))) throw status(HttpStatus.FORBIDDEN);

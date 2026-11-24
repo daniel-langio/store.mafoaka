@@ -1,5 +1,6 @@
 package com.mafoaka.store;
 
+import java.util.UUID;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -26,7 +27,7 @@ class AdminController {
     @PostMapping("/admin/site")
     String save(@RequestParam String barText, @RequestParam(defaultValue = "false") boolean barEnabled,
                 @RequestParam String heroMode, @RequestParam String heroTitle, @RequestParam String heroSubtitle,
-                @RequestParam(required = false) Long heroProductId, Model m, HttpSession s, Principal p) {
+                @RequestParam(required = false) UUID heroProductId, Model m, HttpSession s, Principal p) {
         barText = barText.trim(); heroTitle = heroTitle.trim(); heroSubtitle = heroSubtitle.trim();
         boolean showcase = "product".equals(heroMode);
         String error = null;

@@ -1,11 +1,12 @@
 package com.mafoaka.store;
 
+import java.util.UUID;
 import jakarta.persistence.*;
 
 /** A nav filter shown in the header; `category` is matched against Product.category. */
 @Entity
 public class FeaturedFilter {
-    @Id @GeneratedValue(strategy = GenerationType.IDENTITY) Long id;
+    @Id @GeneratedValue(strategy = GenerationType.UUID) UUID id;
     String label;
     String category;
     int position;

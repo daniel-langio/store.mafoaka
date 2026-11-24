@@ -1,5 +1,6 @@
 package com.mafoaka.store;
 
+import java.util.UUID;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -44,7 +45,7 @@ class ShopController {
         return products.findByCategoryIgnoreCase(category);
     }
 
-    private Set<Long> favIds(AppUser me) {
+    private Set<UUID> favIds(AppUser me) {
         return me == null ? Set.of() : favorites.findByUserId(me.getId()).stream().map(f -> f.productId).collect(Collectors.toSet());
     }
 
@@ -60,7 +61,7 @@ class ShopController {
     }
 
     @GetMapping("/products/{id}")
-    String detail(@PathVariable Long id, Model m, HttpSession s, Principal p) {
+    String detail(@PathVariable UUID id, Model m, HttpSession s, Principal p) {
         Product prod = products.findById(id).orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
         AppUser me = layout.fill(m, s, p);
         // similar: same category first, topped up with other products
@@ -88,7 +89,7 @@ class ShopController {
     }
 
     @PostMapping("/cart/add/{id}")
-    String add(@PathVariable Long id, HttpSession s, Principal p, Model m) {
+    String add(@PathVariable UUID id, HttpSession s, Principal p, Model m) {
         AppUser me = accounts.current(p);
         if (products.existsById(id)) cart.add(s, me, id);
         cartModel(m, s, me);
@@ -96,7 +97,7 @@ class ShopController {
     }
 
     @PostMapping("/cart/remove/{id}")
-    String remove(@PathVariable Long id, HttpSession s, Principal p, Model m) {
+    String remove(@PathVariable UUID id, HttpSession s, Principal p, Model m) {
         AppUser me = accounts.current(p);
         cart.remove(s, me, id);
         cartModel(m, s, me);

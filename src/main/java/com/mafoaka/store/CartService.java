@@ -1,5 +1,6 @@
 package com.mafoaka.store;
 
+import java.util.UUID;
 import jakarta.servlet.http.HttpSession;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,7 +21,7 @@ public class CartService {
         return c;
     }
 
-    private CartItem item(Long uid, Long pid) {
+    private CartItem item(UUID uid, UUID pid) {
         return items.findByUserIdAndProductId(uid, pid).orElseGet(() -> new CartItem(uid, pid, 0));
     }
 
@@ -32,16 +33,16 @@ public class CartService {
     }
 
     @Transactional
-    public Map<Long, Integer> lines(HttpSession s, AppUser u) {
+    public Map<UUID, Integer> lines(HttpSession s, AppUser u) {
         if (u == null) return session(s).getLines();
         merge(s, u);
-        Map<Long, Integer> m = new LinkedHashMap<>();
+        Map<UUID, Integer> m = new LinkedHashMap<>();
         items.findByUserId(u.getId()).forEach(i -> m.put(i.productId, i.qty));
         return m;
     }
 
     @Transactional
-    public void add(HttpSession s, AppUser u, Long pid) {
+    public void add(HttpSession s, AppUser u, UUID pid) {
         if (u == null) { session(s).add(pid); return; }
         merge(s, u);
         CartItem i = item(u.getId(), pid); // ponytail: concurrent double-add can hit the unique key, retry if it matters
@@ -50,7 +51,7 @@ public class CartService {
     }
 
     @Transactional
-    public void remove(HttpSession s, AppUser u, Long pid) {
+    public void remove(HttpSession s, AppUser u, UUID pid) {
         if (u == null) session(s).remove(pid); else items.drop(u.getId(), pid);
     }
 

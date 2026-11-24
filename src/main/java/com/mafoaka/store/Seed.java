@@ -1,5 +1,6 @@
 package com.mafoaka.store;
 
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.CommandLineRunner;
 import org.springframework.context.annotation.Bean;
@@ -21,7 +22,7 @@ class Seed {
     /** Products without a seller belong to the house account, so "Sold by MAFOAKA" links to a real profile. */
     @Bean @Order(2) CommandLineRunner seedHouse(Accounts accounts, ProductRepo repo) {
         return args -> {
-            Long house = accounts.house().getId();
+            UUID house = accounts.house().getId();
             repo.findAll().stream().filter(p -> p.ownerId == null).forEach(p -> { p.ownerId = house; repo.save(p); });
         };
     }
@@ -38,7 +39,7 @@ class Seed {
             "Icon Set", "400 hand-drawn line icons as SVG and PNG, with a commercial license. Instant download after purchase.",
             "Slow Living E-book", "A 120-page illustrated guide to building calmer routines at home and at work. PDF and EPUB included.");
         return args -> {
-            Long house = accounts.house().getId();
+            UUID house = accounts.house().getId();
             repo.findAll().stream().filter(p -> p.description == null && house.equals(p.ownerId) && text.containsKey(p.name))
                     .forEach(p -> { p.description = text.get(p.name); repo.save(p); });
         };
