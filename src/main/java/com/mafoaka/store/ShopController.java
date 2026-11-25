@@ -20,6 +20,7 @@ class ShopController {
     private final ProductRepo products;
     private final OrderRepo orders;
     private final Papi papi;
+    private final DownloadRepo downloads;
     private final String baseUrl;
     private final FavoriteRepo favorites;
     private final Accounts accounts;
@@ -28,9 +29,11 @@ class ShopController {
     private final UserRepo users;
     private final ProductImageRepo productImages;
 
-    ShopController(Papi papi, @Value("${app.base-url}") String baseUrl, ProductRepo products, OrderRepo orders, FavoriteRepo favorites, Accounts accounts, CartService cart, Layout layout, UserRepo users, ProductImageRepo productImages) {
-        this.papi = papi; this.baseUrl = baseUrl; this.productImages = productImages; this.users = users; this.products = products; this.orders = orders; this.favorites = favorites; this.accounts = accounts; this.cart = cart; this.layout = layout;
+    ShopController(DownloadRepo downloads, Papi papi, @Value("${app.base-url}") String baseUrl, ProductRepo products, OrderRepo orders, FavoriteRepo favorites, Accounts accounts, CartService cart, Layout layout, UserRepo users, ProductImageRepo productImages) {
+        this.downloads = downloads; this.papi = papi; this.baseUrl = baseUrl; this.productImages = productImages; this.users = users; this.products = products; this.orders = orders; this.favorites = favorites; this.accounts = accounts; this.cart = cart; this.layout = layout;
     }
+
+    private static String token() { byte[] b = new byte[32]; new java.security.SecureRandom().nextBytes(b); return java.util.HexFormat.of().formatHex(b); }
 
     public record Line(Product product, int qty) { public BigDecimal subtotal() { return product.getPrice().multiply(BigDecimal.valueOf(qty)); } }
 
@@ -136,6 +139,8 @@ class ShopController {
             JsonNode link = papi.createLink(o.getId().toString(), mga, o.customerName, "MAFOAKA order " + o.getId(), baseUrl);
             o.amountMga = mga; o.notificationToken = link.path("notificationToken").asString(); o.payUrl = link.path("paymentLink").asString();
             orders.save(o);
+            ((List<Line>) m.getAttribute("lines")).stream().filter(l -> l.product().fileKey != null).forEach(l -> downloads.save(
+                    new Download(token(), o.getId(), l.product().getName(), l.product().fileKey, l.product().fileName)));
         } catch (RuntimeException e) {
             o.status = "FAILED"; orders.save(o);
             m.addAttribute("error", "Could not start the payment. Please try again.");

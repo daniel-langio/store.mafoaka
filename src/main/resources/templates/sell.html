@@ -6,7 +6,7 @@
 <main class="page narrow">
   <h2>PUBLISH A PRODUCT</h2>
   <p class="err" th:if="${error}" th:text="${error}"></p>
-  <p class="err" th:if="${param.toolarge}">A photo is too large (max 5 MB each, 30 MB in total).</p>
+  <p class="err" th:if="${param.toolarge}">Upload too large (photos max 5 MB each, product file max 25 MB, 30 MB in total).</p>
   <form class="form" th:action="@{/products}" method="post" enctype="multipart/form-data">
     <label>Name <input name="name" maxlength="120" required th:value="${name}"></label>
     <label>Category <input name="category" list="cats" maxlength="40" required th:value="${category}"></label>
@@ -14,7 +14,8 @@
     <label>Price (Ar) <input name="price" type="number" step="1" min="300" max="100000000" required th:value="${price}"></label>
     <label>Description (optional) <textarea name="description" rows="5" maxlength="2000" th:text="${description}"></textarea></label>
     <label>Photos (optional, up to 6 — JPEG or PNG, max 5 MB each; the first is the cover) <input type="file" name="photos" accept="image/jpeg,image/png" multiple></label>
-    <label>What the buyer receives by email (download link or instructions) <textarea name="delivery" rows="4" maxlength="2000" required th:text="${delivery}"></textarea></label>
+    <label>Product file the buyer receives (max 25 MB; a .zip also gets a purchase receipt added) <input type="file" name="file" required></label>
+    <label>Message to the buyer (optional, sent with the download link) <textarea name="delivery" rows="3" maxlength="2000" th:text="${delivery}"></textarea></label>
     <fieldset class="swatches"><legend>Cover color</legend>
       <label th:each="c, st : ${colors}"><input type="radio" name="color" th:value="${c}" th:checked="${st.first}"><span th:style="'background:' + ${c}"></span></label>
     </fieldset>

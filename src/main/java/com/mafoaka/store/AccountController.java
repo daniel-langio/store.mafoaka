@@ -26,10 +26,12 @@ class AccountController {
     private final Accounts accounts;
     private final Layout layout;
     private final ImageStore images;
+    private final FileStore fileStore;
     private final ProductImageRepo productImages;
     static final int MAX_PHOTOS = 6;
 
-    AccountController(ProductRepo products, UserRepo users, FavoriteRepo favorites, CartItemRepo cartItems, Accounts accounts, Layout layout, ImageStore images, ProductImageRepo productImages) {
+    AccountController(ProductRepo products, UserRepo users, FavoriteRepo favorites, CartItemRepo cartItems, Accounts accounts, Layout layout, ImageStore images, FileStore fileStore, ProductImageRepo productImages) {
+        this.fileStore = fileStore;
         this.productImages = productImages; this.images = images; this.products = products; this.users = users; this.favorites = favorites; this.cartItems = cartItems; this.accounts = accounts; this.layout = layout;
     }
 
@@ -81,7 +83,7 @@ class AccountController {
 
     @PostMapping("/products")
     String publish(@RequestParam String name, @RequestParam String category, @RequestParam BigDecimal price,
-                   @RequestParam String delivery, @RequestParam String color,
+                   @RequestParam(defaultValue = "") String delivery, @RequestParam(required = false) org.springframework.web.multipart.MultipartFile file, @RequestParam String color,
                    @RequestParam(defaultValue = "") String description, @RequestParam(required = false) List<org.springframework.web.multipart.MultipartFile> photos,
                    Model m, HttpSession s, Principal p) {
         AppUser me = layout.fill(m, s, p);
@@ -90,7 +92,7 @@ class AccountController {
         if (name.isEmpty() || name.length() > 120) error = "Name must be 1-120 characters.";
         else if (category.isEmpty() || category.length() > 40) error = "Category must be 1-40 characters.";
         else if (price.signum() <= 0 || price.compareTo(new BigDecimal("300")) < 0 || price.compareTo(new BigDecimal("100000000")) > 0) error = "Price must be between 300 and 100 000 000 Ar.";
-        else if (delivery.isEmpty() || delivery.length() > 2000) error = "Say what the buyer receives (download link or instructions, max 2000 characters).";
+        else if (delivery.length() > 2000) error = "The message to the buyer is limited to 2000 characters.";
         else if (description.length() > 2000) error = "Description is limited to 2000 characters.";
         else if (!COLORS.contains(color)) error = "Pick one of the colors.";
         List<org.springframework.web.multipart.MultipartFile> files = photos == null ? List.of() : photos.stream().filter(f -> !f.isEmpty()).toList();
@@ -100,6 +102,10 @@ class AccountController {
             try { for (var f : files) keys.add(images.save(f)); }
             catch (IllegalArgumentException e) { error = e.getMessage(); keys.forEach(images::delete); keys.clear(); }
         }
+        String fileKey = null;
+        if (error == null) {
+            try { fileKey = fileStore.save(file); } catch (IllegalArgumentException e) { error = e.getMessage(); keys.forEach(images::delete); }
+        }
         if (error != null) {
             m.addAttribute("error", error);
             m.addAttribute("colors", COLORS);
@@ -107,7 +113,10 @@ class AccountController {
             return "sell";
         }
         Product created = new Product(name, category, true, color, price.setScale(0, java.math.RoundingMode.HALF_UP).toPlainString(), me.getId());
-        created.delivery = delivery;
+        created.delivery = delivery.isEmpty() ? null : delivery;
+        created.fileKey = fileKey;
+        created.fileName = java.util.Objects.requireNonNullElse(file.getOriginalFilename(), "file").replaceAll(".*[/\\\\]", "").replaceAll("[^\\w.\\- ]", "_");
+        if (created.fileName.length() > 120) created.fileName = created.fileName.substring(created.fileName.length() - 120);
         created.description = description.isEmpty() ? null : description;
         created.imageKey = keys.isEmpty() ? null : keys.get(0);
         Product saved = products.save(created);

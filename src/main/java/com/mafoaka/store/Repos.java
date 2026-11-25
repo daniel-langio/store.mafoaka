@@ -39,3 +39,9 @@ interface ProductImageRepo extends JpaRepository<ProductImage, UUID> {
     List<ProductImage> findByProductIdOrderByPositionAsc(UUID productId);
     @Transactional @Modifying @Query("delete from ProductImage i where i.productId = ?1") void purgeProduct(UUID productId);
 }
+interface DownloadRepo extends JpaRepository<Download, UUID> {
+    Optional<Download> findByToken(String token);
+    List<Download> findByOrderId(UUID orderId);
+    /** Single-use gate: 1 = this caller won the download. */
+    @Transactional @Modifying @Query("update Download d set d.used = true where d.token = ?1 and d.used = false and d.expiresAt > ?2") int consume(String token, java.time.Instant now);
+}

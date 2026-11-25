@@ -1,5 +1,6 @@
 package com.mafoaka.store;
 
+import java.time.Instant;
 import java.util.UUID;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
@@ -15,9 +16,14 @@ class PaymentController {
     private final OrderRepo orders;
     private final Papi papi;
     private final Mailer mailer;
+    private final DownloadRepo downloads;
+    private final String baseUrl;
+    private static final java.time.Duration LINK_LIFETIME = java.time.Duration.ofDays(7);
     private final JsonMapper json = JsonMapper.builder().build();
 
-    PaymentController(OrderRepo orders, Papi papi, Mailer mailer) { this.orders = orders; this.papi = papi; this.mailer = mailer; }
+    PaymentController(OrderRepo orders, Papi papi, Mailer mailer, DownloadRepo downloads, @org.springframework.beans.factory.annotation.Value("${app.base-url}") String baseUrl) {
+        this.orders = orders; this.papi = papi; this.mailer = mailer; this.downloads = downloads; this.baseUrl = baseUrl;
+    }
 
     @PostMapping("/papi/notify")
     @Transactional
@@ -40,6 +46,7 @@ class PaymentController {
             try { apply(o, papi.status(id.toString()).path("paymentStatus").asString("")); } catch (RuntimeException ignored) { /* show PENDING, user can refresh */ }
         }
         m.addAttribute("order", o);
+        m.addAttribute("downloads", o.status.equals("PAID") ? downloads.findByOrderId(id) : java.util.List.of());
         return "order";
     }
 
@@ -48,7 +55,14 @@ class PaymentController {
         if (o.status.equals("PAID")) return;
         if (paymentStatus.equals("SUCCESS")) {
             o.status = "PAID";
-            mailer.send(o.email, "Your MAFOAKA order", "Hi " + o.customerName + ",\n\nThank you! Payment received for order " + o.getId() + ".\n\n" + (o.delivery == null ? "" : o.delivery) + "\n\nMAFOAKA");
+            var links = new StringBuilder();
+            for (Download d : downloads.findByOrderId(o.getId())) {
+                d.expiresAt = Instant.now().plus(LINK_LIFETIME);
+                links.append(d.productName).append(": ").append(baseUrl).append("/download/").append(d.token).append("\n");
+            }
+            mailer.send(o.email, "Your MAFOAKA order", "Hi " + o.customerName + ",\n\nThank you! Payment received for order " + o.getId() + ".\n\n"
+                    + (links.isEmpty() ? "" : "Your downloads (each link works once and expires in 7 days):\n" + links + "\n")
+                    + (o.delivery == null ? "" : o.delivery + "\n\n") + "MAFOAKA");
         }
         else if (paymentStatus.equals("FAILED")) o.status = "FAILED";
     }

@@ -7,6 +7,7 @@
   <h2 th:text="'ORDER #' + ${order.id}"></h2>
   <p class="ok" th:if="${order.status == 'PAID'}">Payment received. Thank you! A copy was emailed to you.</p>
   <pre th:if="${order.status == 'PAID' and order.delivery != null}" th:text="${order.delivery}" style="white-space:pre-wrap"></pre>
+  <ul th:if="${!downloads.isEmpty()}"><li th:each="d : ${downloads}"><span th:text="${d.productName}"></span>: <a th:if="${d.usable}" th:href="@{/download/{t}(t=${d.token})}">download (one time, valid 7 days)</a><span th:unless="${d.usable}">link used or expired</span></li></ul>
   <p class="err" th:if="${order.status == 'FAILED'}">Payment failed or was cancelled.</p>
   <p th:if="${order.status == 'FAILED' and order.payUrl != null}"><a class="btn solid" th:href="${order.payUrl}">TRY AGAIN</a></p>
   <p th:if="${order.status == 'PENDING'}">Waiting for payment confirmation… <a th:href="@{/orders/{id}(id=${order.id})}">refresh</a></p>
