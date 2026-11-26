@@ -29,7 +29,7 @@ jobs:
           env_vars: |
             IMAGES_BUCKET=mafoaka-store-images
             IMAGES_PREFIX=prod/
-            APP_BASE_URL=https://mafoaka-store-bnd6bo5bdq-as.a.run.app
+            APP_BASE_URL=https://store.mafoaka.site
           secrets: |
             DATABASE_URL=database-url:latest
             DATABASE_USER=database-user:latest

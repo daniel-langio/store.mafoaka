@@ -16,13 +16,14 @@ class PaymentController {
     private final OrderRepo orders;
     private final Papi papi;
     private final Mailer mailer;
+    private final Layout layout;
     private final DownloadRepo downloads;
     private final String baseUrl;
     private static final java.time.Duration LINK_LIFETIME = java.time.Duration.ofDays(7);
     private final JsonMapper json = JsonMapper.builder().build();
 
-    PaymentController(OrderRepo orders, Papi papi, Mailer mailer, DownloadRepo downloads, @org.springframework.beans.factory.annotation.Value("${app.base-url}") String baseUrl) {
-        this.orders = orders; this.papi = papi; this.mailer = mailer; this.downloads = downloads; this.baseUrl = baseUrl;
+    PaymentController(OrderRepo orders, Papi papi, Mailer mailer, DownloadRepo downloads, Layout layout, @org.springframework.beans.factory.annotation.Value("${app.base-url}") String baseUrl) {
+        this.orders = orders; this.papi = papi; this.mailer = mailer; this.downloads = downloads; this.layout = layout; this.baseUrl = baseUrl;
     }
 
     @PostMapping("/papi/notify")
@@ -40,7 +41,8 @@ class PaymentController {
 
     @GetMapping("/orders/{id}")
     @Transactional
-    String result(@PathVariable UUID id, Model m) {
+    String result(@PathVariable UUID id, Model m, jakarta.servlet.http.HttpSession s, java.security.Principal p) {
+        layout.fill(m, s, p);
         OrderRecord o = orders.findById(id).orElseThrow(() -> new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.NOT_FOUND));
         if (o.status.equals("PENDING") && o.notificationToken != null) {
             try { apply(o, papi.status(id.toString()).path("paymentStatus").asString("")); } catch (RuntimeException ignored) { /* show PENDING, user can refresh */ }
