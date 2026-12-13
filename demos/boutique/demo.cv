@@ -1,3 +1,11 @@
 demo Boutique MAFOAKA
   summary Pages de la boutique en ligne et sa maquette
   image logo.svg
+  tech Architecture
+    line Java et Spring Boot, pages Thymeleaf avec htmx
+    line Architecture en couches : model, repository, service, endpoint/rest
+    line API REST versionnée /v1, paginée, contrat décrit dans doc/api.yml
+  tech Données
+    line PostgreSQL avec migrations Flyway
+    line Images stockées sur Google Cloud Storage, e-mails par Spring Mail
+    line Déployé avec Docker sur Cloud Run
