@@ -188,4 +188,15 @@ class RepositoryImplTest {
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
         assertEquals(List.of(), new ProductRepositoryImpl(jpa).findPage(null, false, null, 1, 20));
     }
+
+    @Test void favoritePageIsBoundedAndOrderedById() {
+        var jpa = mock(JpaFavoriteRepository.class);
+        Favorite favorite = Favorite.builder().build();
+        when(jpa.findByUserId(eq(id), any(org.springframework.data.domain.Pageable.class))).thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(favorite)));
+        assertEquals(List.of(favorite), new FavoriteRepositoryImpl(jpa).findPageByUserId(id, 3, 1000));
+        var pageable = org.mockito.ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
+        verify(jpa).findByUserId(eq(id), pageable.capture());
+        assertEquals(2, pageable.getValue().getPageNumber());
+        assertEquals(500, pageable.getValue().getPageSize());
+    }
 }

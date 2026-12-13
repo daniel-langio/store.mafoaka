@@ -89,4 +89,13 @@ class CartServiceTest {
         service.clear(guest, null);
         verifyNoMoreInteractions(items);
     }
+
+    @Test void pagesTheLines() {
+        Cart guest = new Cart();
+        UUID first = randomUUID(), second = randomUUID(), third = randomUUID();
+        for (UUID id : List.of(first, second, third)) { guest.add(id, 1); when(products.findById(id)).thenReturn(Optional.of(product(id))); }
+        assertEquals(List.of(third), service.page(guest, null, 2, 2).stream().map(l -> l.product().id()).toList());
+        assertEquals(1, service.page(guest, null, 2, 2).size());
+        assertEquals(2, service.page(guest, null, 1, 2).size());
+    }
 }

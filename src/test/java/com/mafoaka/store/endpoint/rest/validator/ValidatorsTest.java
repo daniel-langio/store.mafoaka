@@ -112,4 +112,15 @@ class ValidatorsTest {
         assertEquals("pageSize must be between 1 and 500.", message(() -> validator.validate(1, 0)));
         assertEquals("pageSize must be between 1 and 500.", message(() -> validator.validate(1, 501)));
     }
+
+    @Test void validatesCartAndFavoriteCreation() {
+        var cart = new com.mafoaka.store.endpoint.rest.validator.cart.CreateCartItemValidator();
+        var favorite = new com.mafoaka.store.endpoint.rest.validator.favorite.CreateFavoriteValidator();
+        assertDoesNotThrow(() -> cart.validate(new com.mafoaka.store.endpoint.rest.model.cart.CreateCartItem(randomUUID())));
+        assertDoesNotThrow(() -> favorite.validate(new com.mafoaka.store.endpoint.rest.model.favorite.CreateFavorite(randomUUID())));
+        assertEquals("productId is required.", message(() -> cart.validate(null)));
+        assertEquals("productId is required.", message(() -> cart.validate(new com.mafoaka.store.endpoint.rest.model.cart.CreateCartItem(null))));
+        assertEquals("productId is required.", message(() -> favorite.validate(null)));
+        assertEquals("productId is required.", message(() -> favorite.validate(new com.mafoaka.store.endpoint.rest.model.favorite.CreateFavorite(null))));
+    }
 }

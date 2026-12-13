@@ -105,4 +105,16 @@ class MappersTest {
         assertEquals("image/jpeg", response.getHeaders().getContentType().toString());
         assertTrue(response.getHeaders().getCacheControl().contains("immutable"));
     }
+
+    @Test void mapsCartLinesAndFavoritesToTheRestModels() {
+        var product = new com.mafoaka.store.endpoint.rest.model.product.Product(randomUUID(), "Zine", "Print", null, 1500, true, "#89b2c4", null, List.of(), null);
+        var line = new com.mafoaka.store.model.cart.CartLine(com.mafoaka.store.model.product.Product.builder().price(new BigDecimal("1500")).build(), 2);
+        var item = new com.mafoaka.store.endpoint.rest.mapper.CartMapper().toRest(line, product);
+        assertEquals(product.id(), item.productId());
+        assertEquals(2, item.quantity());
+        assertEquals(3000L, item.subtotal());
+        var favorite = new com.mafoaka.store.endpoint.rest.mapper.FavoriteMapper().toRest(product);
+        assertEquals(product.id(), favorite.productId());
+        assertSame(product, favorite.product());
+    }
 }

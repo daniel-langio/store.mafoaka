@@ -49,6 +49,12 @@ public class CartService {
                 .flatMap(e -> products.findById(e.getKey()).stream().map(p -> new CartLine(p, e.getValue()))).toList();
     }
 
+    /** A page of the lines; page starts at 1. ponytail: pages slice the whole cart, fine for a cart that holds a few lines. */
+    @Transactional
+    public List<CartLine> page(Cart guest, UUID userId, int page, int pageSize) {
+        return lines(guest, userId).stream().skip((long) (page - 1) * pageSize).limit(pageSize).toList();
+    }
+
     @Transactional
     public int count(Cart guest, UUID userId) {
         return quantityByProductId(guest, userId).values().stream().mapToInt(Integer::intValue).sum();
