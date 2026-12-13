@@ -1,0 +1,40 @@
+package com.mafoaka.store.config;
+
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.Import;
+import org.springframework.test.web.servlet.MockMvc;
+
+@WebMvcTest(controllers = com.mafoaka.store.endpoint.rest.controller.RestProbe.class)
+@Import({SecurityConfig.class, SecurityConfigTest.EnableSecurity.class})
+class SecurityConfigTest {
+    @org.springframework.context.annotation.Configuration
+    @org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
+    static class EnableSecurity { }
+
+    @Autowired MockMvc mvc;
+
+    @Test void protectedPagesRedirectAGuestToTheLogin() throws Exception {
+        mvc.perform(get("/profile")).andExpect(status().isFound()).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/admin/site")).andExpect(status().isFound());
+    }
+
+    @Test void htmxRequestsGetAnHxRedirectInsteadOfA302() throws Exception {
+        mvc.perform(get("/profile").header("HX-Request", "true")).andExpect(status().isUnauthorized()).andExpect(header().string("HX-Redirect", "/login"));
+    }
+
+    @Test void theWebhookNeedsNoCsrfToken() throws Exception {
+        mvc.perform(post("/papi/notify").content("{}")).andExpect(status().isNotFound());
+    }
+
+    @Test void otherWritesNeedACsrfToken() throws Exception {
+        mvc.perform(post("/checkout")).andExpect(status().isForbidden());
+    }
+}

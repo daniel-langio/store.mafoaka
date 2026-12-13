@@ -1,0 +1,159 @@
+package com.mafoaka.store.repository.implementation;
+
+import static java.util.UUID.randomUUID;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import com.mafoaka.store.model.Favorite;
+import com.mafoaka.store.model.cart.CartItem;
+import com.mafoaka.store.model.order.Download;
+import com.mafoaka.store.model.order.OrderRecord;
+import com.mafoaka.store.model.product.Product;
+import com.mafoaka.store.model.product.ProductImage;
+import com.mafoaka.store.model.site.FeaturedFilter;
+import com.mafoaka.store.model.site.SiteSettings;
+import com.mafoaka.store.model.user.AppUser;
+import com.mafoaka.store.repository.jpa.*;
+import java.time.Instant;
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+/** Each adapter delegates to its Spring Data repository. */
+class RepositoryImplTest {
+    private final UUID id = randomUUID(), other = randomUUID();
+
+    @Test void productAdapter() {
+        var jpa = mock(JpaProductRepository.class);
+        var repo = new ProductRepositoryImpl(jpa);
+        Product product = Product.builder().build();
+        when(jpa.findById(id)).thenReturn(Optional.of(product));
+        when(jpa.existsById(id)).thenReturn(true);
+        when(jpa.findAll()).thenReturn(List.of(product));
+        when(jpa.findAllById(List.of(id))).thenReturn(List.of(product));
+        when(jpa.findByCategoryIgnoreCase("a")).thenReturn(List.of(product));
+        when(jpa.findByDigitalTrue()).thenReturn(List.of(product));
+        when(jpa.findByOwnerIdOrderByIdDesc(id)).thenReturn(List.of(product));
+        when(jpa.save(product)).thenReturn(product);
+        assertEquals(Optional.of(product), repo.findById(id));
+        assertTrue(repo.existsById(id));
+        assertEquals(List.of(product), repo.findAll());
+        assertEquals(List.of(product), repo.findAllById(List.of(id)));
+        assertEquals(List.of(product), repo.findByCategory("a"));
+        assertEquals(List.of(product), repo.findDigital());
+        assertEquals(List.of(product), repo.findByOwnerId(id));
+        assertSame(product, repo.save(product));
+        repo.delete(product);
+        verify(jpa).delete(product);
+    }
+
+    @Test void productImageAdapter() {
+        var jpa = mock(JpaProductImageRepository.class);
+        var repo = new ProductImageRepositoryImpl(jpa);
+        ProductImage image = ProductImage.builder().build();
+        when(jpa.findByProductIdOrderByPositionAsc(id)).thenReturn(List.of(image));
+        when(jpa.save(image)).thenReturn(image);
+        assertEquals(List.of(image), repo.findByProductId(id));
+        assertSame(image, repo.save(image));
+        repo.deleteByProductId(id);
+        verify(jpa).deleteByProductId(id);
+    }
+
+    @Test void favoriteAdapter() {
+        var jpa = mock(JpaFavoriteRepository.class);
+        var repo = new FavoriteRepositoryImpl(jpa);
+        Favorite favorite = Favorite.builder().build();
+        when(jpa.findByUserId(id)).thenReturn(List.of(favorite));
+        when(jpa.findByUserIdAndProductId(id, other)).thenReturn(Optional.of(favorite));
+        when(jpa.save(favorite)).thenReturn(favorite);
+        assertEquals(List.of(favorite), repo.findByUserId(id));
+        assertEquals(Optional.of(favorite), repo.findByUserIdAndProductId(id, other));
+        assertSame(favorite, repo.save(favorite));
+        repo.delete(favorite);
+        repo.deleteByProductId(id);
+        verify(jpa).delete(favorite);
+        verify(jpa).deleteByProductId(id);
+    }
+
+    @Test void cartItemAdapter() {
+        var jpa = mock(JpaCartItemRepository.class);
+        var repo = new CartItemRepositoryImpl(jpa);
+        CartItem item = CartItem.builder().build();
+        when(jpa.findByUserId(id)).thenReturn(List.of(item));
+        when(jpa.findByUserIdAndProductId(id, other)).thenReturn(Optional.of(item));
+        when(jpa.save(item)).thenReturn(item);
+        assertEquals(List.of(item), repo.findByUserId(id));
+        assertEquals(Optional.of(item), repo.findByUserIdAndProductId(id, other));
+        assertSame(item, repo.save(item));
+        repo.deleteByUserId(id);
+        repo.deleteByUserIdAndProductId(id, other);
+        repo.deleteByProductId(other);
+        verify(jpa).deleteByUserId(id);
+        verify(jpa).deleteByUserIdAndProductId(id, other);
+        verify(jpa).deleteByProductId(other);
+    }
+
+    @Test void orderAdapter() {
+        var jpa = mock(JpaOrderRepository.class);
+        var repo = new OrderRepositoryImpl(jpa);
+        OrderRecord order = OrderRecord.builder().build();
+        when(jpa.findById(id)).thenReturn(Optional.of(order));
+        when(jpa.save(order)).thenReturn(order);
+        assertEquals(Optional.of(order), repo.findById(id));
+        assertSame(order, repo.save(order));
+    }
+
+    @Test void downloadAdapter() {
+        var jpa = mock(JpaDownloadRepository.class);
+        var repo = new DownloadRepositoryImpl(jpa);
+        Download download = Download.builder().build();
+        Instant now = Instant.now();
+        when(jpa.findByToken("t")).thenReturn(Optional.of(download));
+        when(jpa.findByOrderId(id)).thenReturn(List.of(download));
+        when(jpa.save(download)).thenReturn(download);
+        when(jpa.consume("t", now)).thenReturn(1);
+        when(jpa.consume("u", now)).thenReturn(0);
+        assertEquals(Optional.of(download), repo.findByToken("t"));
+        assertEquals(List.of(download), repo.findByOrderId(id));
+        assertSame(download, repo.save(download));
+        assertTrue(repo.consume("t", now));
+        assertFalse(repo.consume("u", now));
+    }
+
+    @Test void siteSettingsAdapterReadsTheSingleRow() {
+        var jpa = mock(JpaSiteSettingsRepository.class);
+        var repo = new SiteSettingsRepositoryImpl(jpa);
+        SiteSettings settings = SiteSettings.builder().build();
+        when(jpa.findById(1L)).thenReturn(Optional.of(settings));
+        when(jpa.save(settings)).thenReturn(settings);
+        assertEquals(Optional.of(settings), repo.find());
+        assertSame(settings, repo.save(settings));
+    }
+
+    @Test void featuredFilterAdapter() {
+        var jpa = mock(JpaFeaturedFilterRepository.class);
+        var repo = new FeaturedFilterRepositoryImpl(jpa);
+        FeaturedFilter filter = FeaturedFilter.builder().build();
+        when(jpa.findAllByOrderByPositionAsc()).thenReturn(List.of(filter));
+        when(jpa.count()).thenReturn(4L);
+        when(jpa.save(filter)).thenReturn(filter);
+        assertEquals(List.of(filter), repo.findAllByPosition());
+        assertEquals(4L, repo.count());
+        assertSame(filter, repo.save(filter));
+    }
+
+    @Test void userAdapter() {
+        var jpa = mock(JpaUserRepository.class);
+        var repo = new UserRepositoryImpl(jpa);
+        AppUser user = AppUser.builder().build();
+        when(jpa.findById(id)).thenReturn(Optional.of(user));
+        when(jpa.findByEmail("a@b.c")).thenReturn(Optional.of(user));
+        when(jpa.existsByEmail("a@b.c")).thenReturn(true);
+        when(jpa.save(user)).thenReturn(user);
+        assertEquals(Optional.of(user), repo.findById(id));
+        assertEquals(Optional.of(user), repo.findByEmail("a@b.c"));
+        assertTrue(repo.existsByEmail("a@b.c"));
+        assertSame(user, repo.save(user));
+    }
+}

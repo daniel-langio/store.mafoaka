@@ -1,0 +1,8 @@
+package com.mafoaka.store.model.product;
+
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+
+public record ProductDraft(UUID ownerId, String name, String category, BigDecimal price, String color, String description,
+                           String delivery, Upload file, List<Upload> photos) { }

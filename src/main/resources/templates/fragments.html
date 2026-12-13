@@ -22,8 +22,8 @@
   <h3>YOUR CART</h3>
   <p class="empty" th:if="${lines.isEmpty()}">Your cart is empty.</p>
   <ul>
-    <li th:each="l : ${lines}" th:attr="data-id=${l.product.id},data-qty=${l.qty},data-unit=${l.product.price}">
-      <span class="t" th:text="${l.qty} + ' × ' + ${l.product.name}"></span>
+    <li th:each="l : ${lines}" th:attr="data-id=${l.product.id},data-qty=${l.quantity},data-unit=${l.product.price}">
+      <span class="t" th:text="${l.quantity} + ' × ' + ${l.product.name}"></span>
       <span class="p" th:text="${#numbers.formatInteger(l.subtotal(),1,'WHITESPACE')} + ' Ar'"></span>
       <button class="link" th:attr="hx-post=@{/cart/remove/{id}(id=${l.product.id})}" hx-target="#cart" hx-swap="innerHTML">remove</button>
     </li>

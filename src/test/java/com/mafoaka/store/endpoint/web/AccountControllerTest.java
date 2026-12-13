@@ -1,0 +1,99 @@
+package com.mafoaka.store.endpoint.web;
+
+import static java.util.UUID.randomUUID;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import com.mafoaka.store.endpoint.rest.mapper.ProductMapper;
+import com.mafoaka.store.endpoint.rest.validator.product.CreateProductValidator;
+import com.mafoaka.store.exception.BadGatewayException;
+import com.mafoaka.store.exception.NotFoundException;
+import com.mafoaka.store.model.product.Product;
+import com.mafoaka.store.model.product.ProductDraft;
+import com.mafoaka.store.model.user.AppUser;
+import com.mafoaka.store.service.FavoriteService;
+import com.mafoaka.store.service.product.ProductService;
+import com.mafoaka.store.service.user.UserService;
+import java.util.List;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
+
+class AccountControllerTest extends WebTestSupport {
+    private final ProductService products = mock(ProductService.class);
+    private final UserService users = mock(UserService.class);
+    private final FavoriteService favorites = mock(FavoriteService.class);
+    private final MockMvc mvc = mvc(new AccountController(products, users, favorites, currentUser, new CreateProductValidator(), new ProductMapper(), layout));
+    private final AppUser me = AppUser.builder().id(randomUUID()).email("me@x.io").build();
+
+    @Test void profileListsMyProductsAndMyFavorites() throws Exception {
+        signIn(me);
+        UUID favoriteId = randomUUID();
+        when(favorites.productIds(me.id())).thenReturn(Set.of(favoriteId));
+        List<Product> favoriteProducts = List.of(Product.builder().build());
+        when(products.findAllById(Set.of(favoriteId))).thenReturn(favoriteProducts);
+        mvc.perform(get("/profile").principal(principal)).andExpect(content().string("view:profile")).andExpect(model().attribute("mine", true))
+                .andExpect(model().attribute("favorites", favoriteProducts));
+    }
+
+    @Test void anotherUsersProfileHidesTheirFavorites() throws Exception {
+        UUID ownerId = randomUUID();
+        when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
+        mvc.perform(get("/users/" + ownerId)).andExpect(model().attribute("mine", false)).andExpect(model().attribute("favorites", List.of()))
+                .andExpect(model().attribute("favIds", Set.of()));
+        UUID missing = randomUUID();
+        when(users.findById(missing)).thenReturn(Optional.empty());
+        mvc.perform(get("/users/" + missing)).andExpect(status().isNotFound());
+    }
+
+    @Test void toggleFavoriteRendersTheHeart() throws Exception {
+        UUID id = randomUUID();
+        signIn(me);
+        when(products.get(id)).thenReturn(Product.builder().id(id).build());
+        when(favorites.toggle(me.id(), id)).thenReturn(true);
+        mvc.perform(post("/favorites/" + id).principal(principal)).andExpect(model().attribute("isFav", true));
+    }
+
+    @Test void toggleFavoriteOfAnUnknownProductIsNotFound() throws Exception {
+        UUID id = randomUUID();
+        when(products.get(id)).thenThrow(new NotFoundException("none"));
+        mvc.perform(post("/favorites/" + id)).andExpect(status().isNotFound());
+    }
+
+    @Test void theSellFormOffersTheColors() throws Exception {
+        mvc.perform(get("/products/new")).andExpect(content().string("view:sell")).andExpect(model().attributeExists("colors"));
+    }
+
+    @Test void publishRedirectsToTheNewProduct() throws Exception {
+        UUID id = randomUUID();
+        signIn(me);
+        when(products.publish(any(ProductDraft.class))).thenReturn(Product.builder().id(id).build());
+        mvc.perform(multipart("/products").file(new MockMultipartFile("file", "z.zip", "application/zip", new byte[]{1}))
+                .param("name", "Zine").param("category", "Print").param("price", "500").param("color", "#89b2c4").principal(principal))
+                .andExpect(redirectedUrl("/products/" + id));
+    }
+
+    @Test void publishRendersTheFormAgainWithTheError() throws Exception {
+        signIn(me);
+        mvc.perform(multipart("/products").param("name", " Zine ").param("category", "Print").param("price", "5").param("color", "#89b2c4").principal(principal))
+                .andExpect(content().string("view:sell")).andExpect(model().attribute("error", "Price must be between 300 and 100 000 000 Ar."))
+                .andExpect(model().attribute("name", "Zine"));
+        when(products.publish(any(ProductDraft.class))).thenThrow(new BadGatewayException("Could not store the file, try again later."));
+        mvc.perform(multipart("/products").param("name", "Zine").param("category", "Print").param("price", "500").param("color", "#89b2c4").principal(principal))
+                .andExpect(model().attribute("error", "Could not store the file, try again later."));
+    }
+
+    @Test void deleteRedirectsToTheProfile() throws Exception {
+        UUID id = randomUUID();
+        signIn(me);
+        mvc.perform(post("/products/" + id + "/delete").principal(principal)).andExpect(redirectedUrl("/profile"));
+        verify(products).delete(id, me);
+    }
+}

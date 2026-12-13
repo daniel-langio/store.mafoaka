@@ -1,0 +1,8 @@
+package com.mafoaka.store.endpoint.rest.model.product;
+
+import java.math.BigDecimal;
+import java.util.List;
+import org.springframework.web.multipart.MultipartFile;
+
+public record CreateProduct(String name, String category, BigDecimal price, String color, String description, String delivery,
+                            MultipartFile file, List<MultipartFile> photos) { }

@@ -1,0 +1,91 @@
+package com.mafoaka.store.endpoint.rest;
+
+import static java.util.UUID.randomUUID;
+import static org.junit.jupiter.api.Assertions.*;
+import static org.mockito.Mockito.*;
+
+import com.mafoaka.store.endpoint.rest.mapper.DownloadResponseMapper;
+import com.mafoaka.store.endpoint.rest.mapper.ProductMapper;
+import com.mafoaka.store.endpoint.rest.mapper.SiteSettingsMapper;
+import com.mafoaka.store.endpoint.rest.model.product.CreateProduct;
+import com.mafoaka.store.endpoint.rest.model.site.SiteSettings;
+import com.mafoaka.store.exception.BadRequestException;
+import com.mafoaka.store.model.order.DownloadContent;
+import com.mafoaka.store.model.product.ProductDraft;
+import com.mafoaka.store.service.order.DownloadService;
+import java.io.ByteArrayInputStream;
+import java.io.ByteArrayOutputStream;
+import java.io.IOException;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.http.HttpHeaders;
+import org.springframework.web.multipart.MultipartFile;
+
+class MappersTest {
+    private final ProductMapper productMapper = new ProductMapper();
+
+    private MultipartFile file(String name, byte[] bytes, boolean empty) throws IOException {
+        MultipartFile file = mock(MultipartFile.class);
+        when(file.isEmpty()).thenReturn(empty);
+        when(file.getOriginalFilename()).thenReturn(name);
+        when(file.getBytes()).thenReturn(bytes);
+        return file;
+    }
+
+    @Test void mapsAProductRequestToADraftWithTrimmedTextAndNonEmptyPhotos() throws Exception {
+        UUID ownerId = randomUUID();
+        var request = new CreateProduct(" Zine ", " Print ", new BigDecimal("500"), "#89b2c4", " d ", null, file("z.zip", new byte[]{9}, false),
+                List.of(file("a.png", new byte[]{1}, false), file("b.png", new byte[0], true)));
+        ProductDraft draft = productMapper.toDomain(request, ownerId);
+        assertEquals(ownerId, draft.ownerId());
+        assertEquals("Zine", draft.name());
+        assertEquals("Print", draft.category());
+        assertEquals("d", draft.description());
+        assertEquals("", draft.delivery());
+        assertEquals("z.zip", draft.file().fileName());
+        assertEquals(1, draft.photos().size());
+        assertEquals("a.png", draft.photos().get(0).fileName());
+    }
+
+    @Test void mapsAMissingFileAndMissingPhotos() {
+        ProductDraft draft = productMapper.toDomain(new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, null, null), randomUUID());
+        assertNull(draft.file());
+        assertTrue(draft.photos().isEmpty());
+    }
+
+    @Test void reportsAnUnreadableUploadAsBadRequest() throws Exception {
+        MultipartFile broken = mock(MultipartFile.class);
+        when(broken.getBytes()).thenThrow(new IOException("x"));
+        var request = new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, broken, null);
+        assertThrows(BadRequestException.class, () -> productMapper.toDomain(request, randomUUID()));
+    }
+
+    @Test void mapsSiteSettingsToTheDomain() {
+        UUID heroProductId = randomUUID();
+        var mapper = new SiteSettingsMapper();
+        var showcase = mapper.toDomain(new SiteSettings(true, " bar ", "product", " Title ", " sub ", heroProductId));
+        assertTrue(showcase.heroProduct());
+        assertEquals("bar", showcase.barText());
+        assertEquals("Title", showcase.heroTitle());
+        assertEquals("sub", showcase.heroSubtitle());
+        assertEquals(heroProductId, showcase.heroProductId());
+        var text = mapper.toDomain(new SiteSettings(false, null, "text", "Title", null, heroProductId));
+        assertFalse(text.heroProduct());
+        assertEquals("", text.barText());
+        assertEquals("", text.heroSubtitle());
+        assertNull(text.heroProductId());
+    }
+
+    @Test void buildsADownloadResponseThatStreamsThroughTheService() throws Exception {
+        DownloadService downloads = mock(DownloadService.class);
+        var content = new DownloadContent("a b.zip", new ByteArrayInputStream(new byte[0]), "r");
+        var response = new DownloadResponseMapper(downloads).toResponse(content);
+        assertTrue(response.getHeaders().getFirst(HttpHeaders.CONTENT_DISPOSITION).contains("a b.zip"));
+        assertEquals("no-store", response.getHeaders().getCacheControl());
+        var out = new ByteArrayOutputStream();
+        response.getBody().writeTo(out);
+        verify(downloads).write(content, out);
+    }
+}

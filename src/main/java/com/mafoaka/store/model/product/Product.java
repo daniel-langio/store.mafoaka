@@ -1,0 +1,122 @@
+package com.mafoaka.store.model.product;
+
+import jakarta.persistence.*;
+import java.math.BigDecimal;
+import java.util.UUID;
+
+@Entity
+public class Product {
+    @Id @GeneratedValue(strategy = GenerationType.UUID) private final UUID id;
+    private final String name;
+    private final String category;
+    @Column(length = 2000) private final String description;
+    private final String imageKey;
+    private final UUID ownerId;
+    private final boolean digital;
+    @Column(length = 2000) private final String delivery;
+    private final String fileKey;
+    private final String fileName;
+    private final String color;
+    private final BigDecimal price;
+
+    protected Product() {
+        this.id = null;
+        this.name = null;
+        this.category = null;
+        this.description = null;
+        this.imageKey = null;
+        this.ownerId = null;
+        this.digital = false;
+        this.delivery = null;
+        this.fileKey = null;
+        this.fileName = null;
+        this.color = null;
+        this.price = null;
+    }
+
+    private Product(Builder b) {
+        this.id = b.id;
+        this.name = b.name;
+        this.category = b.category;
+        this.description = b.description;
+        this.imageKey = b.imageKey;
+        this.ownerId = b.ownerId;
+        this.digital = b.digital;
+        this.delivery = b.delivery;
+        this.fileKey = b.fileKey;
+        this.fileName = b.fileName;
+        this.color = b.color;
+        this.price = b.price;
+    }
+
+    public static Builder builder() { return new Builder(); }
+
+    public Builder toBuilder() { return new Builder(this); }
+
+    public UUID id() { return id; }
+    public String name() { return name; }
+    public String category() { return category; }
+    public String description() { return description; }
+    public String imageKey() { return imageKey; }
+    public UUID ownerId() { return ownerId; }
+    public boolean digital() { return digital; }
+    public String delivery() { return delivery; }
+    public String fileKey() { return fileKey; }
+    public String fileName() { return fileName; }
+    public String color() { return color; }
+    public BigDecimal price() { return price; }
+
+    public String thumbUrl() { return imageKey == null ? null : "/img/" + imageKey + "/thumb"; }
+
+    public String fullUrl() { return imageKey == null ? null : "/img/" + imageKey + "/full"; }
+
+    @Override public boolean equals(Object o) { return o instanceof Product other && id != null && id.equals(other.id); }
+    @Override public int hashCode() { return getClass().hashCode(); }
+
+    public static final class Builder {
+        private UUID id;
+        private String name;
+        private String category;
+        private String description;
+        private String imageKey;
+        private UUID ownerId;
+        private boolean digital;
+        private String delivery;
+        private String fileKey;
+        private String fileName;
+        private String color;
+        private BigDecimal price;
+
+        private Builder() { }
+
+        private Builder(Product s) {
+            this.id = s.id;
+            this.name = s.name;
+            this.category = s.category;
+            this.description = s.description;
+            this.imageKey = s.imageKey;
+            this.ownerId = s.ownerId;
+            this.digital = s.digital;
+            this.delivery = s.delivery;
+            this.fileKey = s.fileKey;
+            this.fileName = s.fileName;
+            this.color = s.color;
+            this.price = s.price;
+        }
+
+        public Builder id(UUID id) { this.id = id; return this; }
+        public Builder name(String name) { this.name = name; return this; }
+        public Builder category(String category) { this.category = category; return this; }
+        public Builder description(String description) { this.description = description; return this; }
+        public Builder imageKey(String imageKey) { this.imageKey = imageKey; return this; }
+        public Builder ownerId(UUID ownerId) { this.ownerId = ownerId; return this; }
+        public Builder digital(boolean digital) { this.digital = digital; return this; }
+        public Builder delivery(String delivery) { this.delivery = delivery; return this; }
+        public Builder fileKey(String fileKey) { this.fileKey = fileKey; return this; }
+        public Builder fileName(String fileName) { this.fileName = fileName; return this; }
+        public Builder color(String color) { this.color = color; return this; }
+        public Builder price(BigDecimal price) { this.price = price; return this; }
+
+        public Product build() { return new Product(this); }
+    }
+}
