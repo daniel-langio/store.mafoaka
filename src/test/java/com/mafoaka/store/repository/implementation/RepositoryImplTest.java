@@ -180,7 +180,7 @@ class RepositoryImplTest {
         verify(builder).equal(any(), eq("home"));
         verify(builder).isTrue(any());
         verify(builder).equal(any(), eq(id));
-        verify(builder).like(any(), eq("%50\\%\\_%"), eq('\\'));
+        verify(builder, times(2)).like(any(), eq("%50\\%\\_%"), eq('\\'));
     }
 
     @Test void aSellersProductsMatchTheTextOnNameOrCategoryNewestFirst() {
