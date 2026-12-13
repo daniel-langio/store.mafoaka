@@ -199,4 +199,15 @@ class RepositoryImplTest {
         assertEquals(2, pageable.getValue().getPageNumber());
         assertEquals(500, pageable.getValue().getPageSize());
     }
+
+    @Test void downloadPageIsBoundedAndOrderedById() {
+        var jpa = mock(JpaDownloadRepository.class);
+        Download download = Download.builder().build();
+        when(jpa.findByOrderId(eq(id), any(org.springframework.data.domain.Pageable.class))).thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(download)));
+        assertEquals(List.of(download), new DownloadRepositoryImpl(jpa).findPageByOrderId(id, 1, 1000));
+        var pageable = org.mockito.ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
+        verify(jpa).findByOrderId(eq(id), pageable.capture());
+        assertEquals(0, pageable.getValue().getPageNumber());
+        assertEquals(500, pageable.getValue().getPageSize());
+    }
 }

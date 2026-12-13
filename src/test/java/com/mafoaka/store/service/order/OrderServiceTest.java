@@ -206,4 +206,18 @@ class OrderServiceTest {
         assertThrows(NotFoundException.class, () -> service.applyNotification(order.id(), "other", PaymentStatus.SUCCESS));
         assertThrows(NotFoundException.class, () -> service.applyNotification(unlinked.id(), null, PaymentStatus.SUCCESS));
     }
+
+    @Test void listsAPageOfTheDownloadsOfAPaidOrderOnly() {
+        OrderRecord paid = pendingOrder(randomUUID(), "tok").toBuilder().status(OrderStatus.PAID).build();
+        OrderRecord pending = pendingOrder(randomUUID(), "tok");
+        List<Download> page = List.of(Download.builder().token("t").build());
+        when(orders.findById(paid.id())).thenReturn(Optional.of(paid));
+        when(orders.findById(pending.id())).thenReturn(Optional.of(pending));
+        when(downloads.findPageByOrderId(paid.id(), 2, 10)).thenReturn(page);
+        assertEquals(page, service.downloads(paid.id(), 2, 10));
+        assertTrue(service.downloads(pending.id(), 1, 20).isEmpty());
+        UUID missing = randomUUID();
+        when(orders.findById(missing)).thenReturn(Optional.empty());
+        assertThrows(NotFoundException.class, () -> service.downloads(missing, 1, 20));
+    }
 }

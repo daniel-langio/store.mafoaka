@@ -117,4 +117,36 @@ class MappersTest {
         assertEquals(product.id(), favorite.productId());
         assertSame(product, favorite.product());
     }
+
+    @Test void mapsAnOrderHidingTheDeliveryUntilItIsPaid() {
+        var mapper = new com.mafoaka.store.endpoint.rest.mapper.OrderMapper();
+        var pending = com.mafoaka.store.model.order.OrderRecord.builder().id(randomUUID()).total(new BigDecimal("2500.4")).customerName("Hery").email("h@x.io")
+                .payUrl("https://pay").delivery("secret").build();
+        var paid = pending.toBuilder().status(com.mafoaka.store.model.order.OrderStatus.PAID).build();
+        assertEquals("PENDING", mapper.toRest(pending).status());
+        assertNull(mapper.toRest(pending).delivery());
+        assertEquals(2500L, mapper.toRest(pending).total());
+        assertEquals("https://pay", mapper.toRest(pending).payUrl());
+        assertEquals("secret", mapper.toRest(paid).delivery());
+        assertEquals("PAID", mapper.toRest(paid).status());
+    }
+
+    @Test void mapsADownloadToItsV1Url() {
+        var download = com.mafoaka.store.model.order.Download.builder().token("abc").productName("Zine").fileName("z.zip").used(true).build();
+        var rest = new com.mafoaka.store.endpoint.rest.mapper.OrderMapper().toRest(download);
+        assertEquals("/v1/downloads/abc", rest.url());
+        assertEquals("Zine", rest.productName());
+        assertTrue(rest.used());
+    }
+
+    @Test void parsesAPaymentNotificationOrRefusesInvalidJson() {
+        var mapper = new com.mafoaka.store.endpoint.rest.mapper.PaymentNotificationMapper();
+        UUID reference = randomUUID();
+        var parsed = mapper.toRest(("{\"merchantPaymentReference\":\"" + reference + "\",\"notificationToken\":\"tok\",\"paymentStatus\":\"SUCCESS\"}").getBytes());
+        assertEquals(reference, parsed.merchantPaymentReference());
+        assertEquals("tok", parsed.notificationToken());
+        assertEquals(com.mafoaka.store.model.order.PaymentStatus.SUCCESS, parsed.paymentStatus());
+        assertThrows(BadRequestException.class, () -> mapper.toRest("not json".getBytes()));
+        assertThrows(BadRequestException.class, () -> mapper.toRest("{\"paymentStatus\":\"WEIRD\"}".getBytes()));
+    }
 }

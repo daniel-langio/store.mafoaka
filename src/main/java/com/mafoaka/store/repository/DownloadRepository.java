@@ -11,6 +11,9 @@ public interface DownloadRepository {
 
     List<Download> findByOrderId(UUID orderId);
 
+    /** A page of the downloads of an order; page starts at 1. */
+    List<Download> findPageByOrderId(UUID orderId, int page, int pageSize);
+
     Download save(Download download);
 
     /** Single-use gate: true when this caller won the download. */

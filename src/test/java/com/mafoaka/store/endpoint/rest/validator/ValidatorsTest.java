@@ -123,4 +123,14 @@ class ValidatorsTest {
         assertEquals("productId is required.", message(() -> favorite.validate(null)));
         assertEquals("productId is required.", message(() -> favorite.validate(new com.mafoaka.store.endpoint.rest.model.favorite.CreateFavorite(null))));
     }
+
+    @Test void validatesAPaymentNotification() {
+        var validator = new com.mafoaka.store.endpoint.rest.validator.order.PaymentNotificationValidator();
+        var status = com.mafoaka.store.model.order.PaymentStatus.SUCCESS;
+        assertDoesNotThrow(() -> validator.validate(new com.mafoaka.store.endpoint.rest.model.order.PaymentNotification(randomUUID(), "tok", status)));
+        assertThrows(BadRequestException.class, () -> validator.validate(null));
+        assertThrows(BadRequestException.class, () -> validator.validate(new com.mafoaka.store.endpoint.rest.model.order.PaymentNotification(null, "tok", status)));
+        assertThrows(BadRequestException.class, () -> validator.validate(new com.mafoaka.store.endpoint.rest.model.order.PaymentNotification(randomUUID(), null, status)));
+        assertThrows(BadRequestException.class, () -> validator.validate(new com.mafoaka.store.endpoint.rest.model.order.PaymentNotification(randomUUID(), "tok", null)));
+    }
 }

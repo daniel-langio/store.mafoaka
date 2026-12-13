@@ -37,4 +37,8 @@ class SecurityConfigTest {
     @Test void otherWritesNeedACsrfToken() throws Exception {
         mvc.perform(post("/checkout")).andExpect(status().isForbidden());
     }
+
+    @Test void theV1WebhookNeedsNoCsrfToken() throws Exception {
+        mvc.perform(post("/v1/payment-notifications").content("{}")).andExpect(status().isNotFound());
+    }
 }

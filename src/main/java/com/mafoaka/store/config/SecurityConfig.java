@@ -13,7 +13,7 @@ class SecurityConfig {
     @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
 
     @Bean SecurityFilterChain chain(HttpSecurity http) throws Exception {
-        http.csrf(c -> c.ignoringRequestMatchers("/papi/notify")) // server-to-server, authenticated by HMAC signature
+        http.csrf(c -> c.ignoringRequestMatchers("/papi/notify", "/v1/payment-notifications")) // server-to-server, authenticated by HMAC signature
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/profile", "/products/new").authenticated()

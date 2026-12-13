@@ -83,6 +83,11 @@ public class OrderService {
         return order.status() == OrderStatus.PAID ? downloads.findByOrderId(order.id()) : List.of();
     }
 
+    /** A page of the download links of an order, empty while it is not paid. */
+    public List<Download> downloads(UUID orderId, int page, int pageSize) {
+        return findById(orderId).status() == OrderStatus.PAID ? downloads.findPageByOrderId(orderId, page, pageSize) : List.of();
+    }
+
     @Transactional
     public OrderRecord applyNotification(UUID orderId, String notificationToken, PaymentStatus status) {
         OrderRecord order = findById(orderId);
