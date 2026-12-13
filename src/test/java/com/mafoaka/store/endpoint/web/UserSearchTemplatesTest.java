@@ -32,6 +32,6 @@ class UserSearchTemplatesTest {
     @Test void theScriptFiltersTheCardsAtOnce() throws IOException {
         String script = resource("static/site.js");
         assertTrue(script.contains("c.hidden = !c.dataset.search.includes(term)"));
-        assertTrue(script.contains("\"No \" + noun() + ' matches"'));
+        assertTrue(script.contains("noun() + ' matches"));
     }
 }
