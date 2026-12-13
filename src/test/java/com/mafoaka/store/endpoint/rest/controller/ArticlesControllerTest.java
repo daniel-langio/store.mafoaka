@@ -42,7 +42,8 @@ class ArticlesControllerTest extends RestTestSupport {
 
     @Test void listsAPageOfPublishedArticlesForAGuest() throws Exception {
         UUID id = randomUUID(), authorId = randomUUID();
-        when(articles.list(authorId, "lin", null, 2, 5)).thenReturn(new ArticlePage(List.of(article(id, ArticleStatus.PUBLISHED)), false));
+        Article listed = article(id, ArticleStatus.PUBLISHED);
+        when(articles.list(authorId, "lin", null, 2, 5)).thenReturn(new ArticlePage(List.of(listed), false));
         mvc.perform(get("/v1/articles").param("page", "2").param("pageSize", "5").param("authorId", authorId.toString()).param("q", "lin"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id.toString())).andExpect(jsonPath("$[0].excerpt").value("Soft."))
                 .andExpect(jsonPath("$[0].readingMinutes").value(1)).andExpect(jsonPath("$[0].status").value("PUBLISHED"));
@@ -50,7 +51,8 @@ class ArticlesControllerTest extends RestTestSupport {
 
     @Test void listPassesTheSignedInViewerAndRefusesAnInvalidPage() throws Exception {
         signIn(author);
-        when(articles.list(author.id(), null, author, 1, 20)).thenReturn(new ArticlePage(List.of(article(randomUUID(), ArticleStatus.DRAFT)), false));
+        Article draft = article(randomUUID(), ArticleStatus.DRAFT);
+        when(articles.list(author.id(), null, author, 1, 20)).thenReturn(new ArticlePage(List.of(draft), false));
         mvc.perform(get("/v1/articles").param("authorId", author.id().toString()).principal(principal)).andExpect(status().isOk()).andExpect(jsonPath("$[0].status").value("DRAFT"));
         mvc.perform(get("/v1/articles").param("page", "0")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("page must be at least 1."));
         mvc.perform(get("/v1/articles").param("pageSize", "501")).andExpect(status().isBadRequest());
@@ -59,7 +61,8 @@ class ArticlesControllerTest extends RestTestSupport {
 
     @Test void getsAnArticleOrTheErrorModelWhenItIsHiddenFromTheCaller() throws Exception {
         UUID id = randomUUID(), hidden = randomUUID();
-        when(articles.get(id, null)).thenReturn(article(id, ArticleStatus.PUBLISHED));
+        Article published = article(id, ArticleStatus.PUBLISHED);
+        when(articles.get(id, null)).thenReturn(published);
         when(articles.get(hidden, null)).thenThrow(new NotFoundException("Article " + hidden + " does not exist."));
         mvc.perform(get("/v1/articles/" + id)).andExpect(status().isOk()).andExpect(jsonPath("$.title").value("Linen"));
         mvc.perform(get("/v1/articles/" + hidden)).andExpect(status().isNotFound()).andExpect(jsonPath("$.status").value(404))
@@ -69,14 +72,16 @@ class ArticlesControllerTest extends RestTestSupport {
     @Test void anAuthorReadsTheirDraft() throws Exception {
         UUID id = randomUUID();
         signIn(author);
-        when(articles.get(id, author)).thenReturn(article(id, ArticleStatus.DRAFT));
+        Article draft = article(id, ArticleStatus.DRAFT);
+        when(articles.get(id, author)).thenReturn(draft);
         mvc.perform(get("/v1/articles/" + id).principal(principal)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("DRAFT"));
     }
 
     @Test void createsAnArticleAsTheSignedInUser() throws Exception {
         UUID id = randomUUID();
         signIn(author);
-        when(articles.create(any(ArticleDraft.class))).thenReturn(article(id, ArticleStatus.PUBLISHED));
+        Article created = article(id, ArticleStatus.PUBLISHED);
+        when(articles.create(any(ArticleDraft.class))).thenReturn(created);
         mvc.perform(multipart("/v1/articles").file(new MockMultipartFile("cover", "c.png", "image/png", new byte[]{1}))
                 .param("title", "Linen").param("category", "Fashion").param("body", "Soft.").param("publish", "true").principal(principal))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id.toString()));
@@ -97,7 +102,8 @@ class ArticlesControllerTest extends RestTestSupport {
     @Test void updatesAnArticleAsItsAuthor() throws Exception {
         UUID id = randomUUID();
         signIn(author);
-        when(articles.update(eq(id), any(ArticleChange.class), eq(author))).thenReturn(article(id, ArticleStatus.PUBLISHED));
+        Article changed = article(id, ArticleStatus.PUBLISHED);
+        when(articles.update(eq(id), any(ArticleChange.class), eq(author))).thenReturn(changed);
         mvc.perform(multipart("/v1/articles/" + id).with(request -> { request.setMethod("PUT"); return request; })
                 .param("title", "Linen").param("category", "Fashion").param("body", "Soft.").param("publish", "true").param("removeCover", "true").principal(principal))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id.toString()));
@@ -121,7 +127,8 @@ class ArticlesControllerTest extends RestTestSupport {
     @Test void deleteUnpublishesAndReturnsTheArticle() throws Exception {
         UUID id = randomUUID();
         signIn(author);
-        when(articles.unpublish(id, author)).thenReturn(article(id, ArticleStatus.UNPUBLISHED));
+        Article unpublished = article(id, ArticleStatus.UNPUBLISHED);
+        when(articles.unpublish(id, author)).thenReturn(unpublished);
         mvc.perform(delete("/v1/articles/" + id).principal(principal)).andExpect(status().isOk()).andExpect(jsonPath("$.status").value("UNPUBLISHED"));
     }
 
