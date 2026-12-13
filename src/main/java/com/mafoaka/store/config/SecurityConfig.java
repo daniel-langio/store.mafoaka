@@ -16,8 +16,8 @@ class SecurityConfig {
         http.csrf(c -> c.ignoringRequestMatchers("/papi/notify", "/v1/payment-notifications")) // server-to-server, authenticated by HMAC signature
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/admin/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.GET, "/profile", "/products/new").authenticated()
-                .requestMatchers(HttpMethod.POST, "/products", "/products/*/delete", "/favorites/*").authenticated()
+                .requestMatchers(HttpMethod.GET, "/profile", "/products/new", "/articles/new", "/articles/*/edit").authenticated()
+                .requestMatchers(HttpMethod.POST, "/products", "/products/*/delete", "/favorites/*", "/articles", "/articles/*", "/articles/*/unpublish").authenticated()
                 .anyRequest().permitAll())
             .formLogin(f -> f.loginPage("/login").usernameParameter("email").permitAll())
             .logout(l -> l.logoutSuccessUrl("/"))

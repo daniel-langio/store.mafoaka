@@ -9,7 +9,7 @@ Each user can publish articles. This is the UI contract; no code before it is re
 | Articles index | `/articles` | List of every published article, newest first, paginated. |
 | Article | `/articles/{id}` | The reading page. |
 | Write | `/articles/new` and `/articles/{id}/edit` | The author's editor. |
-| Author's articles | the **user page**, tab "Articles" | Beside "Products". |
+| Author's articles | the **user page**, tab "Articles" (`?tab=articles`) | Beside "Products"; the author also sees their drafts there. |
 
 REST resources are `/v1/articles` and are added to `doc/api.yml` with the feature.
 

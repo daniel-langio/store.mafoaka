@@ -5,11 +5,17 @@
 <div th:replace="~{layout :: header}"></div>
 <main id="main" class="page">
   <h1 th:text="${owner.displayName}">Name</h1>
-  <p class="muted" role="status" aria-live="polite" aria-atomic="true"><span class="badge" th:if="${owner.admin}">ADMIN</span> <span id="result-count" th:text="${items.size()} + (${items.size() == 1} ? ' product' : ' products')"></span></p>
-  <a th:if="${mine}" class="btn inline" th:href="@{/products/new}">PUBLISH A PRODUCT</a>
-  <h2>PRODUCTS</h2>
-  <div id="grid" th:insert="~{fragments :: userGrid(${items}, false)}"></div>
-  <th:block th:if="${mine}">
+  <p class="muted" role="status" aria-live="polite" aria-atomic="true"><span class="badge" th:if="${owner.admin}">ADMIN</span> <span id="result-count" th:attr="data-noun=${noun}" th:text="${items.size()} + ' ' + ${noun} + (${items.size() == 1} ? '' : 's')"></span></p>
+  <a th:if="${mine and tab != 'articles'}" class="btn inline" th:href="@{/products/new}">PUBLISH A PRODUCT</a>
+  <a th:if="${mine and tab == 'articles'}" class="btn inline" th:href="@{/articles/new}">WRITE AN ARTICLE</a>
+  <nav class="tabs" aria-label="Sections">
+    <a th:href="${userPath}" th:attr="aria-current=${tab != 'articles'} ? 'page' : null">PRODUCTS</a>
+    <a th:href="@{${userPath}(tab=articles)}" th:attr="aria-current=${tab == 'articles'} ? 'page' : null">ARTICLES</a>
+  </nav>
+  <h2 class="sr-only" th:text="${tab == 'articles'} ? 'ARTICLES' : 'PRODUCTS'">PRODUCTS</h2>
+  <th:block th:if="${tab == 'articles'}"><div id="grid" th:insert="~{fragments :: userArticles(${items}, false)}"></div></th:block>
+  <th:block th:unless="${tab == 'articles'}"><div id="grid" th:insert="~{fragments :: userGrid(${items}, false)}"></div></th:block>
+  <th:block th:if="${mine and tab != 'articles'}">
     <h2>FAVORITES</h2>
     <p class="muted" th:if="${favorites.isEmpty()}">No favorites yet. Tap ♡ on a product, or <a th:href="@{/}">SEE ALL PRODUCTS</a>.</p>
     <div th:unless="${favorites.isEmpty()}" th:insert="~{fragments :: grid(${favorites})}"></div>

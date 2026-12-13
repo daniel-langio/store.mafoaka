@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${article == null ? 'Write an article — MAFOAKA' : 'Edit article — MAFOAKA'})}"></head>
+<body>
+<div th:replace="~{layout :: header}"></div>
+<main id="main" class="page wide">
+  <h1 th:text="${article == null} ? 'Write an article' : 'Edit article'">Write an article</h1>
+  <p class="muted" th:if="${article != null}">Status: <b th:text="${article.status.name()}">DRAFT</b>. A draft is visible to you only.</p>
+  <p class="err" role="alert" th:if="${error}" th:text="${error}"></p>
+  <p class="err" role="alert" th:if="${param.toolarge}">Upload too large (the cover is 5 MB at most).</p>
+  <form class="form" method="post" enctype="multipart/form-data" data-unsaved th:action="${article == null} ? @{/articles} : @{/articles/{id}(id=${article.id})}">
+    <div class="field"><label for="title">Title</label><input id="title" name="title" maxlength="120" aria-describedby="title-hint" required th:value="${title}"><small class="hint" id="title-hint">Up to 120 characters.</small></div>
+    <div class="field"><label for="category">Category</label><input id="category" name="category" list="cats" maxlength="40" aria-describedby="category-hint" required th:value="${category}"><small class="hint" id="category-hint">Up to 40 characters. Pick a suggestion or type your own.</small></div>
+    <datalist id="cats"><option th:each="f : ${featuredFilters}" th:value="${f.category}"></option></datalist>
+    <div class="field"><label for="cover">Cover image (optional)</label><input id="cover" type="file" name="cover" accept="image/jpeg,image/png" aria-describedby="cover-hint"><small class="hint" id="cover-hint">JPEG or PNG, 5 MB at most. Shown at 16/9.</small></div>
+    <label class="row" th:if="${article != null and article.coverKey != null}"><input type="checkbox" name="removeCover" value="true"> Remove the current cover</label>
+    <div class="field">
+      <label for="body">Body</label>
+      <textarea id="body" name="body" rows="16" maxlength="50000" aria-describedby="body-hint" required th:text="${body}"></textarea>
+      <small class="hint" id="body-hint">Markdown: ## heading, **bold**, *italic*, [link](https://example.com), &gt; quote. Up to 50 000 characters. HTML is shown as text.</small>
+      <div id="preview" class="prose" hidden aria-live="polite"></div>
+      <button type="button" class="btn" data-preview aria-pressed="false" aria-controls="preview" hidden
+              hx-post="/articles/preview" hx-trigger="preview" hx-include="#body" hx-target="#preview" hx-swap="innerHTML">PREVIEW</button>
+    </div>
+    <button class="btn" name="publish" value="false" th:unless="${article != null and article.status.name() == 'PUBLISHED'}">SAVE DRAFT</button>
+    <button class="btn solid" name="publish" value="true" th:text="${article != null and article.status.name() == 'PUBLISHED'} ? 'SAVE CHANGES' : 'PUBLISH'">PUBLISH</button>
+  </form>
+</main>
+<aside th:replace="~{layout :: drawer}"></aside>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

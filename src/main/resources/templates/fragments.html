@@ -20,11 +20,33 @@
         hx-swap="outerHTML" th:text="${isFav} ? '♥' : '♡'">♡</button>
 
 <th:block th:fragment="userGrid(items, oob)">
-  <span th:if="${oob}" id="result-count" hx-swap-oob="true" th:text="${items.size()} + (${items.size() == 1} ? ' product' : ' products')"></span>
+  <span th:if="${oob}" id="result-count" hx-swap-oob="true" th:attr="data-noun=${noun}" th:text="${items.size()} + ' ' + ${noun} + (${items.size() == 1} ? '' : 's')"></span>
   <p class="muted" th:if="${items.isEmpty() and !#strings.isEmpty(q)}">No product matches "<span th:text="${q}"></span>". <a th:href="${userPath}" th:attr="hx-get=${userPath}" hx-target="#grid" hx-push-url="true" data-clear>Clear search</a></p>
   <p class="muted" th:if="${items.isEmpty() and #strings.isEmpty(q)}">Nothing published yet. <a th:if="${mine}" th:href="@{/products/new}">PUBLISH A PRODUCT</a></p>
   <th:block th:unless="${items.isEmpty()}"><div th:replace="~{fragments :: grid(${items})}"></div></th:block>
 </th:block>
+
+<th:block th:fragment="userArticles(items, oob)">
+  <span th:if="${oob}" id="result-count" hx-swap-oob="true" th:attr="data-noun=${noun}" th:text="${items.size()} + ' ' + ${noun} + (${items.size() == 1} ? '' : 's')"></span>
+  <p class="muted" th:if="${items.isEmpty() and !#strings.isEmpty(q)}">No article matches "<span th:text="${q}"></span>". <a th:href="${searchPath}" th:attr="hx-get=${searchPath}" hx-target="#grid" hx-push-url="true" data-clear>Clear search</a></p>
+  <p class="muted" th:if="${items.isEmpty() and #strings.isEmpty(q)}">Nothing written yet. <a th:if="${mine}" th:href="@{/articles/new}">WRITE AN ARTICLE</a></p>
+  <th:block th:unless="${items.isEmpty()}"><div th:replace="~{fragments :: articleGrid(${items})}"></div></th:block>
+</th:block>
+
+<div th:fragment="articleGrid(items)" class="grid">
+  <article class="card" th:each="v : ${items}" th:attr="data-search=${#strings.toLowerCase(v.article.title + '|' + v.article.category)}">
+    <a class="img wide" tabindex="-1" aria-hidden="true" th:href="@{/articles/{id}(id=${v.article.id})}" th:style="${v.article.coverKey == null} ? 'background:var(--accent)'"><img th:if="${v.article.coverKey != null}" th:src="${v.article.thumbUrl}" alt="" loading="lazy"><span th:if="${v.article.coverKey == null}" aria-hidden="true" th:text="${#strings.toUpperCase(#strings.substring(v.article.title, 0, 1))}">M</span></a>
+    <small class="tag" th:if="${v.article.status.name() != 'PUBLISHED'}" th:text="${v.article.status.name()}">DRAFT</small>
+    <div class="post">
+      <p class="cat" th:text="${#strings.toUpperCase(v.article.category)}">CATEGORY</p>
+      <h3><a th:href="@{/articles/{id}(id=${v.article.id})}" th:text="${v.article.title}">Title</a></h3>
+      <p class="muted"><a th:href="@{/users/{id}(id=${v.author.id})}" th:text="${v.author.displayName}">Author</a> · <time th:attr="datetime=${v.isoDate}" th:text="${v.date}">13 December 2026</time></p>
+      <p class="excerpt" th:text="${v.excerpt}">Excerpt</p>
+    </div>
+  </article>
+</div>
+
+<th:block th:fragment="articlePreview(html)" th:utext="${html}"></th:block>
 
 <div th:fragment="cart">
   <span id="count" hx-swap-oob="true" th:text="${cartCount}">0</span>

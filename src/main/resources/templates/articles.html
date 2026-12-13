@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Articles — MAFOAKA')}"></head>
+<body>
+<div th:replace="~{layout :: header}"></div>
+<main id="main" class="page">
+  <h1>Articles</h1>
+  <a th:if="${me != null}" class="btn inline" th:href="@{/articles/new}">WRITE AN ARTICLE</a>
+  <h2>LATEST ARTICLES</h2>
+  <div id="grid">
+    <p class="muted" th:if="${items.isEmpty()}">Nothing published yet. <a th:href="@{/articles/new}">WRITE AN ARTICLE</a></p>
+    <th:block th:unless="${items.isEmpty()}"><div th:replace="~{fragments :: articleGrid(${items})}"></div></th:block>
+  </div>
+  <nav class="pager" aria-label="Pagination" th:if="${page > 1 or hasNext}">
+    <a class="btn inline" th:if="${page > 1}" th:href="@{/articles(page=${page - 1})}" rel="prev">NEWER</a>
+    <span class="muted" th:text="'Page ' + ${page}">Page 1</span>
+    <a class="btn inline" th:if="${hasNext}" th:href="@{/articles(page=${page + 1})}" rel="next">OLDER</a>
+  </nav>
+</main>
+<aside th:replace="~{layout :: drawer}"></aside>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

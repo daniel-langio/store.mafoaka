@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${view.article.title} + ' — MAFOAKA')}"></head>
+<body>
+<div th:replace="~{layout :: header}"></div>
+<main id="main" class="page">
+  <article class="article">
+    <p>
+      <small class="tag" th:text="${#strings.toUpperCase(view.article.category)}">CATEGORY</small>
+      <span class="badge" th:if="${view.article.status.name() != 'PUBLISHED'}" th:text="${view.article.status.name()}">DRAFT</span>
+    </p>
+    <h1 th:text="${view.article.title}">Title</h1>
+    <div class="byline">
+      <a class="who" th:href="@{/users/{id}(id=${view.author.id})}"><span class="tile" aria-hidden="true" th:text="${#strings.toUpperCase(#strings.substring(view.author.displayName, 0, 1))}">H</span><span th:text="${view.author.displayName}">Author</span></a>
+      <time th:attr="datetime=${view.isoDate}" th:text="${view.date}">13 December 2026</time>
+      <span th:text="${view.readingMinutes} + ' min read'">5 min read</span>
+    </div>
+    <div class="actions" th:if="${mine or canUnpublish}">
+      <a th:if="${mine}" class="btn inline" th:href="@{/articles/{id}/edit(id=${view.article.id})}">EDIT</a>
+      <form th:if="${canUnpublish}" th:action="@{/articles/{id}/unpublish(id=${view.article.id})}" th:attr="data-confirm='Unpublish ' + ${view.article.title} + '? It will no longer be public.'" method="post">
+        <button class="btn danger">UNPUBLISH</button>
+      </form>
+    </div>
+    <figure class="cover" th:if="${view.article.coverKey != null}">
+      <div class="img wide"><img th:src="${view.article.fullUrl}" th:alt="'Cover image of ' + ${view.article.title}"></div>
+    </figure>
+    <div class="prose" th:utext="${html}"></div>
+    <section class="author-box" aria-labelledby="author-name">
+      <span class="tile" aria-hidden="true" th:text="${#strings.toUpperCase(#strings.substring(view.author.displayName, 0, 1))}">H</span>
+      <div>
+        <p class="muted">WRITTEN BY</p>
+        <h2 id="author-name" th:text="${view.author.displayName}">Author</h2>
+        <p><a th:href="@{/users/{id}(id=${view.author.id},tab=articles)}">ALL THEIR ARTICLES</a> · <a th:href="@{/users/{id}(id=${view.author.id})}">THEIR PRODUCTS</a></p>
+      </div>
+    </section>
+  </article>
+  <section th:unless="${more.isEmpty()}" aria-labelledby="more-heading">
+    <h2 id="more-heading" th:text="'MORE FROM ' + ${#strings.toUpperCase(view.author.displayName)}">MORE FROM THE AUTHOR</h2>
+    <div th:replace="~{fragments :: articleGrid(${more})}"></div>
+  </section>
+</main>
+<aside th:replace="~{layout :: drawer}"></aside>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

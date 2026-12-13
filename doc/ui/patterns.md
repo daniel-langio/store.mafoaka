@@ -21,6 +21,7 @@ Route: `/users/{id}` and `/profile` (the signed-in user's own page).
 - **Search scope:** this user's products only, by name and category, case-insensitive. `GET /users/{id}?q=...` filters on the server and works without JavaScript. With JavaScript, the page never reloads: each keystroke first hides the cards that do not match (see Search), then htmx (`hx-trigger="input changed delay:300ms"`, `hx-target="#grid"`) swaps in the server result and updates the URL.
 - **Result feedback:** "N products" under the name, updated with the result; an empty result says "No product matches 'q'." and offers "Clear search".
 - **Body:** `h1` is the name, then the count, the "PUBLISH A PRODUCT" button for the owner, then the grid. The owner also sees FAVORITES.
+- **Tabs:** "Products" and "Articles" (`?tab=articles`) sit under the count in `nav.tabs`, the current one with `aria-current="page"`. The header search keeps the same pattern on both and filters the active tab only: its label, placeholder and request follow the tab. The owner sees PUBLISH A PRODUCT or WRITE AN ARTICLE for the active tab, and their drafts in the Articles tab.
 - **Back to the store:** `ALL` in the navigation.
 
 ## Search

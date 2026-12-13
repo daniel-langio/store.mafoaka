@@ -50,6 +50,8 @@ class AccountController {
         m.addAttribute("me", me);
         m.addAttribute("owner", owner);
         m.addAttribute("userPath", userPath);
+        m.addAttribute("tab", "products");
+        m.addAttribute("noun", "product");
         String text = q == null ? "" : q.trim();
         m.addAttribute("q", text);
         m.addAttribute("items", products.findByOwnerId(owner.id(), text));

@@ -26,6 +26,18 @@ class SecurityConfigTest {
         mvc.perform(get("/admin/site")).andExpect(status().isFound());
     }
 
+    @Test void theEditorPagesOfTheBlogNeedASignedInUserButReadingStaysPublic() throws Exception {
+        mvc.perform(get("/articles/new")).andExpect(status().isFound()).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/articles/5a8d3c2e-9b41-4e07-8f6a-1c0d7e9b2a43/edit")).andExpect(status().isFound()).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/articles")).andExpect(status().isNotFound());
+        mvc.perform(get("/articles/5a8d3c2e-9b41-4e07-8f6a-1c0d7e9b2a43")).andExpect(status().isNotFound());
+    }
+
+    @Test void writingAnArticleNeedsACsrfToken() throws Exception {
+        mvc.perform(post("/articles")).andExpect(status().isForbidden());
+        mvc.perform(post("/articles/preview")).andExpect(status().isForbidden());
+    }
+
     @Test void htmxRequestsGetAnHxRedirectInsteadOfA302() throws Exception {
         mvc.perform(get("/profile").header("HX-Request", "true")).andExpect(status().isUnauthorized()).andExpect(header().string("HX-Redirect", "/login"));
     }

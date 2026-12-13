@@ -59,7 +59,8 @@ class AccountControllerTest extends WebTestSupport {
         when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
         when(products.findByOwnerId(ownerId, "zine")).thenReturn(found);
         mvc.perform(get("/users/" + ownerId).param("q", " zine ")).andExpect(content().string("view:profile"))
-                .andExpect(model().attribute("items", found)).andExpect(model().attribute("q", "zine")).andExpect(model().attribute("userPath", "/users/" + ownerId));
+                .andExpect(model().attribute("items", found)).andExpect(model().attribute("q", "zine")).andExpect(model().attribute("userPath", "/users/" + ownerId))
+                .andExpect(model().attribute("tab", "products")).andExpect(model().attribute("noun", "product"));
     }
 
     @Test void theHtmxSearchReturnsOnlyTheGridFragment() throws Exception {

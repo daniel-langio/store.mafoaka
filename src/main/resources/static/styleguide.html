@@ -105,4 +105,39 @@
 <div class="meta"><a href="#">PRODUCT NAME</a><span>12 000 Ar</span></div><small class="tag">DIGITAL</small><button class="btn">ADD TO CART</button>
 <form data-confirm="Delete Product name? This cannot be undone."><button class="btn danger">DELETE</button></form></article></div>
 <p class="hint">The image link is out of the tab order; the favorite button reports its state; delete asks first.</p>
+<h2>USER PAGE TABS</h2>
+<div class="demo">
+<nav class="tabs" aria-label="Sections"><a href="#" aria-current="page">PRODUCTS</a><a href="#">ARTICLES</a></nav>
+<p class="hint">Products and Articles share the header search; the search filters the active tab only (<code>?tab=articles</code>). The current tab has <code>aria-current="page"</code>.</p>
+</div>
+
+<h2>ARTICLE CARD</h2>
+<div class="grid"><article class="card" data-search="washing linen|fashion"><a class="img wide" href="#" tabindex="-1" aria-hidden="true" style="background:var(--accent)"><span aria-hidden="true">W</span></a><small class="tag">DRAFT</small>
+<div class="post"><p class="cat">FASHION</p><h3><a href="#">Washing linen the slow way</a></h3><p class="muted"><a href="#">Hery</a> · <time datetime="2026-12-13">13 December 2026</time></p>
+<p class="excerpt">Linen softens with every wash. Here is how to keep it that way, from the first cold rinse to the last slow dry in the shade.</p></div></article></div>
+<p class="hint">The product card with a 16/9 cover (<code>.img.wide</code>) or the swatch with the first letter of the title; the status label shows on a draft or an unpublished article only; the excerpt is cut at two lines.</p>
+
+<h2>ARTICLE PAGE</h2>
+<div class="demo"><article class="article">
+<p><small class="tag">FASHION</small></p>
+<h2>Washing linen the slow way</h2>
+<div class="byline"><a class="who" href="#"><span class="tile" aria-hidden="true">H</span><span>Hery</span></a><time datetime="2026-12-13">13 December 2026</time><span>5 min read</span></div>
+<figure class="cover"><div class="img wide" style="background:var(--accent)"><span aria-hidden="true">W</span></div></figure>
+<div class="prose"><p>Linen softens with every wash. A line of body text is 680px wide at most, set at 18px on a 1.65 line height, so it stays between 45 and 75 characters.</p>
+<h2>Rinse cold</h2><p>Paragraphs are one em apart, with <a href="#">a link</a> in navy, underlined.</p>
+<h3>Dry in the shade</h3><blockquote>A quote has a rule in the accent color and is italic.</blockquote>
+<p>Inline <code>code</code> and a block:</p><pre><code>wash --cold --slow</code></pre></div>
+<section class="author-box" aria-labelledby="sg-author"><span class="tile" aria-hidden="true">H</span><div><p class="muted">WRITTEN BY</p><h2 id="sg-author">Hery</h2><p><a href="#">ALL THEIR ARTICLES</a> · <a href="#">THEIR PRODUCTS</a></p></div></section>
+</article>
+<p class="hint">The reading page: one h1 (here a h2 to keep the guide's own h1), the byline, the optional cover with an alt, the body in <code>.prose</code> and the author box. "More from the author" is a grid of article cards.</p></div>
+
+<h2>ARTICLE EDITOR</h2>
+<form class="form demo" onsubmit="return false">
+<div class="field"><label for="sg-title">Title</label><input id="sg-title" aria-describedby="sg-title-hint"><small class="hint" id="sg-title-hint">Up to 120 characters.</small></div>
+<div class="field"><label for="sg-cover">Cover image (optional)</label><input id="sg-cover" type="file" accept="image/jpeg,image/png" aria-describedby="sg-cover-hint"><small class="hint" id="sg-cover-hint">JPEG or PNG, 5 MB at most. Shown at 16/9.</small></div>
+<div class="field"><label for="sg-body">Body</label><textarea id="sg-body" rows="6" aria-describedby="sg-body-hint"></textarea><small class="hint" id="sg-body-hint">Markdown. Up to 50 000 characters. HTML is shown as text.</small>
+<button type="button" class="btn" aria-pressed="true">PREVIEW</button></div>
+<button class="btn">SAVE DRAFT</button><button class="btn solid">PUBLISH</button>
+<p class="hint">The Preview toggle posts the body to <code>/articles/preview</code> and shows the rendered Markdown; leaving the page with unsaved changes asks for confirmation.</p>
+</form>
 </main></body></html>

@@ -53,10 +53,16 @@ public class ArticleService {
                 .createdAt(now).publishedAt(draft.publish() ? now : null).updatedAt(now).build());
     }
 
-    /** Only the author changes an article; publishing keeps the date of the first publication. */
-    public Article update(UUID articleId, ArticleChange change, AppUser actor) {
+    /** The article an author is about to change. */
+    public Article getForChange(UUID articleId, AppUser actor) {
         Article article = get(articleId, actor);
         if (!isAuthor(article, actor)) throw new ForbiddenException("Only the author can change this article.");
+        return article;
+    }
+
+    /** Only the author changes an article; publishing keeps the date of the first publication. */
+    public Article update(UUID articleId, ArticleChange change, AppUser actor) {
+        Article article = getForChange(articleId, actor);
         Instant now = Instant.now();
         String coverKey = change.cover() != null ? imageStore.save(change.cover()) : change.removeCover() ? null : article.coverKey();
         Article saved = articles.save(article.toBuilder().title(change.title()).category(change.category()).body(change.body()).coverKey(coverKey)

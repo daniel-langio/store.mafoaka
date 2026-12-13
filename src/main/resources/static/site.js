@@ -145,7 +145,8 @@ if (gallery) {
 // user page search: filter the cards already shown at once; the htmx request then swaps in the server result
 const searchInput = $("q"), searchGrid = $("grid");
 if (searchInput && searchGrid) {
-  const plural = n => n + (n === 1 ? " product" : " products");
+  const noun = () => $("result-count")?.dataset.noun || "product";
+  const plural = n => n + " " + noun() + (n === 1 ? "" : "s");
   const filterCards = () => {
     const term = searchInput.value.trim().toLowerCase();
     const cards = [...searchGrid.querySelectorAll(".card[data-search]")];
@@ -159,9 +160,9 @@ if (searchInput && searchGrid) {
     const note = document.createElement("p");
     note.className = "muted";
     note.dataset.noMatch = "";
-    note.append('No product matches "' + searchInput.value.trim() + '". ');
+    note.append("No " + noun() + ' matches "' + searchInput.value.trim() + '". ');
     const clear = document.createElement("a");
-    const path = searchInput.form.getAttribute("action");
+    const path = searchInput.getAttribute("hx-get");
     clear.href = path; clear.textContent = "Clear search";
     clear.setAttribute("hx-get", path); clear.setAttribute("hx-target", "#grid"); clear.setAttribute("hx-push-url", "true");
     clear.dataset.clear = "";
@@ -173,4 +174,24 @@ if (searchInput && searchGrid) {
   document.addEventListener("click", e => {
     if (e.target.closest?.("[data-clear]")) { searchInput.value = ""; searchInput.focus(); }
   });
+}
+
+// article editor: the Markdown preview toggle (needs htmx, so it appears with JavaScript only) and the unsaved-changes confirmation
+const previewButton = document.querySelector("[data-preview]");
+if (previewButton) {
+  const panel = $("preview");
+  previewButton.hidden = false;
+  previewButton.addEventListener("click", () => {
+    const on = previewButton.getAttribute("aria-pressed") !== "true";
+    previewButton.setAttribute("aria-pressed", on);
+    panel.hidden = !on;
+    if (on) htmx.trigger(previewButton, "preview");
+  });
+}
+const editor = document.querySelector("form[data-unsaved]");
+if (editor) {
+  let dirty = false;
+  editor.addEventListener("input", () => { dirty = true; });
+  editor.addEventListener("submit", () => { dirty = false; });
+  window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 }
