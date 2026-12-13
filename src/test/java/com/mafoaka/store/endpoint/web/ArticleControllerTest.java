@@ -46,7 +46,7 @@ class ArticleControllerTest extends WebTestSupport {
     }
 
     @SuppressWarnings("unchecked")
-    private <T> T model(org.springframework.test.web.servlet.ResultActions result, String name) {
+    private <T> T modelOf(org.springframework.test.web.servlet.ResultActions result, String name) {
         return (T) result.andReturn().getModelAndView().getModel().get(name);
     }
 
@@ -55,7 +55,7 @@ class ArticleControllerTest extends WebTestSupport {
         when(articles.list(null, null, null, 2, 12)).thenReturn(new ArticlePage(List.of(first), true));
         var result = mvc.perform(get("/articles").param("page", "2")).andExpect(content().string("view:articles")).andExpect(model().attribute("page", 2))
                 .andExpect(model().attribute("hasNext", true)).andExpect(model().attribute("section", "articles"));
-        List<ArticleView> items = model(result, "items");
+        List<ArticleView> items = modelOf(result, "items");
         assertEquals(first, items.get(0).article());
     }
 
@@ -190,7 +190,7 @@ class ArticleControllerTest extends WebTestSupport {
                 .andExpect(model().attribute("tab", "articles")).andExpect(model().attribute("noun", "article")).andExpect(model().attribute("mine", false))
                 .andExpect(model().attribute("q", "lin")).andExpect(model().attribute("userPath", "/users/" + ownerId)).andExpect(model().attribute("searchPath", "/users/" + ownerId + "?tab=articles"))
                 .andExpect(model().attribute("favorites", List.of()));
-        List<ArticleView> items = model(result, "items");
+        List<ArticleView> items = modelOf(result, "items");
         assertEquals(first, items.get(0).article());
     }
 
