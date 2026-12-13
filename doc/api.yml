@@ -17,6 +17,7 @@ tags:
   - name: Images
   - name: Site
   - name: Users
+  - name: Articles
   - name: Payments
 paths:
   /v1/products:
@@ -368,6 +369,154 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/User' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /v1/articles:
+    get:
+      tags: [Articles]
+      operationId: listArticles
+      summary: List the published articles, newest first.
+      description: A signed-in user who passes their own `authorId` also gets their drafts and unpublished articles, newest change first.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: authorId
+          in: query
+          description: Author whose articles are kept.
+          schema: { type: string, format: uuid, example: 6f1c1b0e-6a0e-4d8e-9a53-2f4c3c0f7a11 }
+        - name: q
+          in: query
+          description: Text that the title or the category must contain, ignoring case. A blank text keeps every article.
+          schema: { type: string, example: linen }
+      responses:
+        '200':
+          description: The articles of the page.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Article' } }
+        '400':
+          description: The page is below 1 or the page size is outside 1 to 500.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      tags: [Articles]
+      operationId: createArticle
+      summary: Write an article as the signed-in user.
+      description: The author is the signed-in user. The article is a draft, visible to its author only, unless `publish` is true.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/CreateArticle' }
+      responses:
+        '200':
+          description: The created article.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Article' }
+        '400':
+          description: The title is empty or over 120 characters, the category is empty or over 40, the body is empty or over 50 000, or the cover is not a JPEG or PNG of at most 5 MB.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: The user is not signed in.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502':
+          description: The cover could not be stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /v1/articles/{articleId}:
+    parameters:
+      - $ref: '#/components/parameters/ArticleId'
+    get:
+      tags: [Articles]
+      operationId: getArticleById
+      summary: Get an article.
+      description: A published article is public. A draft or an unpublished article is visible to its author only.
+      responses:
+        '200':
+          description: The article.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Article' }
+        '404':
+          description: The article does not exist, or it is not published and the caller is not its author.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    put:
+      tags: [Articles]
+      operationId: updateArticle
+      summary: Change an article.
+      description: Replaces the title, the category and the body. The cover is kept unless a new one is sent or `removeCover` is true. `publish` true publishes a draft or an unpublished article. Only the author may change it.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/UpdateArticle' }
+      responses:
+        '200':
+          description: The changed article.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Article' }
+        '400':
+          description: The title is empty or over 120 characters, the category is empty or over 40, the body is empty or over 50 000, or the cover is not a JPEG or PNG of at most 5 MB.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: The user is not signed in.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The user is not the author of the article.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: The article does not exist, or it is not published and the caller is not its author.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502':
+          description: The cover could not be stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      tags: [Articles]
+      operationId: deleteArticle
+      summary: Unpublish an article.
+      description: Soft delete. The article is kept with the status `UNPUBLISHED` and returned; its author can publish it again. Only the author or an admin may unpublish it. Unpublishing an unpublished article returns it unchanged.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: The unpublished article.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Article' }
+        '401':
+          description: The user is not signed in.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: The user is neither the author of the article nor an admin.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: The article does not exist, or it is a draft or unpublished and the caller is not its author.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /v1/payment-notifications:
     post:
       tags: [Payments]
@@ -426,6 +575,11 @@ components:
       in: path
       required: true
       schema: { type: string, format: uuid, example: 3f0f8f4a-2d6e-4b7b-8a0c-9e1d5c6b7a21 }
+    ArticleId:
+      name: articleId
+      in: path
+      required: true
+      schema: { type: string, format: uuid, example: 5a8d3c2e-9b41-4e07-8f6a-1c0d7e9b2a43 }
     OrderId:
       name: orderId
       in: path
@@ -498,6 +652,42 @@ components:
           type: array
           maxItems: 6
           items: { type: string, format: binary, description: JPEG or PNG of at most 5 MB. }
+    Article:
+      type: object
+      required: [id, authorId, title, category, body, excerpt, readingMinutes, status, createdAt, updatedAt]
+      properties:
+        id: { type: string, format: uuid, example: 5a8d3c2e-9b41-4e07-8f6a-1c0d7e9b2a43 }
+        authorId: { type: string, format: uuid, example: 6f1c1b0e-6a0e-4d8e-9a53-2f4c3c0f7a11 }
+        title: { type: string, maxLength: 120, example: Washing linen the slow way }
+        category: { type: string, maxLength: 40, example: Fashion }
+        body: { type: string, maxLength: 50000, description: Markdown source. Raw HTML in it is shown as text., example: 'Linen softens with every wash.' }
+        excerpt: { type: string, description: First words of the body without Markdown marks, at most 200 characters., example: Linen softens with every wash. }
+        readingMinutes: { type: integer, minimum: 1, description: Reading time at 200 words a minute, rounded up., example: 5 }
+        coverUrl: { type: string, nullable: true, description: Cover image of the article, 16/9 on the pages., example: /v1/images/0b9c2f0e-8c1d-4a52-9d3e-5b7a6f1e2c34/full }
+        status: { $ref: '#/components/schemas/ArticleStatus' }
+        createdAt: { type: string, format: date-time, example: '2026-12-13T08:30:00Z' }
+        publishedAt: { type: string, format: date-time, nullable: true, description: Date of the first publication, null for a draft that was never published., example: '2026-12-14T09:00:00Z' }
+        updatedAt: { type: string, format: date-time, example: '2026-12-14T09:00:00Z' }
+    ArticleStatus:
+      type: string
+      enum: [DRAFT, PUBLISHED, UNPUBLISHED]
+      description: A `DRAFT` is visible to its author only, a `PUBLISHED` article is public, an `UNPUBLISHED` article is a soft-deleted one that only its author sees.
+      example: DRAFT
+    CreateArticle:
+      type: object
+      required: [title, category, body]
+      properties:
+        title: { type: string, maxLength: 120, example: Washing linen the slow way }
+        category: { type: string, maxLength: 40, example: Fashion }
+        body: { type: string, maxLength: 50000, description: Markdown source., example: 'Linen softens with every wash.' }
+        cover: { type: string, format: binary, description: JPEG or PNG of at most 5 MB. }
+        publish: { type: boolean, default: false, description: Publish the article instead of saving a draft., example: false }
+    UpdateArticle:
+      allOf:
+        - $ref: '#/components/schemas/CreateArticle'
+        - type: object
+          properties:
+            removeCover: { type: boolean, default: false, description: Remove the current cover when no new one is sent., example: false }
     Favorite:
       type: object
       required: [productId, product]
