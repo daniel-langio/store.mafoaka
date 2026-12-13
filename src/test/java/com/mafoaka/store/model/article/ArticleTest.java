@@ -20,6 +20,6 @@ class ArticleTest {
         assertEquals(ArticleStatus.DRAFT, Article.builder().build().status());
         assertEquals(Article.builder().id(id).title("a").build(), Article.builder().id(id).title("b").build());
         assertNotEquals(Article.builder().build(), Article.builder().build());
-        assertEquals(Article.builder().hashCode(), Article.builder().hashCode());
+        assertEquals(Article.builder().build().hashCode(), Article.builder().build().hashCode());
     }
 }

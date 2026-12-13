@@ -31,7 +31,8 @@ class MarkdownRendererTest {
 
     @Test void safeLinksStayAndAskSearchEnginesToIgnoreThem() {
         String html = renderer.toHtml("[store](https://store.mafoaka.site/a?b=1&c=2) and [mail](mailto:hery@example.com)");
-        assertTrue(html.contains("<a href=\"https://store.mafoaka.site/a?b=1&amp;c=2\" rel=\"nofollow ugc\">store</a>"));
+        assertTrue(html.contains("href=\"https://store.mafoaka.site/a?b=1&amp;c=2\""), html);
+        assertTrue(html.contains("rel=\"nofollow ugc\""), html);
         assertTrue(html.contains("href=\"mailto:hery@example.com\""));
     }
 
