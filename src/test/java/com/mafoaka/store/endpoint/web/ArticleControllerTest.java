@@ -206,6 +206,7 @@ class ArticleControllerTest extends WebTestSupport {
         UUID ownerId = randomUUID();
         when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
         when(articles.list(ownerId, "lin", null, 1, 100)).thenReturn(new ArticlePage(List.of(), false));
+        when(articles.list(ownerId, "", null, 1, 100)).thenReturn(new ArticlePage(List.of(), false));
         mvc.perform(get("/users/" + ownerId).param("tab", "articles").param("q", "lin").header("HX-Request", "true"))
                 .andExpect(content().string("view:fragments :: userArticles(items=${items},oob=true)")).andExpect(model().attribute("noun", "article"));
         mvc.perform(get("/users/" + ownerId).param("tab", "articles").header("HX-Request", "true").header("HX-History-Restore-Request", "true")).andExpect(content().string("view:profile"));
