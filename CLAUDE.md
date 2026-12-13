@@ -59,10 +59,10 @@ A commit message is affirmative: it says what the commit does (`fix: name the co
 
 # Before a push
 
-The only workflow is `.github/workflows/deploy.yml`: on every push to `main` it builds the image (tests skipped) and deploys to Cloud Run. Run the tests locally (`./mvnw test`) before pushing, then commit and push, then follow the run with `gh run watch` or `gh run view`.
+Run no local compilation and no local test: commit and push. `.github/workflows/deploy.yml` runs `./mvnw test` on every push to `main`, then builds the image and deploys to Cloud Run. A failing test stops the deploy.
 
 # After a push
 
-Wait for the run to finish. If it fails, find the cause in its logs, fix it and push again, until the deploy succeeds.
+Follow the run with `gh run list --limit 1` and `gh run view`. If it fails, find the cause in its logs, fix it and push again, until the deploy succeeds.
 
 Then check the pushed code against `doc/adr` (layers, immutable model, ports, exceptions, wire format) and fix what does not follow it.
