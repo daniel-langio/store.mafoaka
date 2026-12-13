@@ -149,4 +149,25 @@ class MappersTest {
         assertThrows(BadRequestException.class, () -> mapper.toRest("not json".getBytes()));
         assertThrows(BadRequestException.class, () -> mapper.toRest("{\"paymentStatus\":\"WEIRD\"}".getBytes()));
     }
+
+    @Test void mapsSiteSettingsToTheRestModel() {
+        UUID heroProductId = randomUUID();
+        var mapper = new SiteSettingsMapper();
+        var showcase = mapper.toRest(com.mafoaka.store.model.site.SiteSettings.builder().heroProduct(true).heroProductId(heroProductId).heroTitle("T").build());
+        assertEquals("product", showcase.heroMode());
+        assertEquals(heroProductId, showcase.heroProductId());
+        assertEquals("T", showcase.heroTitle());
+        var text = mapper.toRest(com.mafoaka.store.model.site.SiteSettings.builder().build());
+        assertEquals("text", text.heroMode());
+        assertTrue(text.barEnabled());
+    }
+
+    @Test void mapsAUserWithoutItsEmailOrPassword() {
+        UUID id = randomUUID();
+        var rest = new com.mafoaka.store.endpoint.rest.mapper.UserMapper().toRest(com.mafoaka.store.model.user.AppUser.builder().id(id).displayName("Hery")
+                .email("h@x.io").passwordHash("hash").role(com.mafoaka.store.model.user.Role.ADMIN).build());
+        assertEquals(id, rest.id());
+        assertEquals("Hery", rest.displayName());
+        assertEquals("ADMIN", rest.role());
+    }
 }
