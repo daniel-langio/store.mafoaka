@@ -5,7 +5,7 @@
 <div th:replace="~{layout :: header}"></div>
 <main id="main" class="page">
   <h1 th:text="${owner.displayName}">Name</h1>
-  <p class="muted" role="status"><span class="badge" th:if="${owner.admin}">ADMIN</span> <span id="result-count" th:text="${items.size()} + (${items.size() == 1} ? ' product' : ' products')"></span></p>
+  <p class="muted" role="status" aria-live="polite" aria-atomic="true"><span class="badge" th:if="${owner.admin}">ADMIN</span> <span id="result-count" th:text="${items.size()} + (${items.size() == 1} ? ' product' : ' products')"></span></p>
   <a th:if="${mine}" class="btn inline" th:href="@{/products/new}">PUBLISH A PRODUCT</a>
   <h2>PRODUCTS</h2>
   <div id="grid" th:insert="~{fragments :: userGrid(${items}, false)}"></div>

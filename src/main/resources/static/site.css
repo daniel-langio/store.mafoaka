@@ -50,6 +50,7 @@ h2{margin:var(--space-7) var(--gutter) var(--space-4);font-weight:var(--fw-regul
 .err{color:var(--danger)}.ok{color:var(--success)}
 .hint{display:block;font-size:var(--fs-3);color:var(--fg-muted);letter-spacing:var(--track-0)}
 .grid .empty{grid-column:1/-1}
+#grid.htmx-request{opacity:.6}#grid.htmx-request .btn{opacity:1}
 pre.delivery{white-space:pre-wrap}
 
 /* ---------- 3. COMPONENTS ---------- */

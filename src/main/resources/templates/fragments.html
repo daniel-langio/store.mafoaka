@@ -2,7 +2,7 @@
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
 <div th:fragment="grid(items)" class="grid">
-  <article class="card" th:each="p : ${items}">
+  <article class="card" th:each="p : ${items}" th:attr="data-search=${#strings.toLowerCase(p.name + '|' + (p.category ?: ''))}">
     <a class="img" tabindex="-1" aria-hidden="true" th:href="@{/products/{id}(id=${p.id})}" th:style="${p.imageKey == null} ? ('background:' + ${p.color})"><img th:if="${p.imageKey != null}" th:src="${p.thumbUrl}" alt="" loading="lazy"><span th:if="${p.imageKey == null}" aria-hidden="true">M</span></a>
     <small th:if="${p.digital}" class="tag">DIGITAL</small>
     <div th:replace="~{fragments :: heart(${p}, ${favIds.contains(p.id)})}"></div>
@@ -21,7 +21,7 @@
 
 <th:block th:fragment="userGrid(items, oob)">
   <span th:if="${oob}" id="result-count" hx-swap-oob="true" th:text="${items.size()} + (${items.size() == 1} ? ' product' : ' products')"></span>
-  <p class="muted" th:if="${items.isEmpty() and !#strings.isEmpty(q)}">No product matches "<span th:text="${q}"></span>". <a th:href="${userPath}">Clear search</a></p>
+  <p class="muted" th:if="${items.isEmpty() and !#strings.isEmpty(q)}">No product matches "<span th:text="${q}"></span>". <a th:href="${userPath}" th:attr="hx-get=${userPath}" hx-target="#grid" hx-push-url="true" data-clear>Clear search</a></p>
   <p class="muted" th:if="${items.isEmpty() and #strings.isEmpty(q)}">Nothing published yet. <a th:if="${mine}" th:href="@{/products/new}">PUBLISH A PRODUCT</a></p>
   <th:block th:unless="${items.isEmpty()}"><div th:replace="~{fragments :: grid(${items})}"></div></th:block>
 </th:block>

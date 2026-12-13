@@ -141,3 +141,36 @@ if (gallery) {
     else if (e.key === "ArrowRight") show(idx + 1);
   });
 }
+
+// user page search: filter the cards already shown at once; the htmx request then swaps in the server result
+const searchInput = $("q"), searchGrid = $("grid");
+if (searchInput && searchGrid) {
+  const plural = n => n + (n === 1 ? " product" : " products");
+  const filterCards = () => {
+    const term = searchInput.value.trim().toLowerCase();
+    const cards = [...searchGrid.querySelectorAll(".card[data-search]")];
+    if (!cards.length) return;
+    let shown = 0;
+    cards.forEach(c => { c.hidden = !c.dataset.search.includes(term); if (!c.hidden) shown++; });
+    const count = $("result-count");
+    if (count) count.textContent = plural(shown);
+    searchGrid.querySelector("[data-no-match]")?.remove();
+    if (shown) return;
+    const note = document.createElement("p");
+    note.className = "muted";
+    note.dataset.noMatch = "";
+    note.append('No product matches "' + searchInput.value.trim() + '". ');
+    const clear = document.createElement("a");
+    const path = searchInput.form.getAttribute("action");
+    clear.href = path; clear.textContent = "Clear search";
+    clear.setAttribute("hx-get", path); clear.setAttribute("hx-target", "#grid"); clear.setAttribute("hx-push-url", "true");
+    clear.dataset.clear = "";
+    note.append(clear);
+    searchGrid.prepend(note);
+    htmx.process(note);
+  };
+  searchInput.addEventListener("input", filterCards);
+  document.addEventListener("click", e => {
+    if (e.target.closest?.("[data-clear]")) { searchInput.value = ""; searchInput.focus(); }
+  });
+}

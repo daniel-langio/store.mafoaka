@@ -24,11 +24,11 @@
   <a class="logo" href="/" th:unless="${userPath != null}"><img th:src="@{/logo.svg}" alt="MAFOAKA"></a>
   <div class="userbrand" th:if="${userPath != null}">
     <a class="who" th:href="${userPath}"><span class="tile" aria-hidden="true" th:text="${#strings.isEmpty(owner.displayName)} ? 'M' : ${#strings.toUpperCase(#strings.substring(owner.displayName, 0, 1))}">M</span><span class="wordmark" th:text="${owner.displayName}">Name</span></a>
-    <form class="search" role="search" th:action="${userPath}" method="get">
+    <form class="search" role="search" th:action="${userPath}" method="get" th:attr="hx-get=${userPath}" hx-trigger="submit" hx-target="#grid" hx-swap="innerHTML" hx-push-url="true" hx-sync="this:replace" hx-indicator="#grid">
       <label class="sr-only" for="q">Search products by NAME</label>
       <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg>
       <input id="q" type="search" name="q" th:value="${q}" placeholder="Search by NAME" enterkeyhint="search" autocomplete="off"
-             th:attr="hx-get=${userPath}" hx-trigger="input changed delay:300ms" hx-target="#grid" hx-push-url="true">
+             th:attr="hx-get=${userPath}" hx-trigger="input changed delay:300ms, search">
     </form>
   </div>
   <div class="acct">

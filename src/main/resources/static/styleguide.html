@@ -90,9 +90,10 @@
 <svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg>
 <input id="sg-q" type="search" name="q" placeholder="Search by NAME" enterkeyhint="search" autocomplete="off"></form>
 </div>
-<p class="muted" role="status">3 products</p>
+<p class="muted" role="status" aria-live="polite" aria-atomic="true">3 products</p>
 <p class="muted">No product matches "lamp". <a href="#">Clear search</a></p>
 <p class="hint">On /users/{id} and /profile the brand zone shows the user instead of the store logo; the search filters that user's products by name and category.</p>
+<p class="hint">Search never reloads the page: each keystroke hides the cards whose <code>data-search</code> (lowercase name and category) does not match and updates the count at once; the form (<code>hx-get</code>, <code>hx-trigger="submit"</code>, <code>hx-sync="this:replace"</code>, <code>hx-push-url</code>, <code>hx-indicator="#grid"</code>) then swaps in the server result. The count is a polite live region.</p>
 </div>
 
 <h2>HEADER ON MOBILE</h2>
