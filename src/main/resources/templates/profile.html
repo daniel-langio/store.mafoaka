@@ -3,17 +3,17 @@
 <head th:replace="~{layout :: head('Profile — MAFOAKA')}"></head>
 <body>
 <div th:replace="~{layout :: header}"></div>
-<main class="page">
+<main id="main" class="page">
   <h1 th:text="${owner.displayName}">Name</h1>
   <p class="muted"><span class="badge" th:if="${owner.admin}">ADMIN</span> <span th:text="${items.size()} + ' product(s) published'"></span></p>
   <a th:if="${mine}" class="btn inline" th:href="@{/products/new}">PUBLISH A PRODUCT</a>
   <h2>PRODUCTS</h2>
-  <p th:if="${items.isEmpty()}">Nothing published yet.</p>
-  <div th:insert="~{fragments :: grid(${items})}"></div>
+  <p class="muted" th:if="${items.isEmpty()}">Nothing published yet. <a th:if="${mine}" th:href="@{/products/new}">PUBLISH A PRODUCT</a></p>
+  <div th:unless="${items.isEmpty()}" th:insert="~{fragments :: grid(${items})}"></div>
   <th:block th:if="${mine}">
     <h2>FAVORITES</h2>
-    <p th:if="${favorites.isEmpty()}">No favorites yet — tap ♡ on a product.</p>
-    <div th:insert="~{fragments :: grid(${favorites})}"></div>
+    <p class="muted" th:if="${favorites.isEmpty()}">No favorites yet. Tap ♡ on a product, or <a th:href="@{/}">SEE ALL PRODUCTS</a>.</p>
+    <div th:unless="${favorites.isEmpty()}" th:insert="~{fragments :: grid(${favorites})}"></div>
   </th:block>
 </main>
 <aside th:replace="~{layout :: drawer}"></aside>

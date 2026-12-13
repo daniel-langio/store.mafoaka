@@ -1,5 +1,46 @@
 const $ = id => document.getElementById(id);
 const drawer = $("drawer");
+const cartButton = document.querySelector("[data-cart]");
+const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]),select,textarea,[tabindex]:not([tabindex="-1"])';
+
+// keep Tab inside an open dialog
+function trapTab(e, dialog) {
+  if (e.key !== "Tab") return;
+  const items = [...dialog.querySelectorAll(FOCUSABLE)];
+  if (!items.length) return;
+  const first = items[0], last = items[items.length - 1];
+  if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+  else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+}
+
+const drawerOpen = () => drawer.classList.contains("open");
+function openDrawer() {
+  if (drawerOpen()) return;
+  drawer.inert = false;
+  drawer.classList.add("open");
+  drawer.querySelector("[data-close]").focus();
+}
+function closeDrawer() {
+  if (!drawerOpen()) return;
+  const hadFocus = drawer.contains(document.activeElement);
+  drawer.classList.remove("open");
+  drawer.inert = true;
+  if (hadFocus) cartButton.focus();
+}
+
+// a destructive form asks first
+document.addEventListener("submit", e => {
+  const message = e.target.dataset?.confirm;
+  if (message && !confirm(message)) e.preventDefault();
+});
+
+// the nav marks the current filter when htmx swaps the grid
+document.addEventListener("click", e => {
+  const link = e.target.closest?.("header nav a[hx-get]");
+  if (!link) return;
+  document.querySelectorAll("header nav a").forEach(a => a.removeAttribute("aria-current"));
+  link.setAttribute("aria-current", "page");
+});
 
 // Spring Security CSRF for every htmx request
 document.body.addEventListener("htmx:configRequest", e => {
@@ -11,7 +52,7 @@ document.body.addEventListener("htmx:configRequest", e => {
 function optimistic(b) {
   const cart = $("cart");
   b._snap = { html: cart.innerHTML, count: $("count").textContent };
-  if (!cart.querySelector("ul")) cart.innerHTML = "<h3>YOUR CART</h3><ul></ul>";
+  if (!cart.querySelector("ul")) cart.innerHTML = "<h2>YOUR CART</h2><ul></ul>";
   cart.querySelector(".empty")?.remove();
   const ul = cart.querySelector("ul");
   let li = ul.querySelector('li[data-id="' + b.dataset.id + '"]');
@@ -25,16 +66,22 @@ function optimistic(b) {
   li.querySelector(".t").textContent = q + " × " + b.dataset.name;
   li.querySelector(".p").textContent = Math.round(q * li.dataset.unit).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ") + " Ar";
   $("count").textContent = +$("count").textContent + 1;
-  drawer.classList.add("open");
+  openDrawer();
 }
 
 document.addEventListener("click", e => {
   const t = e.target;
   if (!t.isConnected) return;
-  if (t.closest("[data-cart]")) { drawer.classList.toggle("open"); return; }
+  if (t.closest("[data-cart]")) { if (drawerOpen()) closeDrawer(); else openDrawer(); return; }
   const b = t.closest("[data-price]");
   if (b) { optimistic(b); return; }
-  if (t.closest("[data-close]") || !drawer.contains(t)) drawer.classList.remove("open");
+  if (t.closest("[data-close]") || !drawer.contains(t)) closeDrawer();
+});
+
+document.addEventListener("keydown", e => {
+  if (!drawerOpen() || $("lb")?.classList.contains("open")) return;
+  if (e.key === "Escape") closeDrawer();
+  else trapTab(e, drawer);
 });
 
 // backend failed: roll the optimistic line back
@@ -45,7 +92,7 @@ document.addEventListener("click", e => {
 
 // close the drawer shortly after "Thank you"
 document.body.addEventListener("htmx:afterSwap", e => {
-  if (e.target.querySelector("#thanks")) setTimeout(() => drawer.classList.remove("open"), 2500);
+  if (e.target.querySelector("#thanks")) setTimeout(closeDrawer, 2500);
 });
 
 // product gallery: arrows, thumbnails, click-to-enlarge lightbox
@@ -57,6 +104,9 @@ if (gallery) {
   let idx = 0;
   const lb = document.createElement("div");
   lb.id = "lb";
+  lb.setAttribute("role", "dialog");
+  lb.setAttribute("aria-modal", "true");
+  lb.setAttribute("aria-label", "Photo viewer");
   lb.innerHTML = '<button class="x" aria-label="Close">✕</button><img alt=""><button class="p" aria-label="Previous photo">‹</button><button class="n" aria-label="Next photo">›</button>';
   document.body.append(lb);
   const lbImg = lb.querySelector("img");
@@ -68,13 +118,15 @@ if (gallery) {
     lbImg.src = urls[idx];
     thumbs.forEach((t, n) => t.classList.toggle("on", n === idx));
   };
-  const closeLb = () => lb.classList.remove("open");
+  let opener = null;
+  const openLb = () => { opener = document.activeElement; lbImg.src = urls[idx]; lb.classList.add("open"); lb.querySelector(".x").focus(); };
+  const closeLb = () => { lb.classList.remove("open"); opener?.focus(); };
 
   gallery.addEventListener("click", e => {
     const nav = e.target.closest("[data-nav]"), th = e.target.closest(".thumb");
     if (nav) show(idx + +nav.dataset.nav);
     else if (th) show(thumbs.indexOf(th));
-    else if (e.target === main) { lbImg.src = urls[idx]; lb.classList.add("open"); }
+    else if (e.target.closest("[data-enlarge]")) openLb();
   });
   lb.addEventListener("click", e => {
     if (e.target.closest(".p")) show(idx - 1);
@@ -84,6 +136,7 @@ if (gallery) {
   document.addEventListener("keydown", e => {
     if (!lb.classList.contains("open")) return;
     if (e.key === "Escape") closeLb();
+    else if (e.key === "Tab") trapTab(e, lb);
     else if (e.key === "ArrowLeft") show(idx - 1);
     else if (e.key === "ArrowRight") show(idx + 1);
   });

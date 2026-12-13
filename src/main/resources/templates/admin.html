@@ -3,26 +3,26 @@
 <head th:replace="~{layout :: head('Site editor — MAFOAKA')}"></head>
 <body>
 <div th:replace="~{layout :: header}"></div>
-<main class="page narrow wide">
+<main id="main" class="page narrow wide">
   <h1>Site editor</h1>
-  <p class="ok" th:if="${param.saved}">Saved.</p>
-  <p class="err" th:if="${error}" th:text="${error}"></p>
+  <p class="ok" role="status" th:if="${param.saved}">Saved.</p>
+  <p class="err" role="alert" th:if="${error}" th:text="${error}"></p>
   <form class="form" th:action="@{/admin/site}" method="post">
     <fieldset class="section"><legend>TOP BAR</legend>
       <label class="row"><input type="checkbox" name="barEnabled" value="true" th:checked="${site.barEnabled}"> Show the top bar</label>
-      <label>Text <input name="barText" maxlength="120" th:value="${site.barText}"></label>
+      <div class="field"><label for="barText">Text</label><input id="barText" name="barText" maxlength="120" aria-describedby="barText-hint" th:value="${site.barText}"><small class="hint" id="barText-hint">Up to 120 characters.</small></div>
     </fieldset>
     <fieldset class="section"><legend>HERO</legend>
       <label class="row"><input type="radio" name="heroMode" value="text" th:checked="${!site.heroProduct}"> Text banner</label>
       <label class="row"><input type="radio" name="heroMode" value="product" th:checked="${site.heroProduct}"> Product display</label>
-      <label>Title <input name="heroTitle" maxlength="80" required th:value="${site.heroTitle}"></label>
-      <label>Subtitle <input name="heroSubtitle" maxlength="80" th:value="${site.heroSubtitle}"></label>
-      <label>Product (for product display)
-        <select name="heroProductId">
+      <div class="field"><label for="heroTitle">Title</label><input id="heroTitle" name="heroTitle" maxlength="80" aria-describedby="heroTitle-hint" required th:value="${site.heroTitle}"><small class="hint" id="heroTitle-hint">Up to 80 characters.</small></div>
+      <div class="field"><label for="heroSubtitle">Subtitle (optional)</label><input id="heroSubtitle" name="heroSubtitle" maxlength="80" aria-describedby="heroSubtitle-hint" th:value="${site.heroSubtitle}"><small class="hint" id="heroSubtitle-hint">Up to 80 characters.</small></div>
+      <div class="field"><label for="heroProductId">Product (for product display)</label>
+        <select id="heroProductId" name="heroProductId">
           <option value="">— none —</option>
           <option th:each="p : ${products}" th:value="${p.id}" th:text="${p.name}" th:selected="${p.id == site.heroProductId}"></option>
         </select>
-      </label>
+      </div>
     </fieldset>
     <button class="btn solid">SAVE</button>
   </form>

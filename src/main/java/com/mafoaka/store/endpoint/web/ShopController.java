@@ -69,6 +69,7 @@ class ShopController {
         SiteSettings site = (SiteSettings) m.getAttribute("site");
         if (site.heroProduct() && site.heroProductId() != null) products.findById(site.heroProductId()).ifPresent(h -> m.addAttribute("heroProduct", h));
         m.addAttribute("ajaxNav", true);
+        if (category != null && !category.isBlank()) m.addAttribute("currentCategory", category);
         return "index";
     }
 

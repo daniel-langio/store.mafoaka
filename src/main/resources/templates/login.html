@@ -3,13 +3,14 @@
 <head th:replace="~{layout :: head('Log in — MAFOAKA')}"></head>
 <body>
 <div th:replace="~{layout :: header}"></div>
-<main class="page narrow">
-  <h2>LOG IN</h2>
-  <p class="ok" th:if="${param.registered}">Account created. Log in below.</p>
-  <p class="err" th:if="${param.error}">Wrong email or password.</p>
+<main id="main" class="page narrow">
+  <h1>Log in</h1>
+  <p class="ok" role="status" th:if="${param.registered}">Account created. Log in below.</p>
+  <p class="err" role="alert" th:if="${param.error}">Wrong email or password.</p>
+  <p class="hint">Every field is required.</p>
   <form class="form" th:action="@{/login}" method="post">
-    <label>Email <input name="email" type="email" required autofocus></label>
-    <label>Password <input name="password" type="password" required></label>
+    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required autofocus></div>
+    <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
     <button class="btn solid">LOG IN</button>
   </form>
   <p>No account? <a th:href="@{/register}">Sign up</a></p>

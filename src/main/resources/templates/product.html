@@ -3,12 +3,12 @@
 <head th:replace="~{layout :: head(${product.name} + ' — MAFOAKA')}"></head>
 <body>
 <div th:replace="~{layout :: header}"></div>
-<main class="page">
+<main id="main" class="page">
   <p class="crumbs"><a th:href="@{/}">All products</a> / <a th:href="@{/(category=${product.category})}" th:text="${product.category}">Category</a></p>
   <section class="detail">
     <div class="gallery" data-gallery th:if="${!images.isEmpty()}">
       <div class="pimg stage">
-        <img class="main" data-main th:src="${images[0].fullUrl}" th:alt="${product.name}" title="Click to enlarge">
+        <button type="button" class="enlarge" data-enlarge aria-label="Enlarge photo"><img class="main" data-main th:src="${images[0].fullUrl}" th:alt="${product.name}"></button>
         <small th:if="${product.digital}" class="tag">DIGITAL</small>
         <div th:replace="~{fragments :: heart(${product}, ${favIds.contains(product.id)})}"></div>
         <button type="button" class="nav prev" data-nav="-1" aria-label="Previous photo" th:if="${images.size() > 1}">‹</button>
@@ -19,7 +19,7 @@
       </div>
     </div>
     <div class="pimg" th:if="${images.isEmpty()}" th:style="'background:' + ${product.color}">
-      <span>M</span><small th:if="${product.digital}" class="tag">DIGITAL</small>
+      <span aria-hidden="true">M</span><small th:if="${product.digital}" class="tag">DIGITAL</small>
       <div th:replace="~{fragments :: heart(${product}, ${favIds.contains(product.id)})}"></div>
     </div>
     <div class="pinfo">
@@ -38,8 +38,10 @@
       <button class="btn solid" th:attr="hx-post=@{/cart/add/{id}(id=${product.id})},data-id=${product.id},data-name=${product.name},data-price=${product.price}" hx-target="#cart" hx-swap="innerHTML">ADD TO CART</button>
     </div>
   </section>
-  <h2 class="related">YOU MAY ALSO LIKE</h2>
-  <div th:insert="~{fragments :: grid(${similar})}"></div>
+  <th:block th:unless="${similar.isEmpty()}">
+    <h2 class="related">YOU MAY ALSO LIKE</h2>
+    <div th:insert="~{fragments :: grid(${similar})}"></div>
+  </th:block>
 </main>
 <aside th:replace="~{layout :: drawer}"></aside>
 <footer th:replace="~{layout :: footer}"></footer>

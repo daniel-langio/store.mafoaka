@@ -1,0 +1,14 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head(${title} + ' — MAFOAKA')}"></head>
+<body>
+<div th:replace="~{layout :: header}"></div>
+<main id="main" class="page narrow">
+  <h1 th:text="${title}">Something went wrong</h1>
+  <p th:text="${message}">Please try again later.</p>
+  <p><a class="btn inline" th:href="@{/}">BACK TO THE STORE</a></p>
+</main>
+<aside th:replace="~{layout :: drawer}"></aside>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

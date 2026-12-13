@@ -1,15 +1,19 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#284c60">
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
 <title>MAFOAKA styleguide</title>
 <link rel="stylesheet" href="/site.css">
-<style>.sw{display:inline-block;width:96px;margin:0 var(--space-2) var(--space-2) 0;font-size:var(--fs-1)}.sw i{display:block;height:48px;border:1px solid var(--border)}
-.sp{display:flex;align-items:center;gap:var(--space-3);font-size:var(--fs-1)}.sp i{display:block;height:12px;background:var(--brand)}
-.demo{padding:var(--space-5);border:1px solid var(--border);margin-bottom:var(--space-5);display:grid;gap:var(--space-4)}</style></head>
-<body><main class="page">
+<style>.sw{display:inline-block;width:96px;margin:0 var(--space-2) var(--space-2) 0;font-size:var(--fs-3)}.sw i{display:block;height:var(--space-8);border:var(--border-w) solid var(--border)}
+.sp{display:flex;align-items:center;gap:var(--space-3);font-size:var(--fs-3)}.sp i{display:block;height:var(--space-3);background:var(--brand)}
+.demo{padding:var(--space-5);border:var(--border-w) solid var(--border);margin-bottom:var(--space-5);display:grid;gap:var(--space-4)}
+.focused{outline:var(--border-w-strong) solid var(--border-strong);outline-offset:var(--focus-offset)}
+.phone{width:320px;max-width:100%;height:420px;border:var(--border-w) solid var(--border)}</style></head>
+<body><a class="skip" href="#main">Skip to content</a><main id="main" class="page">
 <h1>Styleguide</h1>
 <p class="muted">Add new pages with these tokens and components only. New value needed? Add a token to <code>site.css</code> first, then use it here.</p>
 
-<h2 style="margin-left:0">COLOR (semantic)</h2>
+<h2>COLOR (semantic)</h2>
 <div>
 <span class="sw"><i style="background:var(--fg)"></i>--fg</span><span class="sw"><i style="background:var(--fg-muted)"></i>--fg-muted</span>
 <span class="sw"><i style="background:var(--brand)"></i>--brand</span><span class="sw"><i style="background:var(--accent)"></i>--accent</span>
@@ -18,7 +22,7 @@
 <span class="sw"><i style="background:var(--border)"></i>--border</span>
 </div>
 
-<h2 style="margin-left:0">TYPE</h2>
+<h2>TYPE</h2>
 <div class="demo">
 <div style="font-size:var(--fs-display);font-weight:var(--fw-light)">Display</div>
 <div style="font-size:var(--fs-8);font-weight:var(--fw-light)">Page title --fs-8</div>
@@ -26,10 +30,10 @@
 <div style="font-size:var(--fs-6)">Price --fs-6</div>
 <div>Body --fs-5 <span class="muted">muted</span></div>
 <div style="font-size:var(--fs-3);letter-spacing:var(--track-2)">NAV / LABEL --fs-3 --track-2</div>
-<div style="font-size:var(--fs-2);letter-spacing:var(--track-4)">BUTTON --fs-2 --track-4</div>
+<div style="font-size:var(--fs-3);letter-spacing:var(--track-4)">BUTTON --fs-3 --track-4</div>
 </div>
 
-<h2 style="margin-left:0">SPACING</h2>
+<h2>SPACING</h2>
 <div class="demo">
 <div class="sp"><i style="width:var(--space-1)"></i>--space-1 4</div><div class="sp"><i style="width:var(--space-2)"></i>--space-2 8</div>
 <div class="sp"><i style="width:var(--space-3)"></i>--space-3 12</div><div class="sp"><i style="width:var(--space-4)"></i>--space-4 16</div>
@@ -37,30 +41,54 @@
 <div class="sp"><i style="width:var(--space-7)"></i>--space-7 40</div><div class="sp"><i style="width:var(--space-8)"></i>--space-8 48</div>
 </div>
 
-<h2 style="margin-left:0">BUTTONS</h2>
+<h2>BUTTONS</h2>
 <div class="demo">
 <button class="btn">DEFAULT</button><button class="btn solid">SOLID</button><button class="btn danger">DANGER</button>
 <div><a class="btn inline" href="#">INLINE LINK</a> <button class="link">link button</button></div>
+<button class="btn" disabled>DISABLED</button><button class="btn htmx-request">LOADING (.htmx-request)</button>
+<p class="hint">States: hover, focus-visible, active, disabled, and .htmx-request (dimmed, no pointer events).</p>
 </div>
 
-<h2 style="margin-left:0">BADGES / TAGS</h2>
-<div class="demo"><div><span class="badge">BADGE</span></div><div class="img" style="background:var(--accent);max-width:160px"><span>M</span><small class="tag">DIGITAL</small></div></div>
+<h2>FOCUS</h2>
+<div class="demo">
+<p>Every control shows a 2px ink outline with a 2px offset (white on inverse surfaces). Press Tab to see it live.</p>
+<button class="btn focused">FOCUSED BUTTON</button><a href="#">A link in text</a>
+<p class="hint">Links are underlined and inherit the text color; the skip link appears on the first Tab.</p>
+</div>
 
-<h2 style="margin-left:0">FORM</h2>
+<h2>BADGES / TAGS</h2>
+<div class="demo"><div><span class="badge">BADGE</span></div><div class="img" style="background:var(--accent);max-width:160px"><span aria-hidden="true">M</span><small class="tag">DIGITAL</small></div></div>
+
+<h2>FORM</h2>
 <form class="form demo" onsubmit="return false">
-<label>Name<input placeholder="Name"></label>
-<label>Kind<select><option>Physical</option><option>Digital</option></select></label>
-<label>Description<textarea rows="3"></textarea></label>
+<div class="field"><label for="sg-name">Name</label><input id="sg-name" autocomplete="name" aria-describedby="sg-name-hint"><small class="hint" id="sg-name-hint">Hint under the field: limits and formats, up to 120 characters.</small></div>
+<div class="field"><label for="sg-kind">Kind</label><select id="sg-kind"><option>Physical</option><option>Digital</option></select></div>
+<div class="field"><label for="sg-desc">Description (optional)</label><textarea id="sg-desc" rows="3"></textarea></div>
 <label class="row"><input type="checkbox"> Checkbox</label>
 <fieldset class="swatches"><legend>Color</legend>
-<label><input type="radio" name="c" checked><span style="background:var(--c-sage)"></span></label>
-<label><input type="radio" name="c"><span style="background:var(--c-sky)"></span></label></fieldset>
+<label><input type="radio" name="c" aria-label="Sage" checked><span style="background:var(--c-sage)"></span></label>
+<label><input type="radio" name="c" aria-label="Sky"><span style="background:var(--c-sky)"></span></label></fieldset>
 <fieldset class="section"><legend>SECTION</legend><p class="muted">Grouped fields.</p></fieldset>
-<p class="err">Error message</p><p class="ok">Success message</p>
-<button class="btn solid">SUBMIT</button>
+<button class="btn solid">PUBLISH</button>
 </form>
 
-<h2 style="margin-left:0">PRODUCT CARD</h2>
-<div class="grid" style="padding:0"><article class="card"><a class="img" href="#" style="background:var(--c-sky)"><span>M</span></a><button class="heart">♡</button>
-<div class="meta"><a href="#">PRODUCT NAME</a><span>12 000 Ar</span></div><button class="btn">ADD TO CART</button></article></div>
+<h2>MESSAGES</h2>
+<div class="demo">
+<p class="err" role="alert">Price must be between 300 and 100 000 000 Ar.</p>
+<p class="ok" role="status">Saved.</p>
+<p class="muted">Hint or count (white background only).</p>
+</div>
+
+<h2>EMPTY STATE</h2>
+<div class="demo"><p class="muted">Nothing published yet. <a href="#">PUBLISH A PRODUCT</a></p></div>
+
+<h2>HEADER ON MOBILE</h2>
+<div class="demo"><iframe class="phone" src="/login" title="The site header at 320px wide"></iframe>
+<p class="hint">Below 700px the brand comes first, then the navigation, then the account and cart, each wrapping on its own line.</p></div>
+
+<h2>PRODUCT CARD</h2>
+<div class="grid"><article class="card"><a class="img" href="#" tabindex="-1" aria-hidden="true" style="background:var(--c-sky)"><span aria-hidden="true">M</span></a><button class="heart" aria-label="Favorite Product name" aria-pressed="false">♡</button>
+<div class="meta"><a href="#">PRODUCT NAME</a><span>12 000 Ar</span></div><small class="tag">DIGITAL</small><button class="btn">ADD TO CART</button>
+<form data-confirm="Delete Product name? This cannot be undone."><button class="btn danger">DELETE</button></form></article></div>
+<p class="hint">The image link is out of the tab order; the favorite button reports its state; delete asks first.</p>
 </main></body></html>

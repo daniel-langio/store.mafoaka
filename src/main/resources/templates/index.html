@@ -3,6 +3,7 @@
 <head th:replace="~{layout :: head('MAFOAKA')}"></head>
 <body>
 <div th:replace="~{layout :: header}"></div>
+<main id="main">
 <section class="hero" th:if="${heroProduct == null}"><h1 th:text="${site.heroTitle}">Title</h1><p th:text="${site.heroSubtitle}">Subtitle</p></section>
 <section class="hero showcase" th:if="${heroProduct != null}">
   <div class="img" th:style="${heroProduct.imageKey == null} ? ('background:' + ${heroProduct.color})"><img th:if="${heroProduct.imageKey != null}" th:src="${heroProduct.fullUrl}" th:alt="${heroProduct.name}"><span th:if="${heroProduct.imageKey == null}">M</span><small th:if="${heroProduct.digital}" class="tag">DIGITAL</small></div>
@@ -15,6 +16,7 @@
 </section>
 <h2>ALL PRODUCTS</h2>
 <div id="grid" th:insert="~{fragments :: grid(${products})}"></div>
+</main>
 <aside th:replace="~{layout :: drawer}"></aside>
 <footer th:replace="~{layout :: footer}"></footer>
 </body>

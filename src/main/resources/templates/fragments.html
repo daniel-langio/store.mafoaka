@@ -3,24 +3,26 @@
 <body>
 <div th:fragment="grid(items)" class="grid">
   <article class="card" th:each="p : ${items}">
-    <a class="img" th:href="@{/products/{id}(id=${p.id})}" th:style="${p.imageKey == null} ? ('background:' + ${p.color})"><img th:if="${p.imageKey != null}" th:src="${p.thumbUrl}" th:alt="${p.name}" loading="lazy"><span th:if="${p.imageKey == null}">M</span><small th:if="${p.digital}" class="tag">DIGITAL</small></a>
+    <a class="img" tabindex="-1" aria-hidden="true" th:href="@{/products/{id}(id=${p.id})}" th:style="${p.imageKey == null} ? ('background:' + ${p.color})"><img th:if="${p.imageKey != null}" th:src="${p.thumbUrl}" alt="" loading="lazy"><span th:if="${p.imageKey == null}" aria-hidden="true">M</span></a>
+    <small th:if="${p.digital}" class="tag">DIGITAL</small>
     <div th:replace="~{fragments :: heart(${p}, ${favIds.contains(p.id)})}"></div>
     <div class="meta"><a th:href="@{/products/{id}(id=${p.id})}" th:text="${#strings.toUpperCase(p.name)}"></a><span th:text="${#numbers.formatInteger(p.price,1,'WHITESPACE')} + ' Ar'"></span></div>
     <button class="btn" th:attr="hx-post=@{/cart/add/{id}(id=${p.id})},data-id=${p.id},data-name=${p.name},data-price=${p.price}" hx-target="#cart" hx-swap="innerHTML">ADD TO CART</button>
-    <form th:if="${showDelete != null and me != null and (me.admin or p.ownerId == me.id)}" th:action="@{/products/{id}/delete(id=${p.id})}" method="post">
+    <form th:if="${showDelete != null and me != null and (me.admin or p.ownerId == me.id)}" th:action="@{/products/{id}/delete(id=${p.id})}" th:attr="data-confirm='Delete ' + ${p.name} + '? This cannot be undone.'" method="post">
       <button class="btn danger">DELETE</button>
     </form>
   </article>
+  <p class="muted empty" th:if="${items.isEmpty()}">No products here yet. <a th:href="@{/}">SEE ALL PRODUCTS</a></p>
 </div>
 
 <button th:fragment="heart(prod, isFav)" class="heart" th:classappend="${isFav} ? 'on'" type="button"
-        th:attr="hx-post=@{/favorites/{id}(id=${prod.id})},aria-label=${isFav} ? 'Remove from favorites' : 'Add to favorites'"
+        th:attr="hx-post=@{/favorites/{id}(id=${prod.id})},aria-label='Favorite ' + ${prod.name},aria-pressed=${isFav}"
         hx-swap="outerHTML" th:text="${isFav} ? '♥' : '♡'">♡</button>
 
 <div th:fragment="cart">
   <span id="count" hx-swap-oob="true" th:text="${cartCount}">0</span>
-  <h3>YOUR CART</h3>
-  <p class="empty" th:if="${lines.isEmpty()}">Your cart is empty.</p>
+  <h2>YOUR CART</h2>
+  <p class="empty" th:if="${lines.isEmpty()}">Your cart is empty. <button type="button" class="link" data-close>CONTINUE SHOPPING</button></p>
   <ul>
     <li th:each="l : ${lines}" th:attr="data-id=${l.product.id},data-qty=${l.quantity},data-unit=${l.product.price}">
       <span class="t" th:text="${l.quantity} + ' × ' + ${l.product.name}"></span>
@@ -29,17 +31,19 @@
     </li>
   </ul>
   <p class="total" th:unless="${lines.isEmpty()}">TOTAL <b th:text="${#numbers.formatInteger(total,1,'WHITESPACE')} + ' Ar'"></b></p>
-  <p class="err" th:if="${error}" th:text="${error}"></p>
+  <p class="err" role="alert" th:if="${error}" th:text="${error}"></p>
   <form th:unless="${lines.isEmpty()}" hx-post="/checkout" hx-target="#cart" hx-swap="innerHTML">
-    <input name="name" placeholder="Name" required th:value="${me?.displayName}">
-    <input name="email" type="email" placeholder="Email" required th:value="${me?.email}">
+    <label class="sr-only" for="co-name">Name</label>
+    <input id="co-name" name="name" placeholder="Name" autocomplete="name" required th:value="${me?.displayName}">
+    <label class="sr-only" for="co-email">Email</label>
+    <input id="co-email" name="email" type="email" placeholder="Email" autocomplete="email" required th:value="${me?.email}">
     <button class="btn solid">CHECK OUT</button>
   </form>
 </div>
 
 <div th:fragment="confirmation">
   <span id="count" hx-swap-oob="true">0</span>
-  <h3 id="thanks">THANK YOU</h3>
+  <h2 id="thanks">THANK YOU</h2>
   <p>Order <b th:text="'#' + ${orderId}"></b> received.</p>
 </div>
 </body>

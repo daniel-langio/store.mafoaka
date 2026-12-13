@@ -3,21 +3,21 @@
 <head th:replace="~{layout :: head('Publish a product — MAFOAKA')}"></head>
 <body>
 <div th:replace="~{layout :: header}"></div>
-<main class="page narrow">
-  <h2>PUBLISH A PRODUCT</h2>
-  <p class="err" th:if="${error}" th:text="${error}"></p>
-  <p class="err" th:if="${param.toolarge}">Upload too large (photos max 5 MB each, product file max 25 MB, 30 MB in total).</p>
+<main id="main" class="page narrow">
+  <h1>Publish a product</h1>
+  <p class="err" role="alert" th:if="${error}" th:text="${error}"></p>
+  <p class="err" role="alert" th:if="${param.toolarge}">Upload too large (photos max 5 MB each, product file max 25 MB, 30 MB in total).</p>
   <form class="form" th:action="@{/products}" method="post" enctype="multipart/form-data">
-    <label>Name <input name="name" maxlength="120" required th:value="${name}"></label>
-    <label>Category <input name="category" list="cats" maxlength="40" required th:value="${category}"></label>
+    <div class="field"><label for="name">Name</label><input id="name" name="name" maxlength="120" aria-describedby="name-hint" required th:value="${name}"><small class="hint" id="name-hint">Up to 120 characters.</small></div>
+    <div class="field"><label for="category">Category</label><input id="category" name="category" list="cats" maxlength="40" aria-describedby="category-hint" required th:value="${category}"><small class="hint" id="category-hint">Up to 40 characters. Pick a suggestion or type your own.</small></div>
     <datalist id="cats"><option th:each="f : ${featuredFilters}" th:value="${f.category}"></option></datalist>
-    <label>Price (Ar) <input name="price" type="number" step="1" min="300" max="100000000" required th:value="${price}"></label>
-    <label>Description (optional) <textarea name="description" rows="5" maxlength="2000" th:text="${description}"></textarea></label>
-    <label>Photos (optional, up to 6 — JPEG or PNG, max 5 MB each; the first is the cover) <input type="file" name="photos" accept="image/jpeg,image/png" multiple></label>
-    <label>Product file the buyer receives (max 25 MB; a .zip also gets a purchase receipt added) <input type="file" name="file" required></label>
-    <label>Message to the buyer (optional, sent with the download link) <textarea name="delivery" rows="3" maxlength="2000" th:text="${delivery}"></textarea></label>
+    <div class="field"><label for="price">Price (Ar)</label><input id="price" name="price" type="number" inputmode="numeric" step="1" min="300" max="100000000" aria-describedby="price-hint" required th:value="${price}"><small class="hint" id="price-hint">Between 300 and 100 000 000 Ar.</small></div>
+    <div class="field"><label for="description">Description (optional)</label><textarea id="description" name="description" rows="5" maxlength="2000" aria-describedby="description-hint" th:text="${description}"></textarea><small class="hint" id="description-hint">Up to 2000 characters.</small></div>
+    <div class="field"><label for="photos">Photos (optional)</label><input id="photos" type="file" name="photos" accept="image/jpeg,image/png" multiple aria-describedby="photos-hint"><small class="hint" id="photos-hint">Up to 6 photos, JPEG or PNG, 5 MB each. The first is the cover.</small></div>
+    <div class="field"><label for="file">Product file</label><input id="file" type="file" name="file" aria-describedby="file-hint" required><small class="hint" id="file-hint">The file the buyer receives, 25 MB at most. A .zip also gets a purchase receipt added.</small></div>
+    <div class="field"><label for="delivery">Message to the buyer (optional)</label><textarea id="delivery" name="delivery" rows="3" maxlength="2000" aria-describedby="delivery-hint" th:text="${delivery}"></textarea><small class="hint" id="delivery-hint">Sent with the download link. Up to 2000 characters.</small></div>
     <fieldset class="swatches"><legend>Cover color</legend>
-      <label th:each="c, st : ${colors}"><input type="radio" name="color" th:value="${c}" th:checked="${st.first}"><span th:style="'background:' + ${c}"></span></label>
+      <label th:each="c, st : ${colors}"><input type="radio" name="color" th:value="${c}" th:attr="aria-label='Color ' + ${st.count}" th:checked="${st.first}"><span th:style="'background:' + ${c}"></span></label>
     </fieldset>
     <button class="btn solid">PUBLISH</button>
   </form>
