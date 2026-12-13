@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 190" role="img" aria-label="MAFOAKA">
-<style>@import url('https://fonts.googleapis.com/css2?family=Cinzel+Decorative:wght@700&amp;family=Italiana&amp;display=swap');
-.m{font:700 84px 'Cinzel Decorative',serif;fill:#6E1E2C;letter-spacing:6px}.s{font:20px 'Italiana',serif;fill:#B8893B;letter-spacing:11px}</style>
-<text x="260" y="105" text-anchor="middle" class="m">MAFOAKA</text>
-<path d="M60 128h140M320 128h140" stroke="#B8893B" stroke-width="1.5"/><path d="M260 118l9 10-9 10-9-10z" fill="#B8893B"/>
-<text x="260" y="176" text-anchor="middle" class="s">ONLINE STORE</text>
+<style>text{font-family:"Helvetica Neue",Helvetica,Arial,sans-serif}.m{font-size:70px;font-weight:300;letter-spacing:14px;fill:#24292a}.s{font-size:16px;letter-spacing:12px;fill:#284c60}</style>
+<text x="267" y="98" text-anchor="middle" class="m">MAFOAKA</text>
+<path d="M60 128h188M272 128h188" stroke="#8cbfb5" stroke-width="1.5"/><path d="M254 122h12v12h-12z" fill="#284c60"/>
+<text x="266" y="170" text-anchor="middle" class="s">ONLINE STORE</text>
 </svg>
