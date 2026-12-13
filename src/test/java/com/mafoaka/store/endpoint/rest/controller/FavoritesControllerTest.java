@@ -59,7 +59,7 @@ class FavoritesControllerTest extends RestTestSupport {
         signIn(user);
         product(productId);
         when(favorites.add(user.id(), productId)).thenReturn(Favorite.builder().productId(productId).build());
-        mvc.perform(post("/v1/favorites").contentType(MediaType.APPLICATION_JSON).content("{\\"productId\\":\\"" + productId + "\\"}").principal(principal))
+        mvc.perform(post("/v1/favorites").contentType(MediaType.APPLICATION_JSON).content("{\"productId\":\"" + productId + "\"}").principal(principal))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.productId").value(productId.toString()));
     }
 
@@ -69,7 +69,7 @@ class FavoritesControllerTest extends RestTestSupport {
         signIn(user);
         mvc.perform(post("/v1/favorites").contentType(MediaType.APPLICATION_JSON).content("{}").principal(principal)).andExpect(status().isBadRequest());
         when(favorites.add(user.id(), productId)).thenThrow(new NotFoundException("Product " + productId + " does not exist."));
-        mvc.perform(post("/v1/favorites").contentType(MediaType.APPLICATION_JSON).content("{\\"productId\\":\\"" + productId + "\\"}").principal(principal))
+        mvc.perform(post("/v1/favorites").contentType(MediaType.APPLICATION_JSON).content("{\"productId\":\"" + productId + "\"}").principal(principal))
                 .andExpect(status().isNotFound());
     }
 

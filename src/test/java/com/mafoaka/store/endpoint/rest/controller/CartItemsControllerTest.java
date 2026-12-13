@@ -60,7 +60,7 @@ class CartItemsControllerTest extends RestTestSupport {
         UUID productId = randomUUID();
         when(cart.add(any(Cart.class), isNull(), eq(productId))).thenReturn(line(productId, 1));
         when(products.gallery(any(Product.class))).thenReturn(List.of());
-        mvc.perform(post("/v1/cart-items").contentType(MediaType.APPLICATION_JSON).content("{\\"productId\\":\\"" + productId + "\\"}"))
+        mvc.perform(post("/v1/cart-items").contentType(MediaType.APPLICATION_JSON).content("{\"productId\":\"" + productId + "\"}"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.quantity").value(1));
     }
 
@@ -70,7 +70,7 @@ class CartItemsControllerTest extends RestTestSupport {
                 .andExpect(jsonPath("$.message").value("productId is required."));
         mvc.perform(post("/v1/cart-items").contentType(MediaType.APPLICATION_JSON).content("not json")).andExpect(status().isBadRequest());
         when(cart.add(any(Cart.class), isNull(), eq(productId))).thenThrow(new NotFoundException("Product " + productId + " does not exist."));
-        mvc.perform(post("/v1/cart-items").contentType(MediaType.APPLICATION_JSON).content("{\\"productId\\":\\"" + productId + "\\"}")).andExpect(status().isNotFound());
+        mvc.perform(post("/v1/cart-items").contentType(MediaType.APPLICATION_JSON).content("{\"productId\":\"" + productId + "\"}")).andExpect(status().isNotFound());
     }
 
     @Test void removesAProductAndReturnsTheRemovedItem() throws Exception {
