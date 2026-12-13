@@ -1,0 +1,568 @@
+openapi: 3.0.3
+info:
+  title: MAFOAKA store API
+  version: 1.0.0
+  description: |
+    REST contract of the MAFOAKA store. Every path is versioned under `/v1`, kebab-case, and every list is paginated.
+    The server-rendered pages, the htmx fragments, `/papi/notify`, `/download/{token}` and `/img/{key}/{size}` keep working as legacy aliases of these resources (ADR 0004).
+    Prices are whole Ariary (MGA).
+servers:
+  - url: https://store.mafoaka.site
+tags:
+  - name: Products
+  - name: Favorites
+  - name: Cart
+  - name: Orders
+  - name: Downloads
+  - name: Images
+  - name: Site
+  - name: Users
+  - name: Payments
+paths:
+  /v1/products:
+    get:
+      tags: [Products]
+      operationId: listProducts
+      summary: List the products, newest first.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+        - name: category
+          in: query
+          description: Category to keep. `digital` keeps the digital products whatever their category.
+          schema: { type: string, example: Fashion }
+        - name: ownerId
+          in: query
+          description: Seller whose products are kept.
+          schema: { type: string, format: uuid, example: 6f1c1b0e-6a0e-4d8e-9a53-2f4c3c0f7a11 }
+      responses:
+        '200':
+          description: The products of the page.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Product' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      tags: [Products]
+      operationId: createProduct
+      summary: Publish a product as the signed-in user.
+      description: The seller is the signed-in user. A product can carry up to 6 photos and one downloadable file of at most 25 MB.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema: { $ref: '#/components/schemas/CreateProduct' }
+      responses:
+        '200':
+          description: The published product.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/products/{productId}:
+    parameters:
+      - $ref: '#/components/parameters/ProductId'
+    get:
+      tags: [Products]
+      operationId: getProductById
+      summary: Get a product with its photos and its seller.
+      responses:
+        '200':
+          description: The product.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    delete:
+      tags: [Products]
+      operationId: deleteProduct
+      summary: Delete a product.
+      description: Removes the product from the carts and the favorites and returns it. Only the seller or an admin may delete it.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: The deleted product.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/favorites:
+    get:
+      tags: [Favorites]
+      operationId: listFavorites
+      summary: List the favorites of the signed-in user.
+      security: [{ session: [] }]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: The favorites of the page.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Favorite' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [Favorites]
+      operationId: createFavorite
+      summary: Add a product to the favorites of the signed-in user.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateFavorite' }
+      responses:
+        '200':
+          description: The favorite.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Favorite' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/favorites/{productId}:
+    parameters:
+      - $ref: '#/components/parameters/ProductId'
+    delete:
+      tags: [Favorites]
+      operationId: deleteFavorite
+      summary: Remove a product from the favorites of the signed-in user.
+      security: [{ session: [] }]
+      responses:
+        '200':
+          description: The removed favorite.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Favorite' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/cart-items:
+    get:
+      tags: [Cart]
+      operationId: listCartItems
+      summary: List the items of the cart of the current session or user.
+      description: A guest cart lives in the session and is merged into the user's cart at sign-in.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: The cart items of the page.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/CartItem' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+    post:
+      tags: [Cart]
+      operationId: createCartItem
+      summary: Add one unit of a product to the cart.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateCartItem' }
+      responses:
+        '200':
+          description: The cart item with its new quantity.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CartItem' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/cart-items/{productId}:
+    parameters:
+      - $ref: '#/components/parameters/ProductId'
+    delete:
+      tags: [Cart]
+      operationId: deleteCartItem
+      summary: Remove a product from the cart.
+      responses:
+        '200':
+          description: The removed cart item.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CartItem' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/orders:
+    post:
+      tags: [Orders]
+      operationId: createOrder
+      summary: Check out the cart and start the payment.
+      description: Creates a pending order from the cart, a payment link at Papi and one download per purchased file, then empties the cart. The minimum total is 300 Ar.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateOrder' }
+      responses:
+        '200':
+          description: The pending order, with the payment link to open.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '502':
+          description: Papi could not create the payment link, or payments are not configured.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /v1/orders/{orderId}:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    get:
+      tags: [Orders]
+      operationId: getOrderById
+      summary: Get an order with its status.
+      description: The order id is a UUID known only to the buyer.
+      responses:
+        '200':
+          description: The order.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/orders/{orderId}/downloads:
+    parameters:
+      - $ref: '#/components/parameters/OrderId'
+    get:
+      tags: [Downloads]
+      operationId: listOrderDownloads
+      summary: List the download links of a paid order.
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: The downloads of the page. Empty while the order is not paid.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/Download' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/downloads/{token}:
+    parameters:
+      - name: token
+        in: path
+        required: true
+        description: Single-use token of the link, 64 hexadecimal characters.
+        schema: { type: string, example: 9f2b7c1d4e6a8b0c3d5f7a9b1c2e4d6f8a0b2c4e6d8f0a1b3c5d7e9f1a2b4c6d }
+    get:
+      tags: [Downloads]
+      operationId: getDownloadByToken
+      summary: Download a purchased file.
+      description: The link works once and expires 7 days after the payment. A zip gets a `PURCHASE-RECEIPT.txt` naming the buyer.
+      responses:
+        '200':
+          description: The file.
+          content:
+            application/octet-stream:
+              schema: { type: string, format: binary }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '410':
+          description: The link expired or was already used.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500':
+          description: The stored file cannot be read.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /v1/images/{imageKey}/{size}:
+    parameters:
+      - name: imageKey
+        in: path
+        required: true
+        schema: { type: string, format: uuid, example: 0b9c2f0e-8c1d-4a52-9d3e-5b7a6f1e2c34 }
+      - name: size
+        in: path
+        required: true
+        schema: { type: string, enum: [thumb, full] }
+    get:
+      tags: [Images]
+      operationId: getImage
+      summary: Get a product photo, 400 px wide for `thumb`, 1200 px for `full`.
+      responses:
+        '200':
+          description: The JPEG, cacheable for a year.
+          content:
+            image/jpeg:
+              schema: { type: string, format: binary }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/site-settings:
+    get:
+      tags: [Site]
+      operationId: getSiteSettings
+      summary: Get the top bar and the hero section.
+      responses:
+        '200':
+          description: The site settings.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SiteSettings' }
+    put:
+      tags: [Site]
+      operationId: updateSiteSettings
+      summary: Replace the top bar and the hero section.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/SiteSettings' }
+      responses:
+        '200':
+          description: The saved site settings.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/SiteSettings' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /v1/users:
+    post:
+      tags: [Users]
+      operationId: createUser
+      summary: Register a user.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateUser' }
+      responses:
+        '200':
+          description: The registered user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '400': { $ref: '#/components/responses/BadRequest' }
+  /v1/users/{userId}:
+    parameters:
+      - name: userId
+        in: path
+        required: true
+        schema: { type: string, format: uuid, example: 6f1c1b0e-6a0e-4d8e-9a53-2f4c3c0f7a11 }
+    get:
+      tags: [Users]
+      operationId: getUserById
+      summary: Get the public profile of a user.
+      responses:
+        '200':
+          description: The user.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/User' }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/payment-notifications:
+    post:
+      tags: [Payments]
+      operationId: createPaymentNotification
+      summary: Receive a payment status from Papi.
+      description: |
+        Server to server, signed with the HMAC of the body in `X-Papi-Signature` and exempt from the CSRF token.
+        A `SUCCESS` is final and arms the download links and emails the buyer. A `FAILED` may be followed by a `SUCCESS` on the same link.
+      security: [{ papiSignature: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/PaymentNotification' }
+      responses:
+        '200':
+          description: The order the notification applies to.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Order' }
+        '401':
+          description: The signature is missing, wrong or older than 5 minutes.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404': { $ref: '#/components/responses/NotFound' }
+components:
+  securitySchemes:
+    session:
+      type: apiKey
+      in: cookie
+      name: JSESSIONID
+      description: Session cookie of the form login, sent with the `X-CSRF-TOKEN` header on a write.
+    papiSignature:
+      type: apiKey
+      in: header
+      name: X-Papi-Signature
+  parameters:
+    Page:
+      name: page
+      in: query
+      description: Page number, starting at 1.
+      schema: { type: integer, minimum: 1, default: 1, example: 1 }
+    PageSize:
+      name: pageSize
+      in: query
+      description: Number of items in a page.
+      schema: { type: integer, minimum: 1, maximum: 500, default: 20, example: 20 }
+    ProductId:
+      name: productId
+      in: path
+      required: true
+      schema: { type: string, format: uuid, example: 3f0f8f4a-2d6e-4b7b-8a0c-9e1d5c6b7a21 }
+    OrderId:
+      name: orderId
+      in: path
+      required: true
+      schema: { type: string, format: uuid, example: 7c2e9b64-1f3a-4d58-b0a7-6e4d2c8f9a10 }
+  responses:
+    BadRequest:
+      description: The request is invalid, with the field or the limit in the message.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Unauthorized:
+      description: The user is not signed in.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    Forbidden:
+      description: The user is neither the owner of the resource nor an admin.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+    NotFound:
+      description: The resource does not exist.
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+  schemas:
+    Error:
+      type: object
+      required: [status, message]
+      properties:
+        status: { type: integer, example: 404 }
+        message: { type: string, example: Product 3f0f8f4a-2d6e-4b7b-8a0c-9e1d5c6b7a21 does not exist. }
+    Product:
+      type: object
+      required: [id, name, category, price, digital, color]
+      properties:
+        id: { type: string, format: uuid, example: 3f0f8f4a-2d6e-4b7b-8a0c-9e1d5c6b7a21 }
+        name: { type: string, maxLength: 120, example: Linen overshirt }
+        category: { type: string, maxLength: 40, example: Fashion }
+        description: { type: string, maxLength: 2000, nullable: true, example: Washed linen, relaxed fit. }
+        price: { type: integer, format: int64, minimum: 300, maximum: 100000000, description: Price in Ariary., example: 45000 }
+        digital: { type: boolean, description: A digital product is delivered by download or by email, with no shipping., example: false }
+        color: { type: string, description: Swatch shown when the product has no photo., example: '#89b2c4' }
+        ownerId: { type: string, format: uuid, nullable: true, description: Seller of the product, null when the store sells it. }
+        photos:
+          type: array
+          description: Photos in display order, the first one is the cover.
+          items: { $ref: '#/components/schemas/Photo' }
+        fileName: { type: string, nullable: true, description: Name of the downloadable file of a digital product., example: patterns.zip }
+    Photo:
+      type: object
+      required: [imageKey, thumbUrl, fullUrl]
+      properties:
+        imageKey: { type: string, format: uuid, example: 0b9c2f0e-8c1d-4a52-9d3e-5b7a6f1e2c34 }
+        thumbUrl: { type: string, example: /v1/images/0b9c2f0e-8c1d-4a52-9d3e-5b7a6f1e2c34/thumb }
+        fullUrl: { type: string, example: /v1/images/0b9c2f0e-8c1d-4a52-9d3e-5b7a6f1e2c34/full }
+    CreateProduct:
+      type: object
+      required: [name, category, price, color, file]
+      properties:
+        name: { type: string, maxLength: 120, example: Linen overshirt }
+        category: { type: string, maxLength: 40, example: Fashion }
+        price: { type: integer, format: int64, minimum: 300, maximum: 100000000, example: 45000 }
+        color: { type: string, enum: ['#89b2c4', '#8cbfb5', '#ded9cb', '#e1d1d2', '#de6137', '#284c60', '#af272f', '#24292a'] }
+        description: { type: string, maxLength: 2000 }
+        delivery: { type: string, maxLength: 2000, description: Message emailed to the buyer once the payment succeeds. }
+        file: { type: string, format: binary, description: The downloadable file, at most 25 MB. }
+        photos:
+          type: array
+          maxItems: 6
+          items: { type: string, format: binary, description: JPEG or PNG of at most 5 MB. }
+    Favorite:
+      type: object
+      required: [productId, product]
+      properties:
+        productId: { type: string, format: uuid, example: 3f0f8f4a-2d6e-4b7b-8a0c-9e1d5c6b7a21 }
+        product: { $ref: '#/components/schemas/Product' }
+    CreateFavorite:
+      type: object
+      required: [productId]
+      properties:
+        productId: { type: string, format: uuid, example: 3f0f8f4a-2d6e-4b7b-8a0c-9e1d5c6b7a21 }
+    CartItem:
+      type: object
+      required: [productId, product, quantity, subtotal]
+      properties:
+        productId: { type: string, format: uuid, example: 3f0f8f4a-2d6e-4b7b-8a0c-9e1d5c6b7a21 }
+        product: { $ref: '#/components/schemas/Product' }
+        quantity: { type: integer, minimum: 0, example: 2 }
+        subtotal: { type: integer, format: int64, description: Price times quantity, in Ariary., example: 90000 }
+    CreateCartItem:
+      type: object
+      required: [productId]
+      properties:
+        productId: { type: string, format: uuid, example: 3f0f8f4a-2d6e-4b7b-8a0c-9e1d5c6b7a21 }
+    CreateOrder:
+      type: object
+      required: [name, email]
+      properties:
+        name: { type: string, example: Hery Rakoto }
+        email: { type: string, format: email, example: hery@example.com }
+    Order:
+      type: object
+      required: [id, status, total, customerName, email, createdAt]
+      properties:
+        id: { type: string, format: uuid, example: 7c2e9b64-1f3a-4d58-b0a7-6e4d2c8f9a10 }
+        status: { type: string, enum: [PENDING, PAID, FAILED], example: PENDING }
+        total: { type: integer, format: int64, description: Total in Ariary., example: 90000 }
+        customerName: { type: string, example: Hery Rakoto }
+        email: { type: string, format: email, example: hery@example.com }
+        createdAt: { type: string, format: date-time, example: '2026-12-13T08:30:00Z' }
+        payUrl: { type: string, nullable: true, description: Hosted payment page of Papi., example: https://pay.papi.mg/p/abc123 }
+        delivery: { type: string, nullable: true, description: Message of the sellers, present once the order is paid. }
+    Download:
+      type: object
+      required: [productName, fileName, url, expiresAt, used]
+      properties:
+        productName: { type: string, example: Sewing patterns }
+        fileName: { type: string, example: patterns.zip }
+        url: { type: string, example: /v1/downloads/9f2b7c1d4e6a8b0c3d5f7a9b1c2e4d6f8a0b2c4e6d8f0a1b3c5d7e9f1a2b4c6d }
+        expiresAt: { type: string, format: date-time, nullable: true, example: '2026-12-20T08:30:00Z' }
+        used: { type: boolean, example: false }
+    SiteSettings:
+      type: object
+      required: [barEnabled, barText, heroMode, heroTitle, heroSubtitle]
+      properties:
+        barEnabled: { type: boolean, example: true }
+        barText: { type: string, maxLength: 120, example: FREE SHIPPING OVER $150 }
+        heroMode: { type: string, enum: [text, product], description: A `product` hero showcases `heroProductId`., example: text }
+        heroTitle: { type: string, minLength: 1, maxLength: 80, example: Everything, Well Made }
+        heroSubtitle: { type: string, maxLength: 80, example: PHYSICAL · DIGITAL }
+        heroProductId: { type: string, format: uuid, nullable: true, description: Required when `heroMode` is `product`. }
+    CreateUser:
+      type: object
+      required: [email, name, password]
+      properties:
+        email: { type: string, format: email, example: hery@example.com }
+        name: { type: string, example: Hery Rakoto }
+        password: { type: string, format: password, minLength: 8, maxLength: 72 }
+    User:
+      type: object
+      required: [id, displayName, role]
+      properties:
+        id: { type: string, format: uuid, example: 6f1c1b0e-6a0e-4d8e-9a53-2f4c3c0f7a11 }
+        displayName: { type: string, example: Hery Rakoto }
+        role: { type: string, enum: [USER, ADMIN], example: USER }
+    PaymentNotification:
+      type: object
+      required: [merchantPaymentReference, notificationToken, paymentStatus]
+      properties:
+        merchantPaymentReference: { type: string, format: uuid, description: Id of the order., example: 7c2e9b64-1f3a-4d58-b0a7-6e4d2c8f9a10 }
+        notificationToken: { type: string, description: Token returned when the payment link was created. }
+        paymentStatus: { type: string, enum: [SUCCESS, FAILED, PENDING], example: SUCCESS }
