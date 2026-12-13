@@ -170,12 +170,22 @@ class ProductServiceTest {
     @Test void listsAPageFilteringByCategoryOwnerAndTheDigitalFlag() {
         UUID ownerId = randomUUID();
         List<Product> page = List.of(product("Home"));
-        when(products.findPage("Home", false, ownerId, 2, 10)).thenReturn(page);
-        when(products.findPage(null, true, null, 1, 20)).thenReturn(page);
-        when(products.findPage(null, false, null, 1, 20)).thenReturn(page);
-        assertEquals(page, service.list("Home", ownerId, 2, 10));
-        assertEquals(page, service.list("Digital", null, 1, 20));
-        assertEquals(page, service.list(" ", null, 1, 20));
-        assertEquals(page, service.list(null, null, 1, 20));
+        when(products.findPage("Home", false, ownerId, "lamp", 2, 10)).thenReturn(page);
+        when(products.findPage(null, true, null, null, 1, 20)).thenReturn(page);
+        when(products.findPage(null, false, null, null, 1, 20)).thenReturn(page);
+        assertEquals(page, service.list("Home", ownerId, " lamp ", 2, 10));
+        assertEquals(page, service.list("Digital", null, "", 1, 20));
+        assertEquals(page, service.list(" ", null, " ", 1, 20));
+        assertEquals(page, service.list(null, null, null, 1, 20));
+    }
+
+    @Test void findsASellersProductsByNameOrCategoryWhenTheTextIsNotBlank() {
+        UUID ownerId = randomUUID();
+        List<Product> owned = List.of(product("Home")), matching = List.of(product("Print"));
+        when(products.findByOwnerId(ownerId)).thenReturn(owned);
+        when(products.findByOwnerIdAndNameOrCategoryContaining(ownerId, "zine")).thenReturn(matching);
+        assertEquals(owned, service.findByOwnerId(ownerId, null));
+        assertEquals(owned, service.findByOwnerId(ownerId, "  "));
+        assertEquals(matching, service.findByOwnerId(ownerId, " zine "));
     }
 }

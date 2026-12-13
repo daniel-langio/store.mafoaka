@@ -19,6 +19,13 @@
         th:attr="hx-post=@{/favorites/{id}(id=${prod.id})},aria-label='Favorite ' + ${prod.name},aria-pressed=${isFav}"
         hx-swap="outerHTML" th:text="${isFav} ? '♥' : '♡'">♡</button>
 
+<th:block th:fragment="userGrid(items, oob)">
+  <span th:if="${oob}" id="result-count" hx-swap-oob="true" th:text="${items.size()} + (${items.size() == 1} ? ' product' : ' products')"></span>
+  <p class="muted" th:if="${items.isEmpty() and !#strings.isEmpty(q)}">No product matches "<span th:text="${q}"></span>". <a th:href="${userPath}">Clear search</a></p>
+  <p class="muted" th:if="${items.isEmpty() and #strings.isEmpty(q)}">Nothing published yet. <a th:if="${mine}" th:href="@{/products/new}">PUBLISH A PRODUCT</a></p>
+  <th:block th:unless="${items.isEmpty()}"><div th:replace="~{fragments :: grid(${items})}"></div></th:block>
+</th:block>
+
 <div th:fragment="cart">
   <span id="count" hx-swap-oob="true" th:text="${cartCount}">0</span>
   <h2>YOUR CART</h2>

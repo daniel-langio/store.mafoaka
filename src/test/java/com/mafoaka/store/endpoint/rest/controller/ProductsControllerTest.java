@@ -38,15 +38,15 @@ class ProductsControllerTest extends RestTestSupport {
     @Test void listsAPageOfProductsWithTheirPhotos() throws Exception {
         UUID id = randomUUID(), ownerId = randomUUID();
         Product product = product(id);
-        when(products.list("Print", ownerId, 2, 5)).thenReturn(List.of(product));
+        when(products.list("Print", ownerId, "zin", 2, 5)).thenReturn(List.of(product));
         when(products.gallery(product)).thenReturn(List.of(ProductImage.builder().imageKey("k1").build()));
-        mvc.perform(get("/v1/products").param("page", "2").param("pageSize", "5").param("category", "Print").param("ownerId", ownerId.toString()))
+        mvc.perform(get("/v1/products").param("page", "2").param("pageSize", "5").param("category", "Print").param("ownerId", ownerId.toString()).param("q", "zin"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id.toString())).andExpect(jsonPath("$[0].price").value(1500))
                 .andExpect(jsonPath("$[0].photos[0].thumbUrl").value("/v1/images/k1/thumb")).andExpect(jsonPath("$[0].fileName").value("z.zip"));
     }
 
     @Test void listUsesTheDefaultPageAndRefusesAnInvalidOne() throws Exception {
-        when(products.list(null, null, 1, 20)).thenReturn(List.of());
+        when(products.list(null, null, null, 1, 20)).thenReturn(List.of());
         mvc.perform(get("/v1/products")).andExpect(status().isOk()).andExpect(content().json("[]"));
         mvc.perform(get("/v1/products").param("page", "0")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("page must be at least 1."));
         mvc.perform(get("/v1/products").param("pageSize", "501")).andExpect(status().isBadRequest());

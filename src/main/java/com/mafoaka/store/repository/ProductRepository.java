@@ -15,14 +15,16 @@ public interface ProductRepository {
 
     List<Product> findAllById(Collection<UUID> ids);
 
-    /** A page of products ordered by name, filtered by the fields that are set; page starts at 1. */
-    List<Product> findPage(String category, boolean digitalOnly, UUID ownerId, int page, int pageSize);
+    /** A page of products ordered by name, filtered by the fields that are set; text matches the name or the category, ignoring case; page starts at 1. */
+    List<Product> findPage(String category, boolean digitalOnly, UUID ownerId, String text, int page, int pageSize);
 
     List<Product> findByCategory(String category);
 
     List<Product> findDigital();
 
     List<Product> findByOwnerId(UUID ownerId);
+
+    List<Product> findByOwnerIdAndNameOrCategoryContaining(UUID ownerId, String text);
 
     Product save(Product product);
 

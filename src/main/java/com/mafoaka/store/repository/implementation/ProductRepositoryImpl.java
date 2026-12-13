@@ -28,11 +28,12 @@ class ProductRepositoryImpl implements ProductRepository {
     @Override public List<Product> findAllById(Collection<UUID> ids) { return jpa.findAllById(ids); }
 
     @Override
-    public List<Product> findPage(String category, boolean digitalOnly, UUID ownerId, int page, int pageSize) {
+    public List<Product> findPage(String category, boolean digitalOnly, UUID ownerId, String text, int page, int pageSize) {
         Specification<Product> matching = (root, query, builder) -> builder.conjunction();
         if (category != null) matching = matching.and((root, query, builder) -> builder.equal(builder.lower(root.get("category")), category.toLowerCase()));
         if (digitalOnly) matching = matching.and((root, query, builder) -> builder.isTrue(root.get("digital")));
         if (ownerId != null) matching = matching.and((root, query, builder) -> builder.equal(root.get("ownerId"), ownerId));
+        if (text != null) matching = matching.and(nameOrCategoryContaining(text));
         return jpa.findAll(matching, PageRequest.of(page - 1, Math.min(pageSize, MAX_PAGE_SIZE), Sort.by("name", "id"))).getContent();
     }
 
@@ -41,6 +42,17 @@ class ProductRepositoryImpl implements ProductRepository {
     @Override public List<Product> findDigital() { return jpa.findByDigitalTrue(); }
 
     @Override public List<Product> findByOwnerId(UUID ownerId) { return jpa.findByOwnerIdOrderByIdDesc(ownerId); }
+
+    @Override
+    public List<Product> findByOwnerIdAndNameOrCategoryContaining(UUID ownerId, String text) {
+        Specification<Product> ownedBy = (root, query, builder) -> builder.equal(root.get("ownerId"), ownerId);
+        return jpa.findAll(ownedBy.and(nameOrCategoryContaining(text)), Sort.by(Sort.Direction.DESC, "id"));
+    }
+
+    private Specification<Product> nameOrCategoryContaining(String text) {
+        String pattern = "%" + text.toLowerCase().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
+        return (root, query, builder) -> builder.or(builder.like(builder.lower(root.get("name")), pattern, '\\'), builder.like(builder.lower(root.get("category")), pattern, '\\'));
+    }
 
     @Override public Product save(Product product) { return jpa.save(product); }
 

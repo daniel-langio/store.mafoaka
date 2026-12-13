@@ -43,28 +43,56 @@ class AccountController {
         this.validator = validator; this.mapper = mapper; this.layout = layout;
     }
 
-    private String profilePage(AppUser owner, AppUser me, Model m) {
+    private static final String PRODUCT_GRID = "fragments :: userGrid(items=${items},oob=true)";
+
+    private boolean productsModel(AppUser owner, AppUser me, String userPath, String q, Model m) {
         Set<UUID> favoriteIds = me == null ? Set.of() : favorites.productIds(me.id());
-        boolean own = me != null && me.id().equals(owner.id());
+        m.addAttribute("me", me);
         m.addAttribute("owner", owner);
-        m.addAttribute("items", products.findByOwnerId(owner.id()));
+        m.addAttribute("userPath", userPath);
+        String text = q == null ? "" : q.trim();
+        m.addAttribute("q", text);
+        m.addAttribute("items", products.findByOwnerId(owner.id(), text));
+        boolean own = me != null && me.id().equals(owner.id());
         m.addAttribute("mine", own);
         m.addAttribute("favIds", favoriteIds);
-        m.addAttribute("favorites", own ? products.findAllById(favoriteIds) : List.of());
         m.addAttribute("showDelete", true);
+        return own;
+    }
+
+    private String profilePage(AppUser owner, AppUser me, String userPath, String q, Model m) {
+        boolean own = productsModel(owner, me, userPath, q, m);
+        m.addAttribute("favorites", own ? products.findAllById(favorites.productIds(me.id())) : List.of());
         return "profile";
     }
 
+    private AppUser owner(UUID id) { return users.findById(id).orElseThrow(() -> new NotFoundException("User " + id + " does not exist.")); }
+
     @GetMapping("/profile")
-    String profile(Model m, HttpSession s, Principal p) {
+    String profile(@RequestParam(required = false) String q, Model m, HttpSession s, Principal p) {
         AppUser me = layout.fill(m, s, p);
-        return profilePage(me, me, m);
+        return profilePage(me, me, "/profile", q, m);
+    }
+
+    /** htmx: swaps only the product grid and its count while searching. */
+    @GetMapping(value = "/profile", headers = {"HX-Request", "!HX-History-Restore-Request"})
+    String profileGrid(@RequestParam(required = false) String q, Model m, Principal p) {
+        AppUser me = currentUser.require(p);
+        productsModel(me, me, "/profile", q, m);
+        return PRODUCT_GRID;
     }
 
     @GetMapping("/users/{id}")
-    String user(@PathVariable UUID id, Model m, HttpSession s, Principal p) {
+    String user(@PathVariable UUID id, @RequestParam(required = false) String q, Model m, HttpSession s, Principal p) {
         AppUser me = layout.fill(m, s, p);
-        return profilePage(users.findById(id).orElseThrow(() -> new NotFoundException("User " + id + " does not exist.")), me, m);
+        return profilePage(owner(id), me, "/users/" + id, q, m);
+    }
+
+    /** htmx: swaps only the product grid and its count while searching. */
+    @GetMapping(value = "/users/{id}", headers = {"HX-Request", "!HX-History-Restore-Request"})
+    String userGrid(@PathVariable UUID id, @RequestParam(required = false) String q, Model m, Principal p) {
+        productsModel(owner(id), currentUser.find(p).orElse(null), "/users/" + id, q, m);
+        return PRODUCT_GRID;
     }
 
     @PostMapping("/favorites/{id}")

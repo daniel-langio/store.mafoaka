@@ -39,9 +39,10 @@ public class ProductsController {
 
     @GetMapping
     public List<Product> listProducts(@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int pageSize,
-                                      @RequestParam(required = false) String category, @RequestParam(required = false) UUID ownerId) {
+                                      @RequestParam(required = false) String category, @RequestParam(required = false) UUID ownerId,
+                                      @RequestParam(required = false) String q) {
         pageValidator.validate(page, pageSize);
-        return products.list(category, ownerId, page, pageSize).stream().map(this::toRest).toList(); // ponytail: one gallery query per product, join them if pages get large
+        return products.list(category, ownerId, q, page, pageSize).stream().map(this::toRest).toList(); // ponytail: one gallery query per product, join them if pages get large
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)

@@ -82,6 +82,19 @@
 <h2>EMPTY STATE</h2>
 <div class="demo"><p class="muted">Nothing published yet. <a href="#">PUBLISH A PRODUCT</a></p></div>
 
+<h2>USER PAGE HEADER</h2>
+<div class="demo">
+<div class="userbrand">
+<a class="who" href="#"><span class="tile" aria-hidden="true">H</span><span class="wordmark">Hery</span></a>
+<form class="search" role="search" onsubmit="return false"><label class="sr-only" for="sg-q">Search products by NAME</label>
+<svg aria-hidden="true" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="6"/><path d="M15 15l6 6"/></svg>
+<input id="sg-q" type="search" name="q" placeholder="Search by NAME" enterkeyhint="search" autocomplete="off"></form>
+</div>
+<p class="muted" role="status">3 products</p>
+<p class="muted">No product matches "lamp". <a href="#">Clear search</a></p>
+<p class="hint">On /users/{id} and /profile the brand zone shows the user instead of the store logo; the search filters that user's products by name and category.</p>
+</div>
+
 <h2>HEADER ON MOBILE</h2>
 <div class="demo"><iframe class="phone" src="/login" title="The site header at 320px wide"></iframe>
 <p class="hint">Below 700px the brand comes first, then the navigation, then the account and cart, each wrapping on its own line.</p></div>

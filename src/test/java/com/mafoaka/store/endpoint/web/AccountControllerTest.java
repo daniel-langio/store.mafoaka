@@ -53,6 +53,28 @@ class AccountControllerTest extends WebTestSupport {
         mvc.perform(get("/users/" + missing)).andExpect(status().isNotFound());
     }
 
+    @Test void searchingFiltersTheOwnersProductsAndKeepsTheQuery() throws Exception {
+        UUID ownerId = randomUUID();
+        List<Product> found = List.of(Product.builder().build());
+        when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
+        when(products.findByOwnerId(ownerId, "zine")).thenReturn(found);
+        mvc.perform(get("/users/" + ownerId).param("q", " zine ")).andExpect(content().string("view:profile"))
+                .andExpect(model().attribute("items", found)).andExpect(model().attribute("q", "zine")).andExpect(model().attribute("userPath", "/users/" + ownerId));
+    }
+
+    @Test void theHtmxSearchReturnsOnlyTheGridFragment() throws Exception {
+        UUID ownerId = randomUUID();
+        when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
+        mvc.perform(get("/users/" + ownerId).header("HX-Request", "true").param("q", "zine"))
+                .andExpect(content().string("view:fragments :: userGrid(items=${items},oob=true)")).andExpect(model().attribute("mine", false));
+        mvc.perform(get("/users/" + ownerId).header("HX-Request", "true").header("HX-History-Restore-Request", "true")).andExpect(content().string("view:profile"));
+        signIn(me);
+        when(products.findByOwnerId(me.id(), "")).thenReturn(List.of());
+        mvc.perform(get("/profile").header("HX-Request", "true").principal(principal))
+                .andExpect(content().string("view:fragments :: userGrid(items=${items},oob=true)")).andExpect(model().attribute("mine", true))
+                .andExpect(model().attribute("userPath", "/profile"));
+    }
+
     @Test void toggleFavoriteRendersTheHeart() throws Exception {
         UUID id = randomUUID();
         signIn(me);

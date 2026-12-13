@@ -35,6 +35,10 @@ paths:
           in: query
           description: Seller whose products are kept.
           schema: { type: string, format: uuid, example: 6f1c1b0e-6a0e-4d8e-9a53-2f4c3c0f7a11 }
+        - name: q
+          in: query
+          description: Text that the name or the category must contain, ignoring case. A blank text keeps every product.
+          schema: { type: string, example: zine }
       responses:
         '200':
           description: The products of the page.

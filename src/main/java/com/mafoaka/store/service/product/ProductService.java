@@ -45,11 +45,13 @@ public class ProductService {
         return products.findByCategory(category);
     }
 
-    /** A page of products ordered by name; the "digital" category means the digital flag. */
-    public List<Product> list(String category, UUID ownerId, int page, int pageSize) {
+    /** A page of products ordered by name; the "digital" category means the digital flag and the query matches the name or the category. */
+    public List<Product> list(String category, UUID ownerId, String query, int page, int pageSize) {
         boolean digitalOnly = category != null && category.equalsIgnoreCase("digital");
-        return products.findPage(digitalOnly || category == null || category.isBlank() ? null : category, digitalOnly, ownerId, page, pageSize);
+        return products.findPage(digitalOnly || category == null || category.isBlank() ? null : category, digitalOnly, ownerId, trimmedOrNull(query), page, pageSize);
     }
+
+    private String trimmedOrNull(String text) { return text == null || text.isBlank() ? null : text.trim(); }
 
     public Product get(UUID productId) {
         return products.findById(productId).orElseThrow(() -> new NotFoundException("Product " + productId + " does not exist."));
@@ -58,6 +60,11 @@ public class ProductService {
     public Optional<Product> findById(UUID productId) { return products.findById(productId); }
 
     public List<Product> findByOwnerId(UUID ownerId) { return products.findByOwnerId(ownerId); }
+
+    /** The products of a seller whose name or category contains the text, ignoring case; every product when the text is blank. */
+    public List<Product> findByOwnerId(UUID ownerId, String text) {
+        return trimmedOrNull(text) == null ? products.findByOwnerId(ownerId) : products.findByOwnerIdAndNameOrCategoryContaining(ownerId, text.trim());
+    }
 
     public List<Product> findAllById(Collection<UUID> productIds) { return products.findAllById(productIds); }
 
