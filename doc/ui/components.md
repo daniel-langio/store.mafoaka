@@ -1,0 +1,68 @@
+# Components
+
+One component per job. A page picks from this list and does not create a variant; a missing one is added here and to `/styleguide.html` first.
+
+## Header
+
+- Landmarks: `<header>` with a `<nav aria-label="Main">`, a skip link "Skip to content" before it, and one `<main id="main">` per page.
+- Three zones: navigation (left), brand (center), account and cart (right).
+- Current section: `aria-current="page"` and an underline on the active link.
+- Below 700px the three zones stack: brand first, then navigation, then account and cart, each wrapping on its own line. Targets stay 44px.
+- On a **user page** the brand zone shows the user instead of the store logo, with a search that filters that user's products only (see [patterns.md](patterns.md)). The navigation keeps `ALL` to return to the store.
+
+## Buttons
+
+| Variant | Class | Use |
+|---|---|---|
+| Primary | `.btn.solid` | The single main action of a view. |
+| Secondary | `.btn` | Other actions. |
+| Destructive | `.btn.danger` | Delete. Always confirmed. |
+| Text | `.link` | Inline actions in dense areas (remove from cart, log out). |
+
+States: hover, `:focus-visible`, `:active`, `:disabled`, and `.htmx-request` (dimmed, no pointer events) so a second click does not submit twice. A button states its action ("ADD TO CART", "PUBLISH"), never "SUBMIT" or "OK".
+
+## Form
+
+- Every control has a visible `<label>`. A placeholder is never the label.
+- The label holds the name only. Limits and formats go in `<small class="hint">` under the control, linked with `aria-describedby`.
+- `autocomplete`: `email`, `name`, `current-password` (log in), `new-password` (sign up).
+- Required fields use `required`; a form states once that every field is required, or marks the optional ones with "(optional)".
+- An error appears above the form in `.err` with `role="alert"` and names the field and the fix ("Price must be between 300 and 100 000 000 Ar."). The submitted values stay in the fields.
+- File inputs show the accepted types and the maximum size in the hint.
+- One column, labels above fields.
+
+## Card (product)
+
+- The image and the name link to the product; only the name is in the tab order, the image link has `tabindex="-1"` and `aria-hidden="true"`, and its `img` has `alt=""`.
+- Price on the right of the name, in Ariary with a space as thousands separator.
+- "DIGITAL" tag top left; favorite button top right, `aria-pressed` reflects its state, 44px.
+- One "ADD TO CART" per card. Delete is shown to the owner and the admin only.
+
+## Cart drawer
+
+- `role="dialog"`, `aria-modal="true"`, `aria-label="Cart"`; closed it is `inert` and `visibility:hidden`, so Tab never reaches it.
+- Opens from the cart button; focus moves into it, Escape and the close button close it and return focus to the button.
+- The cart count is `aria-live="polite"`.
+- Checkout fields have labels (visually hidden is allowed here) and `autocomplete`; the error is `role="alert"`.
+
+## Dialog and lightbox
+
+The lightbox follows the drawer rules: `role="dialog"`, focus in on open, trapped, Escape closes, focus returns. The enlarge control is a `<button>` around the image, not a click on the image.
+
+## Messages
+
+| Type | Class | Role |
+|---|---|---|
+| Error | `.err` | `role="alert"` |
+| Success | `.ok` | `role="status"` |
+| Hint, count | `.muted` | none |
+
+A message is never conveyed by color alone: it has text.
+
+## Empty state
+
+A sentence that says what is missing and the action that fixes it ("Nothing published yet. PUBLISH A PRODUCT"), in `.muted`, not a bare line.
+
+## Error pages
+
+404, 403 and 500 use the site layout, a title, one sentence and a link back to the store.

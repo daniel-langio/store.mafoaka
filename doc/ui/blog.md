@@ -1,0 +1,44 @@
+# Blog / articles
+
+Each user can publish articles. This is the UI contract; no code before it is reviewed. It reuses the components and tokens of the store; the only new element is the reading page.
+
+## Pages
+
+| Page | Route | Role |
+|---|---|---|
+| Articles index | `/articles` | List of every published article, newest first, paginated. |
+| Article | `/articles/{id}` | The reading page. |
+| Write | `/articles/new` and `/articles/{id}/edit` | The author's editor. |
+| Author's articles | the **user page**, tab "Articles" | Beside "Products". |
+
+REST resources are `/v1/articles` and are added to `doc/api.yml` with the feature.
+
+## Article page
+
+- Layout: a single column, `.article` 680px wide, centered.
+- Order: category tag, `h1` (light, `--fs-8`), byline (author tile, name linking to the user page, date, reading time), cover image (optional, 16/9, with `alt`), body, author box, "More from the author".
+- **Measure:** 45 to 75 characters per line (about 680px at 18px).
+- **Body text:** 18px, line height 1.65, `--fg`; paragraph spacing 1em, no indent.
+- **Headings in the body:** `h2` at 28px, `h3` at 22px, 2em above and 0.5em below.
+- **Quote:** a left rule in `--accent`, italic. **Code:** monospace, 15px, `--surface` background.
+- **Images:** full measure width, with a caption in `.muted` 14px and always an `alt`.
+- **Links:** underlined, `--brand`, visited state kept.
+- Reading time uses 200 words a minute, shown as "5 min read".
+
+## Card (article)
+
+The product card pattern: 4/5 becomes 16/9 cover, then category, title (`h3` link), author and date, 2-line excerpt. A cover-less article shows the swatch with the first letter of the title.
+
+## Editor
+
+- A form like the others: title, category (with the same datalist), cover image (optional), body, then "SAVE DRAFT" (secondary) and "PUBLISH" (primary).
+- The body is plain text with Markdown, with a "Preview" toggle. No rich-text widget: it keeps the editor accessible and the output controlled.
+- States: **draft** (visible to the author only), **published**, **unpublished** (soft delete: never hard delete). Status is a text label on the card and the page.
+- Limits are shown as hints: title 120 characters, body 50 000, cover 5 MB.
+- Autosave of the draft is out of scope for the first version; leaving the page with unsaved changes asks for confirmation.
+
+## Rules
+
+- Only the author edits or unpublishes an article; an admin may unpublish.
+- Published article pages are public and indexable: `<title>`, `meta description` (the excerpt) and Open Graph image come from the article.
+- Comments, likes and tags are out of scope.
