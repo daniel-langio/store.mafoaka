@@ -7,10 +7,14 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Repository;
 
 @Repository
 class ProductRepositoryImpl implements ProductRepository {
+    private static final int MAX_PAGE_SIZE = 500;
     private final JpaProductRepository jpa;
 
     ProductRepositoryImpl(JpaProductRepository jpa) { this.jpa = jpa; }
@@ -22,6 +26,15 @@ class ProductRepositoryImpl implements ProductRepository {
     @Override public List<Product> findAll() { return jpa.findAll(); }
 
     @Override public List<Product> findAllById(Collection<UUID> ids) { return jpa.findAllById(ids); }
+
+    @Override
+    public List<Product> findPage(String category, boolean digitalOnly, UUID ownerId, int page, int pageSize) {
+        Specification<Product> matching = (root, query, builder) -> builder.conjunction();
+        if (category != null) matching = matching.and((root, query, builder) -> builder.equal(builder.lower(root.get("category")), category.toLowerCase()));
+        if (digitalOnly) matching = matching.and((root, query, builder) -> builder.isTrue(root.get("digital")));
+        if (ownerId != null) matching = matching.and((root, query, builder) -> builder.equal(root.get("ownerId"), ownerId));
+        return jpa.findAll(matching, PageRequest.of(page - 1, Math.min(pageSize, MAX_PAGE_SIZE), Sort.by("name", "id"))).getContent();
+    }
 
     @Override public List<Product> findByCategory(String category) { return jpa.findByCategoryIgnoreCase(category); }
 

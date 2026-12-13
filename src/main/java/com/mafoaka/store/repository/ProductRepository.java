@@ -15,6 +15,9 @@ public interface ProductRepository {
 
     List<Product> findAllById(Collection<UUID> ids);
 
+    /** A page of products ordered by name, filtered by the fields that are set; page starts at 1. */
+    List<Product> findPage(String category, boolean digitalOnly, UUID ownerId, int page, int pageSize);
+
     List<Product> findByCategory(String category);
 
     List<Product> findDigital();

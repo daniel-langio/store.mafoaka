@@ -45,6 +45,12 @@ public class ProductService {
         return products.findByCategory(category);
     }
 
+    /** A page of products ordered by name; the "digital" category means the digital flag. */
+    public List<Product> list(String category, UUID ownerId, int page, int pageSize) {
+        boolean digitalOnly = category != null && category.equalsIgnoreCase("digital");
+        return products.findPage(digitalOnly || category == null || category.isBlank() ? null : category, digitalOnly, ownerId, page, pageSize);
+    }
+
     public Product get(UUID productId) {
         return products.findById(productId).orElseThrow(() -> new NotFoundException("Product " + productId + " does not exist."));
     }

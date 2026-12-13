@@ -4,8 +4,9 @@ import com.mafoaka.store.model.product.Product;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
-public interface JpaProductRepository extends JpaRepository<Product, UUID> {
+public interface JpaProductRepository extends JpaRepository<Product, UUID>, JpaSpecificationExecutor<Product> {
     List<Product> findByCategoryIgnoreCase(String category);
 
     List<Product> findByDigitalTrue();

@@ -1,10 +1,8 @@
 package com.mafoaka.store.endpoint.web;
 
+import com.mafoaka.store.endpoint.rest.mapper.ImageResponseMapper;
 import com.mafoaka.store.exception.NotFoundException;
 import com.mafoaka.store.service.product.ImageStore;
-import java.time.Duration;
-import org.springframework.http.CacheControl;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -14,14 +12,14 @@ import org.springframework.web.bind.annotation.RestController;
 @RestController
 class ImageController {
     private final ImageStore images;
+    private final ImageResponseMapper mapper;
 
-    ImageController(ImageStore images) { this.images = images; }
+    ImageController(ImageStore images, ImageResponseMapper mapper) { this.images = images; this.mapper = mapper; }
 
     @GetMapping("/img/{key}/{size}")
     ResponseEntity<byte[]> image(@PathVariable String key, @PathVariable String size) {
         try {
-            return ResponseEntity.ok().contentType(MediaType.IMAGE_JPEG)
-                    .cacheControl(CacheControl.maxAge(Duration.ofDays(365)).cachePublic().immutable()).body(images.read(key, size));
+            return mapper.toResponse(images.read(key, size));
         } catch (NotFoundException e) {
             return ResponseEntity.notFound().build();
         }

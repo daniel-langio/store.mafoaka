@@ -1,10 +1,14 @@
 package com.mafoaka.store.endpoint.rest.mapper;
 
 import com.mafoaka.store.endpoint.rest.model.product.CreateProduct;
+import com.mafoaka.store.endpoint.rest.model.product.Photo;
+import com.mafoaka.store.endpoint.rest.model.product.Product;
 import com.mafoaka.store.exception.BadRequestException;
 import com.mafoaka.store.model.product.ProductDraft;
+import com.mafoaka.store.model.product.ProductImage;
 import com.mafoaka.store.model.product.Upload;
 import java.io.IOException;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Component;
@@ -16,6 +20,15 @@ public class ProductMapper {
         List<Upload> photos = product.photos() == null ? List.of() : product.photos().stream().filter(photo -> !photo.isEmpty()).map(this::toDomain).toList();
         return new ProductDraft(ownerId, product.name().trim(), product.category().trim(), product.price(), product.color(),
                 trim(product.description()), trim(product.delivery()), product.file() == null ? null : toDomain(product.file()), photos);
+    }
+
+    public Product toRest(com.mafoaka.store.model.product.Product product, List<ProductImage> photos) {
+        return new Product(product.id(), product.name(), product.category(), product.description(), product.price().setScale(0, RoundingMode.HALF_UP).longValue(),
+                product.digital(), product.color(), product.ownerId(), photos.stream().map(this::toRest).toList(), product.fileName());
+    }
+
+    private Photo toRest(ProductImage image) {
+        return new Photo(image.imageKey(), "/v1/images/" + image.imageKey() + "/thumb", "/v1/images/" + image.imageKey() + "/full");
     }
 
     private Upload toDomain(MultipartFile file) {

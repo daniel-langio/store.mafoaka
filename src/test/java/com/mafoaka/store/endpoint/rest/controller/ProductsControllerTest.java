@@ -1,0 +1,107 @@
+package com.mafoaka.store.endpoint.rest.controller;
+
+import static java.util.UUID.randomUUID;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import com.mafoaka.store.endpoint.rest.mapper.ProductMapper;
+import com.mafoaka.store.endpoint.rest.validator.PageValidator;
+import com.mafoaka.store.endpoint.rest.validator.product.CreateProductValidator;
+import com.mafoaka.store.exception.ForbiddenException;
+import com.mafoaka.store.exception.NotFoundException;
+import com.mafoaka.store.model.product.Product;
+import com.mafoaka.store.model.product.ProductDraft;
+import com.mafoaka.store.model.product.ProductImage;
+import com.mafoaka.store.model.user.AppUser;
+import com.mafoaka.store.service.product.ProductService;
+import java.math.BigDecimal;
+import java.util.List;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.test.web.servlet.MockMvc;
+
+class ProductsControllerTest extends RestTestSupport {
+    private final ProductService products = mock(ProductService.class);
+    private final MockMvc mvc = mvc(new ProductsController(products, new ProductMapper(), new CreateProductValidator(), new PageValidator(), currentUser));
+    private final AppUser seller = AppUser.builder().id(randomUUID()).build();
+
+    private Product product(UUID id) {
+        return Product.builder().id(id).name("Zine").category("Print").price(new BigDecimal("1500.00")).digital(true).color("#89b2c4").fileName("z.zip").build();
+    }
+
+    @Test void listsAPageOfProductsWithTheirPhotos() throws Exception {
+        UUID id = randomUUID(), ownerId = randomUUID();
+        Product product = product(id);
+        when(products.list("Print", ownerId, 2, 5)).thenReturn(List.of(product));
+        when(products.gallery(product)).thenReturn(List.of(ProductImage.builder().imageKey("k1").build()));
+        mvc.perform(get("/v1/products").param("page", "2").param("pageSize", "5").param("category", "Print").param("ownerId", ownerId.toString()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id.toString())).andExpect(jsonPath("$[0].price").value(1500))
+                .andExpect(jsonPath("$[0].photos[0].thumbUrl").value("/v1/images/k1/thumb")).andExpect(jsonPath("$[0].fileName").value("z.zip"));
+    }
+
+    @Test void listUsesTheDefaultPageAndRefusesAnInvalidOne() throws Exception {
+        when(products.list(null, null, 1, 20)).thenReturn(List.of());
+        mvc.perform(get("/v1/products")).andExpect(status().isOk()).andExpect(content().json("[]"));
+        mvc.perform(get("/v1/products").param("page", "0")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("page must be at least 1."));
+        mvc.perform(get("/v1/products").param("pageSize", "501")).andExpect(status().isBadRequest());
+        mvc.perform(get("/v1/products").param("ownerId", "nope")).andExpect(status().isBadRequest());
+    }
+
+    @Test void getsAProductOrAnErrorModelWhenItDoesNotExist() throws Exception {
+        UUID id = randomUUID(), missing = randomUUID();
+        when(products.get(id)).thenReturn(product(id));
+        when(products.gallery(any(Product.class))).thenReturn(List.of());
+        when(products.get(missing)).thenThrow(new NotFoundException("Product " + missing + " does not exist."));
+        mvc.perform(get("/v1/products/" + id)).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Zine"));
+        mvc.perform(get("/v1/products/" + missing)).andExpect(status().isNotFound()).andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Product " + missing + " does not exist."));
+    }
+
+    @Test void publishesAProductAsTheSignedInUser() throws Exception {
+        UUID id = randomUUID();
+        signIn(seller);
+        when(products.publish(any(ProductDraft.class))).thenReturn(product(id));
+        when(products.gallery(any(Product.class))).thenReturn(List.of());
+        mvc.perform(multipart("/v1/products").file(new MockMultipartFile("file", "z.zip", "application/zip", new byte[]{1}))
+                .param("name", "Zine").param("category", "Print").param("price", "1500").param("color", "#89b2c4").principal(principal))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id.toString()));
+        ArgumentCaptor<ProductDraft> draft = ArgumentCaptor.forClass(ProductDraft.class);
+        verify(products).publish(draft.capture());
+        org.junit.jupiter.api.Assertions.assertEquals(seller.id(), draft.getValue().ownerId());
+    }
+
+    @Test void publishRefusesAGuestAndAnInvalidProduct() throws Exception {
+        mvc.perform(multipart("/v1/products").param("name", "Zine")).andExpect(status().isUnauthorized()).andExpect(jsonPath("$.status").value(401));
+        signIn(seller);
+        mvc.perform(multipart("/v1/products").param("name", "").param("category", "Print").param("price", "1500").param("color", "#89b2c4").principal(principal))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Name must be 1-120 characters."));
+        verify(products, never()).publish(any());
+    }
+
+    @Test void theSellerDeletesTheirProductAndGetsItBack() throws Exception {
+        UUID id = randomUUID();
+        signIn(seller);
+        Product product = product(id);
+        when(products.get(id)).thenReturn(product);
+        when(products.gallery(product)).thenReturn(List.of());
+        mvc.perform(delete("/v1/products/" + id).principal(principal)).andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id.toString()));
+        verify(products).delete(id, seller);
+    }
+
+    @Test void deleteRefusesAGuestAndAnotherSeller() throws Exception {
+        UUID id = randomUUID();
+        mvc.perform(delete("/v1/products/" + id)).andExpect(status().isUnauthorized());
+        signIn(seller);
+        when(products.get(id)).thenReturn(product(id));
+        when(products.gallery(any(Product.class))).thenReturn(List.of());
+        doThrow(new ForbiddenException("Only the seller or an admin can delete this product.")).when(products).delete(id, seller);
+        mvc.perform(delete("/v1/products/" + id).principal(principal)).andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.message").value("Only the seller or an admin can delete this product."));
+    }
+}

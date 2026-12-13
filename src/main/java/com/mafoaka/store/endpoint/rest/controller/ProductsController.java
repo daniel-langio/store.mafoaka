@@ -1,0 +1,67 @@
+package com.mafoaka.store.endpoint.rest.controller;
+
+import com.mafoaka.store.endpoint.CurrentUser;
+import com.mafoaka.store.endpoint.rest.mapper.ProductMapper;
+import com.mafoaka.store.endpoint.rest.model.product.CreateProduct;
+import com.mafoaka.store.endpoint.rest.model.product.Product;
+import com.mafoaka.store.endpoint.rest.validator.PageValidator;
+import com.mafoaka.store.endpoint.rest.validator.product.CreateProductValidator;
+import com.mafoaka.store.model.user.AppUser;
+import com.mafoaka.store.service.product.ProductService;
+import java.math.BigDecimal;
+import java.security.Principal;
+import java.util.List;
+import java.util.UUID;
+import org.springframework.http.MediaType;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MultipartFile;
+
+@RestController
+@RequestMapping("/v1/products")
+public class ProductsController {
+    private final ProductService products;
+    private final ProductMapper mapper;
+    private final CreateProductValidator validator;
+    private final PageValidator pageValidator;
+    private final CurrentUser currentUser;
+
+    public ProductsController(ProductService products, ProductMapper mapper, CreateProductValidator validator, PageValidator pageValidator, CurrentUser currentUser) {
+        this.products = products; this.mapper = mapper; this.validator = validator; this.pageValidator = pageValidator; this.currentUser = currentUser;
+    }
+
+    private Product toRest(com.mafoaka.store.model.product.Product product) { return mapper.toRest(product, products.gallery(product)); }
+
+    @GetMapping
+    public List<Product> listProducts(@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int pageSize,
+                                      @RequestParam(required = false) String category, @RequestParam(required = false) UUID ownerId) {
+        pageValidator.validate(page, pageSize);
+        return products.list(category, ownerId, page, pageSize).stream().map(this::toRest).toList(); // ponytail: one gallery query per product, join them if pages get large
+    }
+
+    @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Product createProduct(@RequestParam(required = false) String name, @RequestParam(required = false) String category, @RequestParam(required = false) BigDecimal price,
+                                 @RequestParam(required = false) String color, @RequestParam(required = false) String description, @RequestParam(required = false) String delivery,
+                                 @RequestParam(required = false) MultipartFile file, @RequestParam(required = false) List<MultipartFile> photos, Principal principal) {
+        AppUser seller = currentUser.require(principal);
+        CreateProduct request = new CreateProduct(name, category, price, color, description, delivery, file, photos);
+        validator.validate(request);
+        return toRest(products.publish(mapper.toDomain(request, seller.id())));
+    }
+
+    @GetMapping("/{productId}")
+    public Product getProductById(@PathVariable UUID productId) { return toRest(products.get(productId)); }
+
+    @DeleteMapping("/{productId}")
+    public Product deleteProduct(@PathVariable UUID productId, Principal principal) {
+        AppUser actor = currentUser.require(principal);
+        Product deleted = toRest(products.get(productId));
+        products.delete(productId, actor);
+        return deleted;
+    }
+}

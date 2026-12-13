@@ -103,4 +103,13 @@ class ValidatorsTest {
         assertDoesNotThrow(() -> validator.validate(body, "good"));
         assertThrows(UnauthorizedException.class, () -> validator.validate(body, "bad"));
     }
+
+    @Test void validatesThePageAndItsSize() {
+        var validator = new com.mafoaka.store.endpoint.rest.validator.PageValidator();
+        assertDoesNotThrow(() -> validator.validate(1, 20));
+        assertDoesNotThrow(() -> validator.validate(3, 500));
+        assertEquals("page must be at least 1.", message(() -> validator.validate(0, 20)));
+        assertEquals("pageSize must be between 1 and 500.", message(() -> validator.validate(1, 0)));
+        assertEquals("pageSize must be between 1 and 500.", message(() -> validator.validate(1, 501)));
+    }
 }

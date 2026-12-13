@@ -88,4 +88,21 @@ class MappersTest {
         response.getBody().writeTo(out);
         verify(downloads).write(content, out);
     }
+
+    @Test void mapsAProductToTheRestModelWithRoundedPriceAndPhotoUrls() {
+        UUID id = randomUUID(), ownerId = randomUUID();
+        var product = com.mafoaka.store.model.product.Product.builder().id(id).name("Zine").price(new BigDecimal("1500.50")).ownerId(ownerId).fileName("z.zip").digital(true).build();
+        var rest = productMapper.toRest(product, List.of(com.mafoaka.store.model.product.ProductImage.builder().imageKey("k").build()));
+        assertEquals(id, rest.id());
+        assertEquals(1501L, rest.price());
+        assertEquals(ownerId, rest.ownerId());
+        assertEquals("/v1/images/k/full", rest.photos().get(0).fullUrl());
+        assertEquals("k", rest.photos().get(0).imageKey());
+    }
+
+    @Test void buildsAnImageResponseCachedForAYear() {
+        var response = new com.mafoaka.store.endpoint.rest.mapper.ImageResponseMapper().toResponse(new byte[]{1});
+        assertEquals("image/jpeg", response.getHeaders().getContentType().toString());
+        assertTrue(response.getHeaders().getCacheControl().contains("immutable"));
+    }
 }

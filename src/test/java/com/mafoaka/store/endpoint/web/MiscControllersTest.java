@@ -88,7 +88,7 @@ class MiscControllersTest extends WebTestSupport {
     }
 
     private final ImageStore images = mock(ImageStore.class);
-    private final MockMvc image = mvc(new ImageController(images));
+    private final MockMvc image = mvc(new ImageController(images, new com.mafoaka.store.endpoint.rest.mapper.ImageResponseMapper()));
 
     @Test void servesAPhotoCachedForAYear() throws Exception {
         String key = randomUUID().toString();

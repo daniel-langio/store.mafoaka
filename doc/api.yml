@@ -23,7 +23,7 @@ paths:
     get:
       tags: [Products]
       operationId: listProducts
-      summary: List the products, newest first.
+      summary: List the products, ordered by name.
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
@@ -61,6 +61,11 @@ paths:
               schema: { $ref: '#/components/schemas/Product' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '502':
+          description: The photo or the file could not be stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /v1/products/{productId}:
     parameters:
       - $ref: '#/components/parameters/ProductId'
