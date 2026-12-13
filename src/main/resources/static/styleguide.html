@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MAFOAKA styleguide</title>
+<link rel="stylesheet" href="/site.css">
+<style>.sw{display:inline-block;width:96px;margin:0 var(--space-2) var(--space-2) 0;font-size:var(--fs-1)}.sw i{display:block;height:48px;border:1px solid var(--border)}
+.sp{display:flex;align-items:center;gap:var(--space-3);font-size:var(--fs-1)}.sp i{display:block;height:12px;background:var(--brand)}
+.demo{padding:var(--space-5);border:1px solid var(--border);margin-bottom:var(--space-5);display:grid;gap:var(--space-4)}</style></head>
+<body><main class="page">
+<h1>Styleguide</h1>
+<p class="muted">Add new pages with these tokens and components only. New value needed? Add a token to <code>site.css</code> first, then use it here.</p>
+
+<h2 style="margin-left:0">COLOR (semantic)</h2>
+<div>
+<span class="sw"><i style="background:var(--fg)"></i>--fg</span><span class="sw"><i style="background:var(--fg-muted)"></i>--fg-muted</span>
+<span class="sw"><i style="background:var(--brand)"></i>--brand</span><span class="sw"><i style="background:var(--accent)"></i>--accent</span>
+<span class="sw"><i style="background:var(--surface)"></i>--surface</span><span class="sw"><i style="background:var(--surface-alt)"></i>--surface-alt</span>
+<span class="sw"><i style="background:var(--surface-inverse)"></i>--surface-inverse</span><span class="sw"><i style="background:var(--danger)"></i>--danger</span>
+<span class="sw"><i style="background:var(--border)"></i>--border</span>
+</div>
+
+<h2 style="margin-left:0">TYPE</h2>
+<div class="demo">
+<div style="font-size:var(--fs-display);font-weight:var(--fw-light)">Display</div>
+<div style="font-size:var(--fs-8);font-weight:var(--fw-light)">Page title --fs-8</div>
+<div style="font-size:var(--fs-7)">Product title --fs-7</div>
+<div style="font-size:var(--fs-6)">Price --fs-6</div>
+<div>Body --fs-5 <span class="muted">muted</span></div>
+<div style="font-size:var(--fs-3);letter-spacing:var(--track-2)">NAV / LABEL --fs-3 --track-2</div>
+<div style="font-size:var(--fs-2);letter-spacing:var(--track-4)">BUTTON --fs-2 --track-4</div>
+</div>
+
+<h2 style="margin-left:0">SPACING</h2>
+<div class="demo">
+<div class="sp"><i style="width:var(--space-1)"></i>--space-1 4</div><div class="sp"><i style="width:var(--space-2)"></i>--space-2 8</div>
+<div class="sp"><i style="width:var(--space-3)"></i>--space-3 12</div><div class="sp"><i style="width:var(--space-4)"></i>--space-4 16</div>
+<div class="sp"><i style="width:var(--space-5)"></i>--space-5 24</div><div class="sp"><i style="width:var(--space-6)"></i>--space-6 32 (gutter)</div>
+<div class="sp"><i style="width:var(--space-7)"></i>--space-7 40</div><div class="sp"><i style="width:var(--space-8)"></i>--space-8 48</div>
+</div>
+
+<h2 style="margin-left:0">BUTTONS</h2>
+<div class="demo">
+<button class="btn">DEFAULT</button><button class="btn solid">SOLID</button><button class="btn danger">DANGER</button>
+<div><a class="btn inline" href="#">INLINE LINK</a> <button class="link">link button</button></div>
+</div>
+
+<h2 style="margin-left:0">BADGES / TAGS</h2>
+<div class="demo"><div><span class="badge">BADGE</span></div><div class="img" style="background:var(--accent);max-width:160px"><span>M</span><small class="tag">DIGITAL</small></div></div>
+
+<h2 style="margin-left:0">FORM</h2>
+<form class="form demo" onsubmit="return false">
+<label>Name<input placeholder="Name"></label>
+<label>Kind<select><option>Physical</option><option>Digital</option></select></label>
+<label>Description<textarea rows="3"></textarea></label>
+<label class="row"><input type="checkbox"> Checkbox</label>
+<fieldset class="swatches"><legend>Color</legend>
+<label><input type="radio" name="c" checked><span style="background:var(--c-sage)"></span></label>
+<label><input type="radio" name="c"><span style="background:var(--c-sky)"></span></label></fieldset>
+<fieldset class="section"><legend>SECTION</legend><p class="muted">Grouped fields.</p></fieldset>
+<p class="err">Error message</p><p class="ok">Success message</p>
+<button class="btn solid">SUBMIT</button>
+</form>
+
+<h2 style="margin-left:0">PRODUCT CARD</h2>
+<div class="grid" style="padding:0"><article class="card"><a class="img" href="#" style="background:var(--c-sky)"><span>M</span></a><button class="heart">♡</button>
+<div class="meta"><a href="#">PRODUCT NAME</a><span>12 000 Ar</span></div><button class="btn">ADD TO CART</button></article></div>
+</main></body></html>
