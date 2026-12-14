@@ -90,6 +90,22 @@ document.addEventListener("keydown", e => {
   if (s) { $("cart").innerHTML = s.html; $("count").textContent = s.count; }
 }));
 
+// a failed request says so: an alert with the fix, never an empty target
+function showRequestError(status) {
+  let toast = $("toast");
+  if (!toast) { toast = document.createElement("div"); toast.id = "toast"; toast.className = "toast"; document.body.append(toast); }
+  const message = document.createElement("p");
+  message.className = "err";
+  message.setAttribute("role", "alert");
+  message.textContent = status === 401 || status === 403 ? "Your session expired. Reload the page." : "Something went wrong. Try again.";
+  const dismiss = document.createElement("button");
+  dismiss.type = "button"; dismiss.className = "link"; dismiss.textContent = "DISMISS";
+  dismiss.addEventListener("click", () => toast.remove());
+  toast.replaceChildren(message, dismiss);
+}
+document.body.addEventListener("htmx:responseError", e => showRequestError(e.detail.xhr.status));
+document.body.addEventListener("htmx:sendError", () => showRequestError(0));
+
 // close the drawer shortly after "Thank you"
 document.body.addEventListener("htmx:afterSwap", e => {
   if (e.target.querySelector("#thanks")) setTimeout(closeDrawer, 2500);

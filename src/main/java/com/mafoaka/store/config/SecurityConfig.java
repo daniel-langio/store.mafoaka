@@ -10,16 +10,24 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.rememberme.TokenBasedRememberMeServices;
+import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 
 @Configuration
 class SecurityConfig {
     @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
 
+    /** The token lives in an HttpOnly cookie, so a page opened before a restart or a deploy still posts successfully. */
+    @Bean CookieCsrfTokenRepository csrfTokenRepository() {
+        CookieCsrfTokenRepository repository = new CookieCsrfTokenRepository();
+        repository.setCookieCustomizer(cookie -> cookie.httpOnly(true).sameSite("Lax"));
+        return repository;
+    }
+
     @Bean SecurityFilterChain chain(HttpSecurity http, NextPageSuccessHandler successHandler, LoginRedirect loginRedirect,
-                                   ObjectProvider<TokenBasedRememberMeServices> rememberMe, @Value("${app.remember-me-key:}") String rememberMeKey) throws Exception {
+                                   CookieCsrfTokenRepository csrfTokenRepository, ObjectProvider<TokenBasedRememberMeServices> rememberMe, @Value("${app.remember-me-key:}") String rememberMeKey) throws Exception {
         TokenBasedRememberMeServices services = rememberMe.getIfAvailable();
         if (services != null) http.rememberMe(r -> r.key(rememberMeKey).rememberMeServices(services)); // logout clears its cookie
-        http.csrf(c -> c.ignoringRequestMatchers("/papi/notify", "/v1/payment-notifications")) // server-to-server, authenticated by HMAC signature
+        http.csrf(c -> c.csrfTokenRepository(csrfTokenRepository).ignoringRequestMatchers("/papi/notify", "/v1/payment-notifications")) // server-to-server, authenticated by HMAC signature
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/profile", "/products/new", "/articles/new", "/articles/*/edit").authenticated()

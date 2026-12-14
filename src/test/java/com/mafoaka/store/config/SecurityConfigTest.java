@@ -62,4 +62,15 @@ class SecurityConfigTest {
     @Test void theV1WebhookNeedsNoCsrfToken() throws Exception {
         mvc.perform(post("/v1/payment-notifications").content("{}")).andExpect(status().isNotFound());
     }
+
+    @Test void theCsrfTokenIsKeptInAnHttpOnlyLaxCookieSoItSurvivesARestart() {
+        var repository = new SecurityConfig().csrfTokenRepository();
+        var request = new org.springframework.mock.web.MockHttpServletRequest();
+        var response = new org.springframework.mock.web.MockHttpServletResponse();
+        repository.saveToken(repository.generateToken(request), request, response);
+        String cookie = response.getHeader("Set-Cookie");
+        org.junit.jupiter.api.Assertions.assertTrue(cookie.startsWith("XSRF-TOKEN="), cookie);
+        org.junit.jupiter.api.Assertions.assertTrue(cookie.contains("HttpOnly"), cookie);
+        org.junit.jupiter.api.Assertions.assertTrue(cookie.contains("SameSite=Lax"), cookie);
+    }
 }
