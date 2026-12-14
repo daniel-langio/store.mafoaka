@@ -24,4 +24,10 @@ class LoginTemplatesTest {
         assertTrue(register.contains("<input type=\"hidden\" name=\"next\" th:if=\"${next != null}\" th:value=\"${next}\">"));
         assertTrue(register.contains("@{/login(next=${next})}"));
     }
+
+    @Test void theLoginFormOffersAPreCheckedLabelledRememberMeWithItsHint() throws IOException {
+        String login = resource("templates/login.html");
+        assertTrue(login.contains("<label class=\"row\" for=\"remember-me\"><input id=\"remember-me\" name=\"remember-me\" type=\"checkbox\" checked aria-describedby=\"remember-me-hint\"> Keep me signed in</label>"));
+        assertTrue(login.contains("<small class=\"hint\" id=\"remember-me-hint\">"));
+    }
 }

@@ -1,5 +1,7 @@
 package com.mafoaka.store.config;
 
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -7,12 +9,16 @@ import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.rememberme.TokenBasedRememberMeServices;
 
 @Configuration
 class SecurityConfig {
     @Bean PasswordEncoder passwordEncoder() { return new BCryptPasswordEncoder(); }
 
-    @Bean SecurityFilterChain chain(HttpSecurity http, NextPageSuccessHandler successHandler, LoginRedirect loginRedirect) throws Exception {
+    @Bean SecurityFilterChain chain(HttpSecurity http, NextPageSuccessHandler successHandler, LoginRedirect loginRedirect,
+                                   ObjectProvider<TokenBasedRememberMeServices> rememberMe, @Value("${app.remember-me-key:}") String rememberMeKey) throws Exception {
+        TokenBasedRememberMeServices services = rememberMe.getIfAvailable();
+        if (services != null) http.rememberMe(r -> r.key(rememberMeKey).rememberMeServices(services)); // logout clears its cookie
         http.csrf(c -> c.ignoringRequestMatchers("/papi/notify", "/v1/payment-notifications")) // server-to-server, authenticated by HMAC signature
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/admin/**").hasRole("ADMIN")
