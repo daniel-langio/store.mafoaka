@@ -1,15 +1,24 @@
 # Boutique MAFOAKA
 
-> Pages de la boutique en ligne et sa maquette.
+> Pages de la boutique en ligne : accueil, fiche produit et articles.
 
-![Accueil de la boutique](home.png)
+![Accueil de la boutique](accueil.png)
+
+![Accueil, page entière](accueil-complet.png)
+
+![Fiche produit](produit.png)
+
+![Articles](articles.png)
 
 ![Maquette](maquette.png)
 
 ## En bref
 
-- La boutique en ligne MAFOAKA, de l'accueil à la fiche produit.
+- Le site en ligne (store.mafoaka.site) : bandeau « FREE SHIPPING OVER $150 », menu par catégories (Home, Fashion, Stationery, Digital), page Articles.
+- L'accueil affiche « Everything, Well Made » et la grille de produits physiques et numériques, avec prix en Ar et bouton « ADD TO CART ».
+- La fiche produit (ex. Ceramic Mug, 101 300 Ar) montre description, catégorie, vendeur et produits suggérés.
 - La maquette HTML sert de référence au rendu.
+- Une courte visite de l'accueil est dans `visite.mp4`.
 
 ## Stack
 

@@ -1,6 +1,7 @@
 demo Boutique MAFOAKA
-  summary Pages de la boutique en ligne et sa maquette
-  image logo.svg
+  summary Pages de la boutique en ligne : accueil, fiche produit et articles
+  image accueil.png
+  video visite.mp4
   tech Architecture
     line Java et Spring Boot, pages Thymeleaf avec htmx
     line Architecture en couches : model, repository, service, endpoint/rest
