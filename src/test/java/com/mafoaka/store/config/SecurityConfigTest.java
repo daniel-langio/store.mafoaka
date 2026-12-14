@@ -71,6 +71,6 @@ class SecurityConfigTest {
         String cookie = response.getHeader("Set-Cookie");
         org.junit.jupiter.api.Assertions.assertTrue(cookie.startsWith("XSRF-TOKEN="), cookie);
         org.junit.jupiter.api.Assertions.assertTrue(cookie.contains("HttpOnly"), cookie);
-        org.junit.jupiter.api.Assertions.assertTrue(cookie.contains("SameSite=Lax"), cookie);
+        org.junit.jupiter.api.Assertions.assertEquals("Lax", response.getCookie("XSRF-TOKEN").getAttribute("SameSite"));
     }
 }
