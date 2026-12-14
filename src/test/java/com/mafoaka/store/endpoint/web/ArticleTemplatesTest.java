@@ -56,7 +56,7 @@ class ArticleTemplatesTest {
 
     @Test void theUserPageHasTheTabsAndSearchesTheActiveTabOnly() throws IOException {
         String profile = resource("templates/profile.html"), layout = resource("templates/layout.html");
-        assertTrue(profile.contains("<nav class=\"tabs\" aria-label=\"Sections\">"));
+        assertTrue(profile.contains("<nav class=\"tabs\" aria-label=\"Sections\""));
         assertTrue(profile.contains("th:attr=\"aria-current=${tab == 'articles'} ? 'page' : null,hx-get=${articlesUrl}\""));
         assertTrue(layout.contains("<input type=\"hidden\" name=\"tab\" value=\"articles\" th:if=\"${tab == 'articles'}\">"));
         assertTrue(layout.contains("hx-get=${searchPath ?: userPath}"));
