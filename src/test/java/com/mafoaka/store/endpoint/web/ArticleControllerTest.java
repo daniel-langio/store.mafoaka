@@ -272,6 +272,23 @@ class ArticleControllerTest extends WebTestSupport {
                 .andExpect(content().string("view:fragments :: userArticles(items=${items},oob=true)")).andExpect(model().attribute("mine", true));
     }
 
+    @Test void aTabSwitchToArticlesReturnsThePanelFragmentWithAnHtmxRequestAndTheFullPageWithout() throws Exception {
+        UUID ownerId = randomUUID();
+        when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
+        when(articles.list(ownerId, "", null, 1, 12)).thenReturn(new ArticlePage(List.of(), false, 0));
+        mvc.perform(get("/users/" + ownerId).param("tab", "articles").header("HX-Request", "true").header("HX-Target", "panel"))
+                .andExpect(content().string("view:fragments :: userPanelSwap")).andExpect(model().attribute("tab", "articles")).andExpect(model().attribute("noun", "article"))
+                .andExpect(model().attribute("searchPath", "/users/" + ownerId + "?tab=articles"));
+        mvc.perform(get("/users/" + ownerId).param("tab", "articles")).andExpect(content().string("view:profile"));
+        mvc.perform(get("/users/" + ownerId).param("tab", "articles").header("HX-Request", "true").header("HX-Target", "panel").header("HX-History-Restore-Request", "true"))
+                .andExpect(content().string("view:profile"));
+        signIn(me);
+        when(users.findById(me.id())).thenReturn(Optional.of(me));
+        when(articles.list(me.id(), "", me, 1, 12)).thenReturn(new ArticlePage(List.of(), false, 0));
+        mvc.perform(get("/profile").param("tab", "articles").header("HX-Request", "true").header("HX-Target", "panel").principal(principal))
+                .andExpect(content().string("view:fragments :: userPanelSwap")).andExpect(model().attribute("mine", true));
+    }
+
     @Test void anUploadTooLargeReturnsToTheEditor() {
         assertEquals("redirect:/articles/new?toolarge", controller.tooBig());
     }

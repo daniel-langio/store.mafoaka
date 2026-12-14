@@ -158,41 +158,52 @@ if (gallery) {
   });
 }
 
-// user page search: filter the cards already shown at once; the htmx request then swaps in the server result
-const searchInput = $("q"), searchGrid = $("grid");
-if (searchInput && searchGrid) {
-  const noun = () => $("result-count")?.dataset.noun || "product";
-  const plural = n => n + " " + noun() + (n === 1 ? "" : "s");
-  const filterCards = () => {
-    const term = searchInput.value.trim().toLowerCase();
-    const cards = [...searchGrid.querySelectorAll(".card[data-search]")];
-    if (!cards.length) return;
-    let shown = 0;
-    cards.forEach(c => { c.hidden = !c.dataset.search.includes(term); if (!c.hidden) shown++; });
-    const count = $("result-count");
-    // a paged list shows its server total again once the field is empty; the pager waits for the server result while filtering
-    if (count) count.textContent = plural(term || !count.dataset.total ? shown : +count.dataset.total);
-    searchGrid.querySelector(".pager")?.toggleAttribute("hidden", term !== "");
-    searchGrid.querySelector("[data-no-match]")?.remove();
-    if (shown) return;
-    const note = document.createElement("p");
-    note.className = "muted";
-    note.dataset.noMatch = "";
-    note.append("No " + noun() + ' matches "' + searchInput.value.trim() + '". ');
-    const clear = document.createElement("a");
-    const path = searchInput.getAttribute("hx-get");
-    clear.href = path; clear.textContent = "Clear search";
-    clear.setAttribute("hx-get", path); clear.setAttribute("hx-target", "#grid"); clear.setAttribute("hx-push-url", "true");
-    clear.dataset.clear = "";
-    note.append(clear);
-    searchGrid.prepend(note);
-    htmx.process(note);
-  };
-  searchInput.addEventListener("input", filterCards);
-  document.addEventListener("click", e => {
-    if (e.target.closest?.("[data-clear]")) { searchInput.value = ""; searchInput.focus(); }
-  });
+// user page search: filter the cards already shown at once; the htmx request then swaps in the server result.
+// The field and the grid are looked up on each event because a tab switch replaces the search form.
+const noun = () => $("result-count")?.dataset.noun || "product";
+const plural = n => n + " " + noun() + (n === 1 ? "" : "s");
+function filterCards() {
+  const searchInput = $("q"), searchGrid = $("grid");
+  if (!searchInput || !searchGrid) return;
+  const term = searchInput.value.trim().toLowerCase();
+  const cards = [...searchGrid.querySelectorAll(".card[data-search]")];
+  if (!cards.length) return;
+  let shown = 0;
+  cards.forEach(c => { c.hidden = !c.dataset.search.includes(term); if (!c.hidden) shown++; });
+  const count = $("result-count");
+  // a paged list shows its server total again once the field is empty; the pager waits for the server result while filtering
+  if (count) count.textContent = plural(term || !count.dataset.total ? shown : +count.dataset.total);
+  searchGrid.querySelector(".pager")?.toggleAttribute("hidden", term !== "");
+  searchGrid.querySelector("[data-no-match]")?.remove();
+  if (shown) return;
+  const note = document.createElement("p");
+  note.className = "muted";
+  note.dataset.noMatch = "";
+  note.append("No " + noun() + ' matches "' + searchInput.value.trim() + '". ');
+  const clear = document.createElement("a");
+  const path = searchInput.getAttribute("hx-get");
+  clear.href = path; clear.textContent = "Clear search";
+  clear.setAttribute("hx-get", path); clear.setAttribute("hx-target", "#grid"); clear.setAttribute("hx-push-url", "true");
+  clear.dataset.clear = "";
+  note.append(clear);
+  searchGrid.prepend(note);
+  htmx.process(note);
 }
+document.addEventListener("input", e => { if (e.target.id === "q") filterCards(); });
+document.addEventListener("click", e => {
+  const input = $("q");
+  if (input && e.target.closest?.("[data-clear]")) { input.value = ""; input.focus(); }
+});
+
+// user page tabs: htmx swaps the panel and the search form; the tab links keep the focus and only their marker moves
+document.body.addEventListener("htmx:afterSwap", e => {
+  if (e.target.id !== "panel") return;
+  const tab = e.target.querySelector("[data-panel-tab]")?.dataset.panelTab;
+  document.querySelectorAll(".tabs a[data-tab]").forEach(a => {
+    if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");
+    else a.removeAttribute("aria-current");
+  });
+});
 
 // article editor: the Markdown preview toggle (needs htmx, so it appears with JavaScript only) and the unsaved-changes confirmation
 const previewButton = document.querySelector("[data-preview]");

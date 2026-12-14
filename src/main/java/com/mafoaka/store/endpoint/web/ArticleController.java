@@ -32,6 +32,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 @Controller
 class ArticleController {
     private static final int INDEX_PAGE_SIZE = 12, MORE_COUNT = 3, MAX_PAGE_SIZE = 500, DEFAULT_TAB_PAGE_SIZE = 12;
+    private static final String PANEL_SWAP = "fragments :: userPanelSwap";
     private static final String ARTICLE_GRID = "fragments :: userArticles(items=${items},oob=true)";
     private final ArticleService articles;
     private final ArticleViews views;
@@ -175,6 +176,22 @@ class ArticleController {
     }
 
     /** Out-of-range pages and sizes are clamped to the nearest valid one. */
+    /** htmx: a tab switch swaps the panel, the count and the search form. */
+    @GetMapping(value = "/users/{id}", params = "tab=articles", headers = {"HX-Request", "!HX-History-Restore-Request", "HX-Target=panel"})
+    String userArticlesPanel(@PathVariable UUID id, @RequestParam(required = false) String q, @RequestParam(defaultValue = "1") int page,
+                             @RequestParam(defaultValue = "" + DEFAULT_TAB_PAGE_SIZE) int pageSize, Model m, Principal p) {
+        articlesModel(views.author(id), currentUser.find(p).orElse(null), "/users/" + id, q, page, pageSize, m);
+        return PANEL_SWAP;
+    }
+
+    @GetMapping(value = "/profile", params = "tab=articles", headers = {"HX-Request", "!HX-History-Restore-Request", "HX-Target=panel"})
+    String profileArticlesPanel(@RequestParam(required = false) String q, @RequestParam(defaultValue = "1") int page,
+                                @RequestParam(defaultValue = "" + DEFAULT_TAB_PAGE_SIZE) int pageSize, Model m, Principal p) {
+        AppUser me = currentUser.require(p);
+        articlesModel(me, me, "/profile", q, page, pageSize, m);
+        return PANEL_SWAP;
+    }
+
     private void articlesModel(AppUser owner, AppUser me, String userPath, String q, int page, int pageSize, Model m) {
         String text = q == null ? "" : q.trim();
         int size = Math.min(Math.max(pageSize, 1), MAX_PAGE_SIZE);

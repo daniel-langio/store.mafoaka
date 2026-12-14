@@ -57,7 +57,7 @@ class ArticleTemplatesTest {
     @Test void theUserPageHasTheTabsAndSearchesTheActiveTabOnly() throws IOException {
         String profile = resource("templates/profile.html"), layout = resource("templates/layout.html");
         assertTrue(profile.contains("<nav class=\"tabs\" aria-label=\"Sections\">"));
-        assertTrue(profile.contains("aria-current=${tab == 'articles'} ? 'page' : null\">ARTICLES</a>"));
+        assertTrue(profile.contains("th:attr=\"aria-current=${tab == 'articles'} ? 'page' : null,hx-get=${articlesUrl}\""));
         assertTrue(layout.contains("<input type=\"hidden\" name=\"tab\" value=\"articles\" th:if=\"${tab == 'articles'}\">"));
         assertTrue(layout.contains("hx-get=${searchPath ?: userPath}"));
     }
@@ -69,7 +69,27 @@ class ArticleTemplatesTest {
         assertTrue(fragments.contains("rel=\"next\""));
         assertTrue(fragments.contains("aria-current=\"page\" th:text=\"'Page ' + ${page} + ' of ' + ${pages}\""));
         assertTrue(fragments.contains("th:attr=\"hx-get=${nextUrl}\" hx-target=\"#grid\" hx-push-url=\"true\""));
-        assertTrue(resource("templates/profile.html").contains("data-total="));
+        assertTrue(resource("templates/fragments.html").contains("data-total="));
+    }
+
+    @Test void theTabsSwapOnlyThePanelWithHtmxAndStayPlainLinksWithoutIt() throws IOException {
+        String profile = resource("templates/profile.html");
+        assertEquals(2, count(profile, "hx-target=\"#panel\" hx-swap=\"innerHTML\" hx-push-url=\"true\" hx-indicator=\"#panel\" hx-sync=\"#search:replace\""));
+        assertTrue(profile.contains("<a data-tab=\"products\" th:href=\"${userPath}\""));
+        assertTrue(profile.contains("<a data-tab=\"articles\" th:href=\"${articlesUrl}\""));
+        assertTrue(profile.contains("<div id=\"panel\" th:insert=\"~{fragments :: userPanel}\"></div>"));
+        String fragments = resource("templates/fragments.html");
+        assertTrue(fragments.contains("th:fragment=\"userPanelSwap\""));
+        assertTrue(fragments.contains("~{layout :: userSearch(true)}"));
+        assertTrue(fragments.contains("~{fragments :: resultCount(true)}"));
+        assertTrue(resource("templates/layout.html").contains("<form id=\"search\" th:fragment=\"userSearch(oob)\""));
+    }
+
+    @Test void theScriptMovesTheTabMarkerAfterEachSwapOfThePanel() throws IOException {
+        String script = resource("static/site.js");
+        assertTrue(script.contains("e.target.id !== \"panel\""));
+        assertTrue(script.contains("a.setAttribute(\"aria-current\", \"page\")"));
+        assertTrue(script.contains("document.addEventListener(\"input\", e => { if (e.target.id === \"q\") filterCards(); });"));
     }
 
     @Test void theArticleHeadCarriesTheDescriptionAndTheOpenGraphTags() throws IOException {

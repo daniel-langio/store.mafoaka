@@ -19,6 +19,29 @@
         th:attr="hx-post=@{/favorites/{id}(id=${prod.id})},aria-label='Favorite ' + ${prod.name},aria-pressed=${isFav}"
         hx-swap="outerHTML" th:text="${isFav} ? '♥' : '♡'">♡</button>
 
+<span th:fragment="resultCount(oob)" id="result-count" th:with="count=${tab == 'articles'} ? ${total} : ${items.size()}"
+      th:attr="data-noun=${noun},data-total=${tab == 'articles'} ? ${total} : null,hx-swap-oob=${oob} ? 'true' : null" th:text="${count} + ' ' + ${noun} + (${count == 1} ? '' : 's')"></span>
+
+<th:block th:fragment="userPanel">
+  <span hidden th:attr="data-panel-tab=${tab}"></span>
+  <a th:if="${mine and tab != 'articles'}" class="btn inline" th:href="@{/products/new}">PUBLISH A PRODUCT</a>
+  <a th:if="${mine and tab == 'articles'}" class="btn inline" th:href="@{/articles/new}">WRITE AN ARTICLE</a>
+  <h2 class="sr-only" th:text="${tab == 'articles'} ? 'ARTICLES' : 'PRODUCTS'">PRODUCTS</h2>
+  <th:block th:if="${tab == 'articles'}"><div id="grid" th:insert="~{fragments :: userArticles(${items}, false)}"></div></th:block>
+  <th:block th:unless="${tab == 'articles'}"><div id="grid" th:insert="~{fragments :: userGrid(${items}, false)}"></div></th:block>
+  <th:block th:if="${mine and tab != 'articles'}">
+    <h2>FAVORITES</h2>
+    <p class="muted" th:if="${favorites.isEmpty()}">No favorites yet. Tap ♡ on a product, or <a th:href="@{/}">SEE ALL PRODUCTS</a>.</p>
+    <div th:unless="${favorites.isEmpty()}" th:insert="~{fragments :: grid(${favorites})}"></div>
+  </th:block>
+</th:block>
+
+<th:block th:fragment="userPanelSwap">
+  <th:block th:replace="~{fragments :: userPanel}"></th:block>
+  <span th:replace="~{fragments :: resultCount(true)}"></span>
+  <form th:replace="~{layout :: userSearch(true)}"></form>
+</th:block>
+
 <th:block th:fragment="userGrid(items, oob)">
   <span th:if="${oob}" id="result-count" hx-swap-oob="true" th:attr="data-noun=${noun}" th:text="${items.size()} + ' ' + ${noun} + (${items.size() == 1} ? '' : 's')"></span>
   <p class="muted" th:if="${items.isEmpty() and !#strings.isEmpty(q)}">No product matches "<span th:text="${q}"></span>". <a th:href="${userPath}" th:attr="hx-get=${userPath}" hx-target="#grid" hx-push-url="true" data-clear>Clear search</a></p>

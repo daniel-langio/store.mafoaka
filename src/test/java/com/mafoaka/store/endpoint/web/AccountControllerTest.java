@@ -76,6 +76,22 @@ class AccountControllerTest extends WebTestSupport {
                 .andExpect(model().attribute("userPath", "/profile"));
     }
 
+    @Test void aTabSwitchReturnsThePanelFragmentWithAnHtmxRequestAndTheFullPageWithout() throws Exception {
+        UUID ownerId = randomUUID();
+        when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
+        mvc.perform(get("/users/" + ownerId).header("HX-Request", "true").header("HX-Target", "panel"))
+                .andExpect(content().string("view:fragments :: userPanelSwap")).andExpect(model().attribute("tab", "products")).andExpect(model().attribute("favorites", List.of()));
+        mvc.perform(get("/users/" + ownerId)).andExpect(content().string("view:profile"));
+        mvc.perform(get("/users/" + ownerId).header("HX-Request", "true").header("HX-Target", "panel").header("HX-History-Restore-Request", "true"))
+                .andExpect(content().string("view:profile"));
+        mvc.perform(get("/users/" + ownerId).header("HX-Request", "true").header("HX-Target", "grid"))
+                .andExpect(content().string("view:fragments :: userGrid(items=${items},oob=true)"));
+        signIn(me);
+        when(favorites.productIds(me.id())).thenReturn(Set.of());
+        mvc.perform(get("/profile").header("HX-Request", "true").header("HX-Target", "panel").principal(principal))
+                .andExpect(content().string("view:fragments :: userPanelSwap")).andExpect(model().attribute("mine", true));
+    }
+
     @Test void toggleFavoriteRendersTheHeart() throws Exception {
         UUID id = randomUUID();
         signIn(me);

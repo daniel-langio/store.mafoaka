@@ -5,21 +5,12 @@
 <div th:replace="~{layout :: header}"></div>
 <main id="main" class="page">
   <h1 th:text="${owner.displayName}">Name</h1>
-  <p class="muted" role="status" aria-live="polite" aria-atomic="true"><span class="badge" th:if="${owner.admin}">ADMIN</span> <span id="result-count" th:attr="data-noun=${noun},data-total=${tab == 'articles'} ? ${total} : null" th:with="count=${tab == 'articles'} ? ${total} : ${items.size()}" th:text="${count} + ' ' + ${noun} + (${count == 1} ? '' : 's')"></span></p>
-  <a th:if="${mine and tab != 'articles'}" class="btn inline" th:href="@{/products/new}">PUBLISH A PRODUCT</a>
-  <a th:if="${mine and tab == 'articles'}" class="btn inline" th:href="@{/articles/new}">WRITE AN ARTICLE</a>
-  <nav class="tabs" aria-label="Sections">
-    <a th:href="${userPath}" th:attr="aria-current=${tab != 'articles'} ? 'page' : null">PRODUCTS</a>
-    <a th:href="@{${userPath}(tab=articles)}" th:attr="aria-current=${tab == 'articles'} ? 'page' : null">ARTICLES</a>
+  <p class="muted" role="status" aria-live="polite" aria-atomic="true"><span class="badge" th:if="${owner.admin}">ADMIN</span> <span th:replace="~{fragments :: resultCount(false)}"></span></p>
+  <nav class="tabs" aria-label="Sections" th:with="articlesUrl=@{${userPath}(tab=articles)}">
+    <a data-tab="products" th:href="${userPath}" th:attr="aria-current=${tab != 'articles'} ? 'page' : null,hx-get=${userPath}" hx-target="#panel" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#panel" hx-sync="#search:replace">PRODUCTS</a>
+    <a data-tab="articles" th:href="${articlesUrl}" th:attr="aria-current=${tab == 'articles'} ? 'page' : null,hx-get=${articlesUrl}" hx-target="#panel" hx-swap="innerHTML" hx-push-url="true" hx-indicator="#panel" hx-sync="#search:replace">ARTICLES</a>
   </nav>
-  <h2 class="sr-only" th:text="${tab == 'articles'} ? 'ARTICLES' : 'PRODUCTS'">PRODUCTS</h2>
-  <th:block th:if="${tab == 'articles'}"><div id="grid" th:insert="~{fragments :: userArticles(${items}, false)}"></div></th:block>
-  <th:block th:unless="${tab == 'articles'}"><div id="grid" th:insert="~{fragments :: userGrid(${items}, false)}"></div></th:block>
-  <th:block th:if="${mine and tab != 'articles'}">
-    <h2>FAVORITES</h2>
-    <p class="muted" th:if="${favorites.isEmpty()}">No favorites yet. Tap ♡ on a product, or <a th:href="@{/}">SEE ALL PRODUCTS</a>.</p>
-    <div th:unless="${favorites.isEmpty()}" th:insert="~{fragments :: grid(${favorites})}"></div>
-  </th:block>
+  <div id="panel" th:insert="~{fragments :: userPanel}"></div>
 </main>
 <aside th:replace="~{layout :: drawer}"></aside>
 <footer th:replace="~{layout :: footer}"></footer>

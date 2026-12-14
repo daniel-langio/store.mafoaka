@@ -62,9 +62,15 @@ class AccountController {
         return own;
     }
 
+    private static final String PANEL_SWAP = "fragments :: userPanelSwap";
+
+    private void favoritesModel(boolean own, AppUser me, Model m) {
+        m.addAttribute("favorites", own ? products.findAllById(favorites.productIds(me.id())) : List.of());
+    }
+
     private String profilePage(AppUser owner, AppUser me, String userPath, String q, Model m) {
         boolean own = productsModel(owner, me, userPath, q, m);
-        m.addAttribute("favorites", own ? products.findAllById(favorites.productIds(me.id())) : List.of());
+        favoritesModel(own, me, m);
         return "profile";
     }
 
@@ -82,6 +88,21 @@ class AccountController {
         AppUser me = currentUser.require(p);
         productsModel(me, me, "/profile", q, m);
         return PRODUCT_GRID;
+    }
+
+    /** htmx: a tab switch swaps the panel, the count and the search form. */
+    @GetMapping(value = "/profile", headers = {"HX-Request", "!HX-History-Restore-Request", "HX-Target=panel"})
+    String profilePanel(@RequestParam(required = false) String q, Model m, Principal p) {
+        AppUser me = currentUser.require(p);
+        favoritesModel(productsModel(me, me, "/profile", q, m), me, m);
+        return PANEL_SWAP;
+    }
+
+    @GetMapping(value = "/users/{id}", headers = {"HX-Request", "!HX-History-Restore-Request", "HX-Target=panel"})
+    String userPanel(@PathVariable UUID id, @RequestParam(required = false) String q, Model m, Principal p) {
+        AppUser me = currentUser.find(p).orElse(null);
+        favoritesModel(productsModel(owner(id), me, "/users/" + id, q, m), me, m);
+        return PANEL_SWAP;
     }
 
     @GetMapping("/users/{id}")

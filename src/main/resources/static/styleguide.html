@@ -112,7 +112,7 @@
 <h2>USER PAGE TABS</h2>
 <div class="demo">
 <nav class="tabs" aria-label="Sections"><a href="#" aria-current="page">PRODUCTS</a><a href="#">ARTICLES</a></nav>
-<p class="hint">Products and Articles share the header search; the search filters the active tab only (<code>?tab=articles</code>). The current tab has <code>aria-current="page"</code>.</p>
+<p class="hint">Switching is an htmx swap of the panel with no page load (the links carry <code>hx-get</code>, <code>hx-target="#panel"</code>, <code>hx-push-url</code>, <code>hx-indicator</code>); the focus stays on the tab link and the search field is cleared. Products and Articles share the header search; the search filters the active tab only (<code>?tab=articles</code>). The current tab has <code>aria-current="page"</code>.</p>
 </div>
 
 <h2>ARTICLE CARD</h2>
