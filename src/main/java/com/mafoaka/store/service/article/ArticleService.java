@@ -27,18 +27,18 @@ public class ArticleService {
         this.articles = articles; this.imageStore = imageStore; this.markdown = markdown;
     }
 
-    /** The published articles, or every article of the author when the viewer is the author. */
+    /** The published articles, or every article of the author when the viewer is the author or an admin. */
     public ArticlePage list(UUID authorId, String text, AppUser viewer, int page, int pageSize) {
         String trimmed = text == null || text.isBlank() ? null : text.trim();
-        return authorId != null && viewer != null && viewer.id().equals(authorId)
+        return authorId != null && viewer != null && (viewer.admin() || viewer.id().equals(authorId))
                 ? articles.findByAuthorId(authorId, trimmed, page, pageSize)
                 : articles.findPublished(authorId, trimmed, page, pageSize);
     }
 
-    /** An article that is not published does not exist for anyone but its author. */
+    /** An article that is not published does not exist for anyone but its author and the admins. */
     public Article get(UUID articleId, AppUser viewer) {
         Article article = articles.findById(articleId).orElseThrow(() -> new NotFoundException("Article " + articleId + " does not exist."));
-        if (article.status() != ArticleStatus.PUBLISHED && !isAuthor(article, viewer)) throw new NotFoundException("Article " + articleId + " does not exist.");
+        if (article.status() != ArticleStatus.PUBLISHED && !(viewer != null && viewer.admin()) && !isAuthor(article, viewer)) throw new NotFoundException("Article " + articleId + " does not exist.");
         return article;
     }
 

@@ -5,6 +5,7 @@
 <div th:replace="~{layout :: header}"></div>
 <main id="main" class="page">
   <article class="article">
+    <p class="notice" th:if="${view.article.status.name() != 'PUBLISHED'}" th:text="(${view.article.status.name() == 'DRAFT'} ? 'Draft' : 'Unpublished') + ': ' + (${mine} ? 'only you and admins' : 'only its author and admins') + ' can see this article.'">Draft: only you and admins can see this article.</p>
     <p>
       <small class="tag" th:text="${#strings.toUpperCase(view.article.category)}">CATEGORY</small>
       <span class="badge" th:if="${view.article.status.name() != 'PUBLISHED'}" th:text="${view.article.status.name()}">DRAFT</span>

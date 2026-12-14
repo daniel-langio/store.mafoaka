@@ -26,6 +26,12 @@ class ArticleTemplatesTest {
         }
     }
 
+    @Test void aHiddenArticleStatesItsStateAndWhoSeesItInText() throws IOException {
+        String page = resource("templates/article.html");
+        assertTrue(page.contains("<p class=\"notice\" th:if=\"${view.article.status.name() != 'PUBLISHED'}\""));
+        assertTrue(page.contains("'only you and admins' : 'only its author and admins') + ' can see this article.'"));
+    }
+
     @Test void theCoverAndTheCardImagesHaveAnAlt() throws IOException {
         assertTrue(resource("templates/article.html").contains("th:alt=\"'Cover image of ' + ${view.article.title}\""));
         assertTrue(resource("templates/fragments.html").contains("th:src=\"${v.article.thumbUrl}\" alt=\"\""));

@@ -93,6 +93,16 @@ class ArticleControllerTest extends WebTestSupport {
         mvc.perform(get("/articles/" + published.id()).principal(principal)).andExpect(model().attribute("mine", false)).andExpect(model().attribute("canEdit", true)).andExpect(model().attribute("canUnpublish", true));
     }
 
+    @Test void anAdminReadsSomeoneElsesDraftWhichIsNotIndexable() throws Exception {
+        AppUser admin = AppUser.builder().id(randomUUID()).email("me@x.io").role(Role.ADMIN).build();
+        signIn(admin);
+        Article draft = article(randomUUID(), ArticleStatus.DRAFT);
+        when(articles.get(draft.id(), admin)).thenReturn(draft);
+        when(articles.moreFromAuthor(draft, 3)).thenReturn(List.of());
+        mvc.perform(get("/articles/" + draft.id()).principal(principal)).andExpect(status().isOk()).andExpect(model().attribute("mine", false))
+                .andExpect(model().attribute("canEdit", true)).andExpect(model().attribute("canUnpublish", true));
+    }
+
     @Test void anotherUserCannotEditOrUnpublish() throws Exception {
         signIn(me);
         Article published = article(randomUUID(), ArticleStatus.PUBLISHED);

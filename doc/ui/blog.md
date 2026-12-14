@@ -9,7 +9,7 @@ Each user can publish articles. This is the UI contract; no code before it is re
 | Articles index | `/articles` | List of every published article, newest first, paginated. |
 | Article | `/articles/{id}` | The reading page. |
 | Write | `/articles/new` and `/articles/{id}/edit` | The editor of the author or of an admin. |
-| Author's articles | the **user page**, tab "Articles" (`?tab=articles`) | Beside "Products"; the author also sees their drafts there. |
+| Author's articles | the **user page**, tab "Articles" (`?tab=articles`) | Beside "Products"; the author, and an admin, also see the drafts and unpublished articles there. |
 
 REST resources are `/v1/articles` and are added to `doc/api.yml` with the feature.
 
@@ -33,7 +33,7 @@ The product card pattern: 4/5 becomes 16/9 cover, then category, title (`h3` lin
 
 - A form like the others: title, category (with the same datalist), cover image (optional), body, then "SAVE DRAFT" (secondary) and "PUBLISH" (primary).
 - The body is plain text with Markdown, with a "Preview" toggle. No rich-text widget: it keeps the editor accessible and the output controlled.
-- States: **draft** (visible to the author only), **published**, **unpublished** (soft delete: never hard delete). Status is a text label on the card and the page.
+- States: **draft** (visible to the author and to admins), **published**, **unpublished** (soft delete: never hard delete). Status is a text label on the card (DRAFT, UNPUBLISHED) and a banner above the title on the page, never a color alone: "Draft: only you and admins can see this article." ("only its author and admins" for an admin who is not the author). Anyone else gets a 404.
 - Limits are shown as hints: title 120 characters, body 50 000, cover 5 MB.
 - Autosave of the draft is out of scope for the first version; leaving the page with unsaved changes asks for confirmation.
 

@@ -374,7 +374,7 @@ paths:
       tags: [Articles]
       operationId: listArticles
       summary: List the published articles, newest first.
-      description: A signed-in user who passes their own `authorId` also gets their drafts and unpublished articles, newest change first.
+      description: A signed-in user who passes their own `authorId`, or an admin who passes any `authorId`, also gets the drafts and the unpublished articles of that author, newest change first.
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
@@ -401,7 +401,7 @@ paths:
       tags: [Articles]
       operationId: createArticle
       summary: Write an article as the signed-in user.
-      description: The author is the signed-in user. The article is a draft, visible to its author only, unless `publish` is true.
+      description: The author is the signed-in user. The article is a draft, visible to its author and to the admins only, unless `publish` is true.
       security: [{ session: [] }]
       requestBody:
         required: true
@@ -436,7 +436,7 @@ paths:
       tags: [Articles]
       operationId: getArticleById
       summary: Get an article.
-      description: A published article is public. A draft or an unpublished article is visible to its author only.
+      description: A published article is public. A draft or an unpublished article is visible to its author and to the admins only.
       responses:
         '200':
           description: The article.
@@ -444,7 +444,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Article' }
         '404':
-          description: The article does not exist, or it is not published and the caller is not its author.
+          description: The article does not exist, or it is not published and the caller is neither its author nor an admin.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -481,7 +481,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '404':
-          description: The article does not exist, or it is not published and the caller is not its author.
+          description: The article does not exist, or it is not published and the caller is neither its author nor an admin.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -513,7 +513,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '404':
-          description: The article does not exist, or it is a draft or unpublished and the caller is not its author.
+          description: The article does not exist, or it is a draft or unpublished and the caller is neither its author nor an admin.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -671,7 +671,7 @@ components:
     ArticleStatus:
       type: string
       enum: [DRAFT, PUBLISHED, UNPUBLISHED]
-      description: A `DRAFT` is visible to its author only, a `PUBLISHED` article is public, an `UNPUBLISHED` article is a soft-deleted one that only its author sees.
+      description: A `DRAFT` is visible to its author and to the admins only, a `PUBLISHED` article is public, an `UNPUBLISHED` article is a soft-deleted one that only its author and the admins see.
       example: DRAFT
     CreateArticle:
       type: object

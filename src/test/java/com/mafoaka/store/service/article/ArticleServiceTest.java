@@ -58,6 +58,7 @@ class ArticleServiceTest {
         assertSame(published, service.list(author.id(), "linen", null, 1, 20));
         assertSame(published, service.list(null, " ", author, 2, 5));
         assertSame(everything, service.list(author.id(), "", author, 1, 20));
+        assertSame(everything, service.list(author.id(), "", admin(), 1, 20));
     }
 
     @Test void aPublishedArticleIsPublicAndAnythingElseBelongsToItsAuthor() {
@@ -67,7 +68,8 @@ class ArticleServiceTest {
         assertSame(draft, service.get(draft.id(), author));
         assertSame(unpublished, service.get(unpublished.id(), author));
         assertThrows(NotFoundException.class, () -> service.get(draft.id(), null));
-        assertThrows(NotFoundException.class, () -> service.get(draft.id(), admin()));
+        assertSame(draft, service.get(draft.id(), admin()));
+        assertSame(unpublished, service.get(unpublished.id(), admin()));
         assertThrows(NotFoundException.class, () -> service.get(unpublished.id(), user()));
         UUID missing = randomUUID();
         when(articles.findById(missing)).thenReturn(Optional.empty());
@@ -181,8 +183,13 @@ class ArticleServiceTest {
     @Test void nobodyElseUnpublishesAnArticle() {
         Article published = article(randomUUID(), ArticleStatus.PUBLISHED), draft = article(randomUUID(), ArticleStatus.DRAFT);
         assertEquals("Only the author or an admin can unpublish this article.", assertThrows(ForbiddenException.class, () -> service.unpublish(published.id(), user())).getMessage());
-        assertThrows(NotFoundException.class, () -> service.unpublish(draft.id(), admin()));
+        assertThrows(NotFoundException.class, () -> service.unpublish(draft.id(), user()));
         verify(articles, never()).save(any(Article.class));
+    }
+
+    @Test void anAdminUnpublishesADraftTheyCanSee() {
+        Article draft = article(randomUUID(), ArticleStatus.DRAFT);
+        assertEquals(ArticleStatus.UNPUBLISHED, service.unpublish(draft.id(), admin()).status());
     }
 
     @Test void unpublishingAnUnpublishedArticleChangesNothing() {
