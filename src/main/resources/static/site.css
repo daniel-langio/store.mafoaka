@@ -136,7 +136,10 @@ a.img{text-decoration:none}
 
 /* announcement bar, header, footer */
 .bar{background:var(--brand);color:var(--fg-inverse);text-align:center;padding:var(--space-2);letter-spacing:var(--track-3);font-size:var(--fs-3)}
-header{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:var(--space-4) var(--gutter);border-bottom:var(--border-w) solid var(--border)}
+header{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:var(--space-4) var(--gutter);border-bottom:var(--border-w) solid var(--border)}
+header::after{content:"";position:absolute;left:0;bottom:calc(-1 * var(--border-w));height:var(--border-w-strong);width:100%;background:var(--accent);transform-origin:left;transform:scaleX(0);opacity:0}
+body:has(#panel.htmx-request,#grid.htmx-request) header::after{opacity:1;animation:load 1.2s ease-out forwards}
+@keyframes load{from{transform:scaleX(0)}to{transform:scaleX(.9)}}
 header nav,.acct,.tabs{display:flex;flex-wrap:wrap;align-items:center}
 header nav,.tabs{column-gap:var(--space-5)}
 header nav a,.acct a,.tabs a{display:inline-flex;align-items:center;min-height:var(--target);color:var(--fg);text-decoration:none;font-size:var(--fs-3);letter-spacing:var(--track-2)}
