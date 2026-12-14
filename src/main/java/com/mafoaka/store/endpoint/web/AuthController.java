@@ -6,12 +6,14 @@ import com.mafoaka.store.exception.BadRequestException;
 import com.mafoaka.store.model.user.Role;
 import com.mafoaka.store.service.user.UserService;
 import jakarta.servlet.http.HttpSession;
+import java.nio.charset.StandardCharsets;
 import java.security.Principal;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.util.UriUtils;
 
 @Controller
 class AuthController {
@@ -25,19 +27,20 @@ class AuthController {
     String login(Model m, HttpSession s, Principal p) { layout.fill(m, s, p); return "login"; }
 
     @GetMapping("/register")
-    String registerForm(Model m, HttpSession s, Principal p) { layout.fill(m, s, p); return "register"; }
+    String registerForm(@RequestParam(required = false) String next, Model m, HttpSession s, Principal p) { layout.fill(m, s, p); m.addAttribute("next", next); return "register"; }
 
     @PostMapping("/register")
-    String register(@RequestParam String email, @RequestParam String name, @RequestParam String password, Model m, HttpSession s, Principal p) {
+    String register(@RequestParam String email, @RequestParam String name, @RequestParam String password, @RequestParam(required = false) String next, Model m, HttpSession s, Principal p) {
         try {
             validator.validate(new CreateUser(email, name, password));
             users.register(email, name, password, Role.USER);
-            return "redirect:/login?registered";
+            return "redirect:/login?registered" + (next == null || next.isBlank() ? "" : "&next=" + UriUtils.encode(next, StandardCharsets.UTF_8));
         } catch (BadRequestException e) {
             layout.fill(m, s, p);
             m.addAttribute("error", e.getMessage());
             m.addAttribute("email", email);
             m.addAttribute("name", name);
+            m.addAttribute("next", next);
             return "register";
         }
     }

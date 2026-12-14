@@ -9,11 +9,12 @@
   <p class="err" role="alert" th:if="${param.error}">Wrong email or password.</p>
   <p class="hint">Every field is required.</p>
   <form class="form" th:action="@{/login}" method="post">
+    <input type="hidden" name="next" th:if="${param.next != null}" th:value="${param.next[0]}">
     <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required autofocus></div>
     <div class="field"><label for="password">Password</label><input id="password" name="password" type="password" autocomplete="current-password" required></div>
     <button class="btn solid">LOG IN</button>
   </form>
-  <p>No account? <a th:href="@{/register}">Sign up</a></p>
+  <p>No account? <a th:href="@{/register(next=${param.next != null ? param.next[0] : null})}">Sign up</a></p>
 </main>
 <aside th:replace="~{layout :: drawer}"></aside>
 <footer th:replace="~{layout :: footer}"></footer>

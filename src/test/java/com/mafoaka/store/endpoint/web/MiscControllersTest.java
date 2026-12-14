@@ -52,6 +52,12 @@ class MiscControllersTest extends WebTestSupport {
         verify(users).register("h@x.io", "Hery", "secret123", Role.USER);
     }
 
+    @Test void registeringKeepsTheNextPageOfTheLogin() throws Exception {
+        auth.perform(post("/register").param("email", "h@x.io").param("name", "Hery").param("password", "secret123").param("next", "/articles/new?a=1"))
+                .andExpect(redirectedUrl("/login?registered&next=%2Farticles%2Fnew%3Fa%3D1"));
+        auth.perform(get("/register").param("next", "/articles/new")).andExpect(model().attribute("next", "/articles/new"));
+    }
+
     @Test void registerRendersTheFormAgainOnAnInvalidOrDuplicateUser() throws Exception {
         auth.perform(post("/register").param("email", "nope").param("name", "Hery").param("password", "secret123"))
                 .andExpect(content().string("view:register")).andExpect(model().attribute("error", "Enter a valid email.")).andExpect(model().attribute("name", "Hery"));

@@ -33,6 +33,12 @@ Route: `/users/{id}` and `/profile` (the signed-in user's own page).
 - **No page load:** the form carries `hx-get`, `hx-trigger="submit"`, `hx-target="#grid"`, `hx-push-url="true"`, `hx-sync="this:replace"` (a stale request is dropped) and `hx-indicator="#grid"` (dimmed while loading), so Enter never reloads. "Clear search" is an htmx link and empties the field. Back and forward restore the page through htmx history. Without JavaScript the form is a plain `GET`.
 - The count is a polite live region (`role="status"`, `aria-live="polite"`).
 
+## Login
+
+- The LOG IN and SIGN UP links of the header add `?next=` with the current path and query. A route that needs a signed-in user sends the visitor to `/login?next=...` (for an htmx request, `HX-Redirect` built from the `HX-Current-URL` header).
+- The login form posts `next` as a hidden field; the links between log in and sign up, a wrong password and the registration keep it.
+- After the login the visitor lands on `next` only when it is a same-origin relative path: one leading `/`, no `//`, no backslash, no scheme, no control character, and not `/login`, `/register` or `/logout`. Otherwise they land on the request that was bounced, then on `/`.
+
 ## Forms and validation
 
 - Validate on the server, show the error above the form, keep the values.

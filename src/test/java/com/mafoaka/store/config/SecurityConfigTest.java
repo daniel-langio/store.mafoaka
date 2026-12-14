@@ -13,7 +13,7 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = com.mafoaka.store.endpoint.rest.controller.RestProbe.class)
-@Import({SecurityConfig.class, SecurityConfigTest.EnableSecurity.class})
+@Import({SecurityConfig.class, LoginRedirect.class, NextPageSuccessHandler.class, SecurityConfigTest.EnableSecurity.class})
 class SecurityConfigTest {
     @org.springframework.context.annotation.Configuration
     @org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
@@ -22,13 +22,13 @@ class SecurityConfigTest {
     @Autowired MockMvc mvc;
 
     @Test void protectedPagesRedirectAGuestToTheLogin() throws Exception {
-        mvc.perform(get("/profile")).andExpect(status().isFound()).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/profile")).andExpect(status().isFound()).andExpect(redirectedUrl("/login?next=%2Fprofile"));
         mvc.perform(get("/admin/site")).andExpect(status().isFound());
     }
 
     @Test void theEditorPagesOfTheBlogNeedASignedInUserButReadingStaysPublic() throws Exception {
-        mvc.perform(get("/articles/new")).andExpect(status().isFound()).andExpect(redirectedUrl("/login"));
-        mvc.perform(get("/articles/5a8d3c2e-9b41-4e07-8f6a-1c0d7e9b2a43/edit")).andExpect(status().isFound()).andExpect(redirectedUrl("/login"));
+        mvc.perform(get("/articles/new")).andExpect(status().isFound()).andExpect(redirectedUrl("/login?next=%2Farticles%2Fnew"));
+        mvc.perform(get("/articles/5a8d3c2e-9b41-4e07-8f6a-1c0d7e9b2a43/edit")).andExpect(status().isFound()).andExpect(redirectedUrl("/login?next=%2Farticles%2F5a8d3c2e-9b41-4e07-8f6a-1c0d7e9b2a43%2Fedit"));
         mvc.perform(get("/articles")).andExpect(status().isNotFound());
         mvc.perform(get("/articles/5a8d3c2e-9b41-4e07-8f6a-1c0d7e9b2a43")).andExpect(status().isNotFound());
     }
@@ -40,6 +40,15 @@ class SecurityConfigTest {
 
     @Test void htmxRequestsGetAnHxRedirectInsteadOfA302() throws Exception {
         mvc.perform(get("/profile").header("HX-Request", "true")).andExpect(status().isUnauthorized()).andExpect(header().string("HX-Redirect", "/login"));
+    }
+
+    @Test void aBouncedVisitorComesBackWithTheQueryOfThePage() throws Exception {
+        mvc.perform(get("/profile").param("tab", "articles")).andExpect(redirectedUrl("/login?next=%2Fprofile%3Ftab%3Darticles"));
+    }
+
+    @Test void anHtmxBounceUsesTheCurrentUrlOfTheBrowser() throws Exception {
+        mvc.perform(get("/profile").header("HX-Request", "true").header("HX-Current-URL", "https://store.mafoaka.site/users/1?tab=articles&q=a"))
+                .andExpect(status().isUnauthorized()).andExpect(header().string("HX-Redirect", "/login?next=%2Fusers%2F1%3Ftab%3Darticles%26q%3Da"));
     }
 
     @Test void theWebhookNeedsNoCsrfToken() throws Exception {

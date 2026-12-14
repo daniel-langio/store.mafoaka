@@ -42,8 +42,8 @@
     </form>
   </div>
   <div class="acct">
-    <a th:if="${me == null}" th:href="@{/login}">LOG IN</a>
-    <a th:if="${me == null}" th:href="@{/register}">SIGN UP</a>
+    <a th:if="${me == null}" th:href="@{/login(next=${currentPath})}">LOG IN</a>
+    <a th:if="${me == null}" th:href="@{/register(next=${currentPath})}">SIGN UP</a>
     <a th:if="${me != null and me.admin}" th:href="@{/admin/site}">ADMIN</a>
     <a th:if="${me != null}" th:href="@{/products/new}">SELL</a>
     <a th:if="${me != null}" th:href="@{/profile}" th:text="${#strings.toUpperCase(me.displayName)}">PROFILE</a>
