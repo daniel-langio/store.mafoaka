@@ -2,6 +2,11 @@ package com.mafoaka.store.config;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
+
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletResponse;
+import org.mockito.ArgumentCaptor;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
@@ -33,7 +38,13 @@ class RememberMeConfigTest {
             assertTrue(cookie.contains("Max-Age=2592000"), cookie);
             assertTrue(cookie.contains("HttpOnly"), cookie);
             assertTrue(cookie.contains("Secure"), cookie);
-            assertTrue(cookie.contains("SameSite=Lax"), cookie);
+            HttpServletResponse capturing = mock(HttpServletResponse.class);
+            services.loginSuccess(request, capturing, UsernamePasswordAuthenticationToken.authenticated("hery@x.io", "x", java.util.List.of()));
+            ArgumentCaptor<Cookie> sent = ArgumentCaptor.forClass(Cookie.class);
+            verify(capturing).addCookie(sent.capture());
+            assertEquals("Lax", sent.getValue().getAttribute("SameSite"));
+            assertTrue(sent.getValue().isHttpOnly());
+            assertTrue(sent.getValue().getSecure());
         });
     }
 
