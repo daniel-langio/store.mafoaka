@@ -224,6 +224,7 @@ class ArticleControllerTest extends WebTestSupport {
 
     @Test void theDefaultPageSizeStaysOutOfThePagerLinks() throws Exception {
         UUID ownerId = randomUUID();
+        when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
         when(articles.list(ownerId, "", null, 1, 12)).thenReturn(new ArticlePage(List.of(), true, 30));
         mvc.perform(get("/users/" + ownerId).param("tab", "articles")).andExpect(model().attribute("pages", 3)).andExpect(model().attribute("prevUrl", (Object) null))
                 .andExpect(model().attribute("nextUrl", "/users/" + ownerId + "?tab=articles&page=2"));
@@ -231,6 +232,7 @@ class ArticleControllerTest extends WebTestSupport {
 
     @Test void aPageBeyondTheLastIsClampedToTheLastPage() throws Exception {
         UUID ownerId = randomUUID();
+        when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
         when(articles.list(ownerId, "", null, 9, 12)).thenReturn(new ArticlePage(List.of(), false, 30));
         when(articles.list(ownerId, "", null, 3, 12)).thenReturn(new ArticlePage(List.of(), false, 30));
         mvc.perform(get("/users/" + ownerId).param("tab", "articles").param("page", "9")).andExpect(model().attribute("page", 3))
@@ -239,6 +241,7 @@ class ArticleControllerTest extends WebTestSupport {
 
     @Test void aBadPageOrPageSizeIsClampedInsteadOfFailing() throws Exception {
         UUID ownerId = randomUUID();
+        when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
         when(articles.list(ownerId, "", null, 1, 1)).thenReturn(new ArticlePage(List.of(), true, 2));
         when(articles.list(ownerId, "", null, 1, 500)).thenReturn(new ArticlePage(List.of(), false, 2));
         mvc.perform(get("/users/" + ownerId).param("tab", "articles").param("page", "-3").param("pageSize", "0")).andExpect(status().isOk()).andExpect(model().attribute("page", 1))
