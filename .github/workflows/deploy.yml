@@ -41,4 +41,5 @@ jobs:
             PAPI_WEBHOOK_SECRET=papi-webhook-secret:latest
             MAIL_USER=mail-user:latest
             MAIL_PASSWORD=mail-password:latest
+            REMEMBER_ME_KEY=remember-me-key:latest
           flags: --service-account=mafoaka-run@mafoaka-store.iam.gserviceaccount.com --allow-unauthenticated --memory=1Gi --cpu=1 --max-instances=3 --session-affinity
