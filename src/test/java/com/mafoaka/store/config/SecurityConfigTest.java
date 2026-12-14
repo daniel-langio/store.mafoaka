@@ -43,7 +43,7 @@ class SecurityConfigTest {
     }
 
     @Test void aBouncedVisitorComesBackWithTheQueryOfThePage() throws Exception {
-        mvc.perform(get("/profile").param("tab", "articles")).andExpect(redirectedUrl("/login?next=%2Fprofile%3Ftab%3Darticles"));
+        mvc.perform(get("/profile?tab=articles")).andExpect(redirectedUrl("/login?next=%2Fprofile%3Ftab%3Darticles"));
     }
 
     @Test void anHtmxBounceUsesTheCurrentUrlOfTheBrowser() throws Exception {
