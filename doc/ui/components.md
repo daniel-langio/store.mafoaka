@@ -38,6 +38,13 @@ States: hover, `:focus-visible`, `:active`, `:disabled`, and `.htmx-request` (di
 - "DIGITAL" tag top left; favorite button top right, `aria-pressed` reflects its state, 44px.
 - One "ADD TO CART" per card. Delete is shown to the owner and the admin only.
 
+## Pager
+
+- A `<nav class="pager" aria-label="Pagination">` below a paginated grid, shown only when there is more than one page: PREVIOUS, "Page N of M", NEXT.
+- PREVIOUS and NEXT are links (`rel="prev"`, `rel="next"`, `.btn.inline`, 44px), absent on the first and the last page. The current page is the text "Page N of M" with `aria-current="page"`.
+- Without JavaScript the links are plain `GET`s of `?page=N` (and `pageSize`), keeping the search `q`. With htmx the same links carry `hx-get`, `hx-target="#grid"` and `hx-push-url="true"` and swap the grid, its count and its pager in place.
+- A new search goes back to page 1. A page below 1 or above the last, and a page size outside 1 to 500, are clamped, never an error. The result count is the total of the result, not of the page.
+
 ## Cart drawer
 
 - `role="dialog"`, `aria-modal="true"`, `aria-label="Cart"`; closed it is `inert` and `visibility:hidden`, so Tab never reaches it.

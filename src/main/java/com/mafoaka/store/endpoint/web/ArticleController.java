@@ -26,11 +26,12 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.util.UriComponentsBuilder;
 
 /** The articles index, the reading page, the editor and the Articles tab of the user page. */
 @Controller
 class ArticleController {
-    private static final int INDEX_PAGE_SIZE = 12, MORE_COUNT = 3, TAB_PAGE_SIZE = 100; // ponytail: the tab shows the first 100 articles, add paging if an author writes more
+    private static final int INDEX_PAGE_SIZE = 12, MORE_COUNT = 3, MAX_PAGE_SIZE = 500, DEFAULT_TAB_PAGE_SIZE = 12;
     private static final String ARTICLE_GRID = "fragments :: userArticles(items=${items},oob=true)";
     private final ArticleService articles;
     private final ArticleViews views;
@@ -144,37 +145,44 @@ class ArticleController {
     }
 
     @GetMapping(value = "/users/{id}", params = "tab=articles")
-    String userArticles(@PathVariable UUID id, @RequestParam(required = false) String q, Model m, HttpSession s, Principal p) {
+    String userArticles(@PathVariable UUID id, @RequestParam(required = false) String q, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "" + DEFAULT_TAB_PAGE_SIZE) int pageSize, Model m, HttpSession s, Principal p) {
         AppUser me = layout.fill(m, s, p);
-        articlesModel(views.author(id), me, "/users/" + id, q, m);
+        articlesModel(views.author(id), me, "/users/" + id, q, page, pageSize, m);
         m.addAttribute("favorites", List.of());
         return "profile";
     }
 
     @GetMapping(value = "/profile", params = "tab=articles")
-    String profileArticles(@RequestParam(required = false) String q, Model m, HttpSession s, Principal p) {
+    String profileArticles(@RequestParam(required = false) String q, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "" + DEFAULT_TAB_PAGE_SIZE) int pageSize, Model m, HttpSession s, Principal p) {
         AppUser me = layout.fill(m, s, p);
-        articlesModel(me, me, "/profile", q, m);
+        articlesModel(me, me, "/profile", q, page, pageSize, m);
         m.addAttribute("favorites", List.of());
         return "profile";
     }
 
     /** htmx: swaps only the article grid and its count while searching. */
     @GetMapping(value = "/users/{id}", params = "tab=articles", headers = {"HX-Request", "!HX-History-Restore-Request"})
-    String userArticlesGrid(@PathVariable UUID id, @RequestParam(required = false) String q, Model m, Principal p) {
-        articlesModel(views.author(id), currentUser.find(p).orElse(null), "/users/" + id, q, m);
+    String userArticlesGrid(@PathVariable UUID id, @RequestParam(required = false) String q, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "" + DEFAULT_TAB_PAGE_SIZE) int pageSize, Model m, Principal p) {
+        articlesModel(views.author(id), currentUser.find(p).orElse(null), "/users/" + id, q, page, pageSize, m);
         return ARTICLE_GRID;
     }
 
     @GetMapping(value = "/profile", params = "tab=articles", headers = {"HX-Request", "!HX-History-Restore-Request"})
-    String profileArticlesGrid(@RequestParam(required = false) String q, Model m, Principal p) {
+    String profileArticlesGrid(@RequestParam(required = false) String q, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "" + DEFAULT_TAB_PAGE_SIZE) int pageSize, Model m, Principal p) {
         AppUser me = currentUser.require(p);
-        articlesModel(me, me, "/profile", q, m);
+        articlesModel(me, me, "/profile", q, page, pageSize, m);
         return ARTICLE_GRID;
     }
 
-    private void articlesModel(AppUser owner, AppUser me, String userPath, String q, Model m) {
+    /** Out-of-range pages and sizes are clamped to the nearest valid one. */
+    private void articlesModel(AppUser owner, AppUser me, String userPath, String q, int page, int pageSize, Model m) {
         String text = q == null ? "" : q.trim();
+        int size = Math.min(Math.max(pageSize, 1), MAX_PAGE_SIZE);
+        int wanted = Math.max(page, 1);
+        ArticlePage found = articles.list(owner.id(), text, me, wanted, size);
+        int pages = (int) Math.max(1, (found.total() + size - 1) / size);
+        int current = Math.min(wanted, pages);
+        if (current != wanted) found = articles.list(owner.id(), text, me, current, size);
         m.addAttribute("me", me);
         m.addAttribute("owner", owner);
         m.addAttribute("userPath", userPath);
@@ -182,8 +190,20 @@ class ArticleController {
         m.addAttribute("tab", "articles");
         m.addAttribute("noun", "article");
         m.addAttribute("q", text);
-        m.addAttribute("items", views.of(articles.list(owner.id(), text, me, 1, TAB_PAGE_SIZE).items()));
+        m.addAttribute("items", views.of(found.items()));
+        m.addAttribute("total", found.total());
+        m.addAttribute("page", current);
+        m.addAttribute("pages", pages);
+        m.addAttribute("prevUrl", current > 1 ? pageUrl(userPath, text, current - 1, size) : null);
+        m.addAttribute("nextUrl", current < pages ? pageUrl(userPath, text, current + 1, size) : null);
         m.addAttribute("mine", me != null && me.id().equals(owner.id()));
+    }
+
+    private String pageUrl(String userPath, String text, int page, int size) {
+        UriComponentsBuilder url = UriComponentsBuilder.fromPath(userPath).queryParam("tab", "articles");
+        if (!text.isEmpty()) url.queryParam("q", text);
+        if (size != DEFAULT_TAB_PAGE_SIZE) url.queryParam("pageSize", size);
+        return url.queryParam("page", page).encode().build().toUriString();
     }
 
     @ExceptionHandler(MaxUploadSizeExceededException.class)

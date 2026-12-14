@@ -37,7 +37,7 @@ class ArticleRepositoryImpl implements ArticleRepository {
 
     private ArticlePage page(Specification<Article> matching, PageRequest request) {
         Page<Article> found = jpa.findAll(matching, request);
-        return new ArticlePage(found.getContent(), found.hasNext());
+        return new ArticlePage(found.getContent(), found.hasNext(), found.getTotalElements());
     }
 
     private Specification<Article> by(UUID authorId, String text) {

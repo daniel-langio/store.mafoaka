@@ -154,7 +154,9 @@ if (searchInput && searchGrid) {
     let shown = 0;
     cards.forEach(c => { c.hidden = !c.dataset.search.includes(term); if (!c.hidden) shown++; });
     const count = $("result-count");
-    if (count) count.textContent = plural(shown);
+    // a paged list shows its server total again once the field is empty; the pager waits for the server result while filtering
+    if (count) count.textContent = plural(term || !count.dataset.total ? shown : +count.dataset.total);
+    searchGrid.querySelector(".pager")?.toggleAttribute("hidden", term !== "");
     searchGrid.querySelector("[data-no-match]")?.remove();
     if (shown) return;
     const note = document.createElement("p");

@@ -55,6 +55,7 @@ class ArticleRepositoryImplTest {
         ArticlePage page = repository.findPublished(authorId, "50%_", 2, 1000);
         assertEquals(List.of(article), page.items());
         assertTrue(page.hasNext());
+        assertEquals(5, page.total());
         ArgumentCaptor<Pageable> pageable = ArgumentCaptor.forClass(Pageable.class);
         ArgumentCaptor<Specification<Article>> specification = ArgumentCaptor.forClass(Specification.class);
         verify(jpa).findAll(specification.capture(), pageable.capture());

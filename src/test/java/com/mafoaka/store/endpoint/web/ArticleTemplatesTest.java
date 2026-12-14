@@ -62,6 +62,16 @@ class ArticleTemplatesTest {
         assertTrue(layout.contains("hx-get=${searchPath ?: userPath}"));
     }
 
+    @Test void theArticlesGridHasAnAccessiblePagerThatHtmxSwapsInPlace() throws IOException {
+        String fragments = resource("templates/fragments.html");
+        assertTrue(fragments.contains("class=\"pager\" aria-label=\"Pagination\""));
+        assertTrue(fragments.contains("rel=\"prev\""));
+        assertTrue(fragments.contains("rel=\"next\""));
+        assertTrue(fragments.contains("aria-current=\"page\" th:text=\"'Page ' + ${page} + ' of ' + ${pages}\""));
+        assertTrue(fragments.contains("th:attr=\"hx-get=${nextUrl}\" hx-target=\"#grid\" hx-push-url=\"true\""));
+        assertTrue(resource("templates/profile.html").contains("data-total="));
+    }
+
     @Test void theArticleHeadCarriesTheDescriptionAndTheOpenGraphTags() throws IOException {
         String layout = resource("templates/layout.html");
         for (String tag : new String[]{"og:title", "og:description", "og:image", "og:url"}) assertTrue(layout.contains("property=\"" + tag + "\""), tag);

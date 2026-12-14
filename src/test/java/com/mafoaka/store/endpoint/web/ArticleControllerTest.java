@@ -52,7 +52,7 @@ class ArticleControllerTest extends WebTestSupport {
 
     @Test void theIndexListsTheNewestPublishedArticlesAPageAtATime() throws Exception {
         Article first = article(randomUUID(), ArticleStatus.PUBLISHED);
-        when(articles.list(null, null, null, 2, 12)).thenReturn(new ArticlePage(List.of(first), true));
+        when(articles.list(null, null, null, 2, 12)).thenReturn(new ArticlePage(List.of(first), true, 0));
         var result = mvc.perform(get("/articles").param("page", "2")).andExpect(content().string("view:articles")).andExpect(model().attribute("page", 2))
                 .andExpect(model().attribute("hasNext", true)).andExpect(model().attribute("section", "articles"));
         List<ArticleView> items = modelOf(result, "items");
@@ -60,7 +60,7 @@ class ArticleControllerTest extends WebTestSupport {
     }
 
     @Test void thePageNumberNeverGoesBelowOne() throws Exception {
-        when(articles.list(null, null, null, 1, 12)).thenReturn(new ArticlePage(List.of(), false));
+        when(articles.list(null, null, null, 1, 12)).thenReturn(new ArticlePage(List.of(), false, 0));
         mvc.perform(get("/articles").param("page", "-4")).andExpect(model().attribute("page", 1)).andExpect(model().attribute("hasNext", false));
     }
 
@@ -203,7 +203,7 @@ class ArticleControllerTest extends WebTestSupport {
     @Test void theArticlesTabOfAUserPageListsTheirArticlesAndKeepsTheQuery() throws Exception {
         UUID ownerId = randomUUID();
         Article first = article(ownerId, ArticleStatus.PUBLISHED);
-        when(articles.list(ownerId, "lin", null, 1, 100)).thenReturn(new ArticlePage(List.of(first), false));
+        when(articles.list(ownerId, "lin", null, 1, 12)).thenReturn(new ArticlePage(List.of(first), false, 0));
         var result = mvc.perform(get("/users/" + ownerId).param("tab", "articles").param("q", " lin ")).andExpect(content().string("view:profile"))
                 .andExpect(model().attribute("tab", "articles")).andExpect(model().attribute("noun", "article")).andExpect(model().attribute("mine", false))
                 .andExpect(model().attribute("q", "lin")).andExpect(model().attribute("userPath", "/users/" + ownerId)).andExpect(model().attribute("searchPath", "/users/" + ownerId + "?tab=articles"))
@@ -212,10 +212,44 @@ class ArticleControllerTest extends WebTestSupport {
         assertEquals(first, items.get(0).article());
     }
 
+    @Test void theArticlesTabIsPaginatedWithTheQueryKeptInThePagerLinks() throws Exception {
+        UUID ownerId = randomUUID();
+        Article second = article(ownerId, ArticleStatus.PUBLISHED);
+        when(articles.list(ownerId, "lin ea", null, 2, 5)).thenReturn(new ArticlePage(List.of(second), true, 13));
+        mvc.perform(get("/users/" + ownerId).param("tab", "articles").param("q", "lin ea").param("page", "2").param("pageSize", "5"))
+                .andExpect(model().attribute("total", 13L)).andExpect(model().attribute("page", 2)).andExpect(model().attribute("pages", 3))
+                .andExpect(model().attribute("prevUrl", "/users/" + ownerId + "?tab=articles&q=lin%20ea&pageSize=5&page=1"))
+                .andExpect(model().attribute("nextUrl", "/users/" + ownerId + "?tab=articles&q=lin%20ea&pageSize=5&page=3"));
+    }
+
+    @Test void theDefaultPageSizeStaysOutOfThePagerLinks() throws Exception {
+        UUID ownerId = randomUUID();
+        when(articles.list(ownerId, "", null, 1, 12)).thenReturn(new ArticlePage(List.of(), true, 30));
+        mvc.perform(get("/users/" + ownerId).param("tab", "articles")).andExpect(model().attribute("pages", 3)).andExpect(model().attribute("prevUrl", (Object) null))
+                .andExpect(model().attribute("nextUrl", "/users/" + ownerId + "?tab=articles&page=2"));
+    }
+
+    @Test void aPageBeyondTheLastIsClampedToTheLastPage() throws Exception {
+        UUID ownerId = randomUUID();
+        when(articles.list(ownerId, "", null, 9, 12)).thenReturn(new ArticlePage(List.of(), false, 30));
+        when(articles.list(ownerId, "", null, 3, 12)).thenReturn(new ArticlePage(List.of(), false, 30));
+        mvc.perform(get("/users/" + ownerId).param("tab", "articles").param("page", "9")).andExpect(model().attribute("page", 3))
+                .andExpect(model().attribute("nextUrl", (Object) null)).andExpect(model().attribute("prevUrl", "/users/" + ownerId + "?tab=articles&page=2"));
+    }
+
+    @Test void aBadPageOrPageSizeIsClampedInsteadOfFailing() throws Exception {
+        UUID ownerId = randomUUID();
+        when(articles.list(ownerId, "", null, 1, 1)).thenReturn(new ArticlePage(List.of(), true, 2));
+        when(articles.list(ownerId, "", null, 1, 500)).thenReturn(new ArticlePage(List.of(), false, 2));
+        mvc.perform(get("/users/" + ownerId).param("tab", "articles").param("page", "-3").param("pageSize", "0")).andExpect(status().isOk()).andExpect(model().attribute("page", 1))
+                .andExpect(model().attribute("pages", 2));
+        mvc.perform(get("/users/" + ownerId).param("tab", "articles").param("pageSize", "9999")).andExpect(status().isOk()).andExpect(model().attribute("pages", 1));
+    }
+
     @Test void theArticlesTabOfMyOwnProfileIncludesMyDrafts() throws Exception {
         signIn(me);
         when(users.findById(me.id())).thenReturn(Optional.of(me));
-        when(articles.list(me.id(), "", me, 1, 100)).thenReturn(new ArticlePage(List.of(), false));
+        when(articles.list(me.id(), "", me, 1, 12)).thenReturn(new ArticlePage(List.of(), false, 0));
         mvc.perform(get("/profile").param("tab", "articles").principal(principal)).andExpect(content().string("view:profile")).andExpect(model().attribute("mine", true))
                 .andExpect(model().attribute("userPath", "/profile"));
     }
@@ -223,14 +257,14 @@ class ArticleControllerTest extends WebTestSupport {
     @Test void theHtmxSearchOfTheArticlesTabReturnsOnlyTheGridFragment() throws Exception {
         UUID ownerId = randomUUID();
         when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
-        when(articles.list(ownerId, "lin", null, 1, 100)).thenReturn(new ArticlePage(List.of(), false));
-        when(articles.list(ownerId, "", null, 1, 100)).thenReturn(new ArticlePage(List.of(), false));
+        when(articles.list(ownerId, "lin", null, 1, 12)).thenReturn(new ArticlePage(List.of(), false, 0));
+        when(articles.list(ownerId, "", null, 1, 12)).thenReturn(new ArticlePage(List.of(), false, 0));
         mvc.perform(get("/users/" + ownerId).param("tab", "articles").param("q", "lin").header("HX-Request", "true"))
                 .andExpect(content().string("view:fragments :: userArticles(items=${items},oob=true)")).andExpect(model().attribute("noun", "article"));
         mvc.perform(get("/users/" + ownerId).param("tab", "articles").header("HX-Request", "true").header("HX-History-Restore-Request", "true")).andExpect(content().string("view:profile"));
         signIn(me);
         when(users.findById(me.id())).thenReturn(Optional.of(me));
-        when(articles.list(me.id(), "", me, 1, 100)).thenReturn(new ArticlePage(List.of(), false));
+        when(articles.list(me.id(), "", me, 1, 12)).thenReturn(new ArticlePage(List.of(), false, 0));
         mvc.perform(get("/profile").param("tab", "articles").header("HX-Request", "true").principal(principal))
                 .andExpect(content().string("view:fragments :: userArticles(items=${items},oob=true)")).andExpect(model().attribute("mine", true));
     }

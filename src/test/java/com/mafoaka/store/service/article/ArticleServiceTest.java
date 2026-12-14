@@ -50,7 +50,7 @@ class ArticleServiceTest {
 
     @Test void listsThePublishedArticlesToEveryoneAndEveryArticleToTheirAuthor() {
         AppUser author = user();
-        ArticlePage published = new ArticlePage(List.of(), true), everything = new ArticlePage(List.of(), false);
+        ArticlePage published = new ArticlePage(List.of(), true, 0), everything = new ArticlePage(List.of(), false, 0);
         when(articles.findPublished(author.id(), "linen", 1, 20)).thenReturn(published);
         when(articles.findPublished(null, null, 2, 5)).thenReturn(published);
         when(articles.findByAuthorId(author.id(), null, 1, 20)).thenReturn(everything);
@@ -79,7 +79,7 @@ class ArticleServiceTest {
     @Test void moreFromTheAuthorLeavesOutTheArticleBeingRead() {
         UUID authorId = randomUUID();
         Article current = article(authorId, ArticleStatus.PUBLISHED), first = article(authorId, ArticleStatus.PUBLISHED), second = article(authorId, ArticleStatus.PUBLISHED);
-        when(articles.findPublished(authorId, null, 1, 3)).thenReturn(new ArticlePage(List.of(current, first, second), false));
+        when(articles.findPublished(authorId, null, 1, 3)).thenReturn(new ArticlePage(List.of(current, first, second), false, 0));
         assertEquals(List.of(first, second), service.moreFromAuthor(current, 2));
     }
 

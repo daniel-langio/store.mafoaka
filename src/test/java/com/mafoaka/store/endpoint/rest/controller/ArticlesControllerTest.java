@@ -43,7 +43,7 @@ class ArticlesControllerTest extends RestTestSupport {
     @Test void listsAPageOfPublishedArticlesForAGuest() throws Exception {
         UUID id = randomUUID(), authorId = randomUUID();
         Article listed = article(id, ArticleStatus.PUBLISHED);
-        when(articles.list(authorId, "lin", null, 2, 5)).thenReturn(new ArticlePage(List.of(listed), false));
+        when(articles.list(authorId, "lin", null, 2, 5)).thenReturn(new ArticlePage(List.of(listed), false, 0));
         mvc.perform(get("/v1/articles").param("page", "2").param("pageSize", "5").param("authorId", authorId.toString()).param("q", "lin"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id.toString())).andExpect(jsonPath("$[0].excerpt").value("Soft."))
                 .andExpect(jsonPath("$[0].readingMinutes").value(1)).andExpect(jsonPath("$[0].status").value("PUBLISHED"));
@@ -52,7 +52,7 @@ class ArticlesControllerTest extends RestTestSupport {
     @Test void listPassesTheSignedInViewerAndRefusesAnInvalidPage() throws Exception {
         signIn(author);
         Article draft = article(randomUUID(), ArticleStatus.DRAFT);
-        when(articles.list(author.id(), null, author, 1, 20)).thenReturn(new ArticlePage(List.of(draft), false));
+        when(articles.list(author.id(), null, author, 1, 20)).thenReturn(new ArticlePage(List.of(draft), false, 0));
         mvc.perform(get("/v1/articles").param("authorId", author.id().toString()).principal(principal)).andExpect(status().isOk()).andExpect(jsonPath("$[0].status").value("DRAFT"));
         mvc.perform(get("/v1/articles").param("page", "0")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("page must be at least 1."));
         mvc.perform(get("/v1/articles").param("pageSize", "501")).andExpect(status().isBadRequest());

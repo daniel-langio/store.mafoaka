@@ -27,11 +27,18 @@
 </th:block>
 
 <th:block th:fragment="userArticles(items, oob)">
-  <span th:if="${oob}" id="result-count" hx-swap-oob="true" th:attr="data-noun=${noun}" th:text="${items.size()} + ' ' + ${noun} + (${items.size() == 1} ? '' : 's')"></span>
+  <span th:if="${oob}" id="result-count" hx-swap-oob="true" th:attr="data-noun=${noun},data-total=${total}" th:text="${total} + ' ' + ${noun} + (${total == 1} ? '' : 's')"></span>
   <p class="muted" th:if="${items.isEmpty() and !#strings.isEmpty(q)}">No article matches "<span th:text="${q}"></span>". <a th:href="${searchPath}" th:attr="hx-get=${searchPath}" hx-target="#grid" hx-push-url="true" data-clear>Clear search</a></p>
   <p class="muted" th:if="${items.isEmpty() and #strings.isEmpty(q)}">Nothing written yet. <a th:if="${mine}" th:href="@{/articles/new}">WRITE AN ARTICLE</a></p>
   <th:block th:unless="${items.isEmpty()}"><div th:replace="~{fragments :: articleGrid(${items})}"></div></th:block>
+  <nav th:replace="~{fragments :: pager(${page}, ${pages}, ${prevUrl}, ${nextUrl})}"></nav>
 </th:block>
+
+<nav th:fragment="pager(page, pages, prevUrl, nextUrl)" class="pager" aria-label="Pagination" th:if="${pages > 1}">
+  <a class="btn inline" rel="prev" th:if="${prevUrl != null}" th:href="${prevUrl}" th:attr="hx-get=${prevUrl}" hx-target="#grid" hx-push-url="true">PREVIOUS</a>
+  <span class="muted" aria-current="page" th:text="'Page ' + ${page} + ' of ' + ${pages}">Page 1 of 3</span>
+  <a class="btn inline" rel="next" th:if="${nextUrl != null}" th:href="${nextUrl}" th:attr="hx-get=${nextUrl}" hx-target="#grid" hx-push-url="true">NEXT</a>
+</nav>
 
 <div th:fragment="articleGrid(items)" class="grid">
   <article class="card" th:each="v : ${items}" th:attr="data-search=${#strings.toLowerCase(v.article.title + '|' + v.article.category)}">
