@@ -119,9 +119,9 @@ class ArticlesControllerTest extends RestTestSupport {
         signIn(author);
         mvc.perform(multipart("/v1/articles/" + id).with(request -> { request.setMethod("PUT"); return request; }).param("title", "Linen").param("category", "").param("body", "x").principal(principal))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Category must be 1-40 characters."));
-        when(articles.update(eq(id), any(ArticleChange.class), eq(author))).thenThrow(new ForbiddenException("Only the author can change this article."));
+        when(articles.update(eq(id), any(ArticleChange.class), eq(author))).thenThrow(new ForbiddenException("Only the author or an admin can change this article."));
         mvc.perform(multipart("/v1/articles/" + id).with(request -> { request.setMethod("PUT"); return request; }).param("title", "Linen").param("category", "Fashion").param("body", "x").principal(principal))
-                .andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value("Only the author can change this article."));
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value("Only the author or an admin can change this article."));
     }
 
     @Test void deleteUnpublishesAndReturnsTheArticle() throws Exception {

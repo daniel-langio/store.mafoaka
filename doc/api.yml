@@ -452,7 +452,7 @@ paths:
       tags: [Articles]
       operationId: updateArticle
       summary: Change an article.
-      description: Replaces the title, the category and the body. The cover is kept unless a new one is sent or `removeCover` is true. `publish` true publishes a draft or an unpublished article. Only the author may change it.
+      description: Replaces the title, the category and the body. The cover is kept unless a new one is sent or `removeCover` is true. `publish` true publishes a draft or an unpublished article. Only the author or an admin may change it.
       security: [{ session: [] }]
       requestBody:
         required: true
@@ -476,7 +476,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
         '403':
-          description: The user is not the author of the article.
+          description: The user is neither the author of the article nor an admin.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }

@@ -156,14 +156,14 @@ class ArticleServiceTest {
         assertEquals(unpublished.publishedAt(), republished.getValue().publishedAt());
     }
 
-    @Test void onlyTheAuthorChangesAnArticle() {
+    @Test void onlyTheAuthorOrAnAdminChangesAnArticle() {
         AppUser author = user();
         Article published = article(author.id(), ArticleStatus.PUBLISHED), draft = article(author.id(), ArticleStatus.DRAFT);
         ArticleChange change = new ArticleChange("Linen", "Fashion", "body", null, false, false);
-        assertEquals("Only the author can change this article.", assertThrows(ForbiddenException.class, () -> service.update(published.id(), change, user())).getMessage());
-        assertThrows(ForbiddenException.class, () -> service.update(published.id(), change, admin()));
+        assertEquals("Only the author or an admin can change this article.", assertThrows(ForbiddenException.class, () -> service.update(published.id(), change, user())).getMessage());
         assertThrows(NotFoundException.class, () -> service.update(draft.id(), change, user()));
         verify(articles, never()).save(any(Article.class));
+        assertEquals("Soft", service.update(published.id(), new ArticleChange("Soft", "Fashion", "body", null, false, false), admin()).title());
     }
 
     @Test void theAuthorUnpublishesTheirArticleWithoutDeletingIt() {

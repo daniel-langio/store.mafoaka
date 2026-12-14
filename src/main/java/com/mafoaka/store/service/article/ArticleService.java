@@ -56,11 +56,11 @@ public class ArticleService {
     /** The article an author is about to change. */
     public Article getForChange(UUID articleId, AppUser actor) {
         Article article = get(articleId, actor);
-        if (!isAuthor(article, actor)) throw new ForbiddenException("Only the author can change this article.");
+        if (!(actor.admin() || isAuthor(article, actor))) throw new ForbiddenException("Only the author or an admin can change this article.");
         return article;
     }
 
-    /** Only the author changes an article; publishing keeps the date of the first publication. */
+    /** The author or an admin changes an article; publishing keeps the date of the first publication. */
     public Article update(UUID articleId, ArticleChange change, AppUser actor) {
         Article article = getForChange(articleId, actor);
         Instant now = Instant.now();

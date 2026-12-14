@@ -15,8 +15,8 @@
       <time th:attr="datetime=${view.isoDate}" th:text="${view.date}">13 December 2026</time>
       <span th:text="${view.readingMinutes} + ' min read'">5 min read</span>
     </div>
-    <div class="actions" th:if="${mine or canUnpublish}">
-      <a th:if="${mine}" class="btn inline" th:href="@{/articles/{id}/edit(id=${view.article.id})}">EDIT</a>
+    <div class="actions" th:if="${canEdit or canUnpublish}">
+      <a th:if="${canEdit}" class="btn inline" th:href="@{/articles/{id}/edit(id=${view.article.id})}">EDIT</a>
       <form th:if="${canUnpublish}" th:action="@{/articles/{id}/unpublish(id=${view.article.id})}" th:attr="data-confirm='Unpublish ' + ${view.article.title} + '? It will no longer be public.'" method="post">
         <button class="btn danger">UNPUBLISH</button>
       </form>

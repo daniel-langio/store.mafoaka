@@ -8,7 +8,7 @@ Each user can publish articles. This is the UI contract; no code before it is re
 |---|---|---|
 | Articles index | `/articles` | List of every published article, newest first, paginated. |
 | Article | `/articles/{id}` | The reading page. |
-| Write | `/articles/new` and `/articles/{id}/edit` | The author's editor. |
+| Write | `/articles/new` and `/articles/{id}/edit` | The editor of the author or of an admin. |
 | Author's articles | the **user page**, tab "Articles" (`?tab=articles`) | Beside "Products"; the author also sees their drafts there. |
 
 REST resources are `/v1/articles` and are added to `doc/api.yml` with the feature.
@@ -39,6 +39,6 @@ The product card pattern: 4/5 becomes 16/9 cover, then category, title (`h3` lin
 
 ## Rules
 
-- Only the author edits or unpublishes an article; an admin may unpublish.
+- The author or an admin edits or unpublishes an article.
 - Published article pages are public and indexable: `<title>`, `meta description` (the excerpt) and Open Graph image come from the article.
 - Comments, likes and tags are out of scope.

@@ -67,6 +67,7 @@ class ArticleController {
         m.addAttribute("html", articles.render(article));
         m.addAttribute("more", views.of(articles.moreFromAuthor(article, MORE_COUNT)));
         m.addAttribute("mine", me != null && me.id().equals(article.authorId()));
+        m.addAttribute("canEdit", me != null && (me.admin() || me.id().equals(article.authorId())));
         m.addAttribute("canUnpublish", me != null && article.status() != ArticleStatus.UNPUBLISHED && (me.admin() || me.id().equals(article.authorId())));
         m.addAttribute("meta", new PageMeta(view.excerpt(), article.coverKey() == null ? null : baseUrl + article.fullUrl(), baseUrl + "/articles/" + id, article.status() == ArticleStatus.PUBLISHED));
         return "article";

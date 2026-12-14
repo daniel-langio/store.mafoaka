@@ -71,7 +71,7 @@ class ArticleControllerTest extends WebTestSupport {
         when(articles.moreFromAuthor(published, 3)).thenReturn(List.of());
         when(articles.excerpt(published)).thenReturn("Soft.");
         mvc.perform(get("/articles/" + published.id())).andExpect(content().string("view:article")).andExpect(model().attribute("html", "<p>Soft.</p>"))
-                .andExpect(model().attribute("mine", false)).andExpect(model().attribute("canUnpublish", false))
+                .andExpect(model().attribute("mine", false)).andExpect(model().attribute("canEdit", false)).andExpect(model().attribute("canUnpublish", false))
                 .andExpect(model().attribute("meta", new PageMeta("Soft.", BASE_URL + "/img/k1/full", BASE_URL + "/articles/" + published.id(), true)));
     }
 
@@ -80,17 +80,25 @@ class ArticleControllerTest extends WebTestSupport {
         Article draft = article(me.id(), ArticleStatus.DRAFT);
         when(articles.get(draft.id(), me)).thenReturn(draft);
         when(articles.moreFromAuthor(draft, 3)).thenReturn(List.of());
-        mvc.perform(get("/articles/" + draft.id()).principal(principal)).andExpect(model().attribute("mine", true)).andExpect(model().attribute("canUnpublish", true))
+        mvc.perform(get("/articles/" + draft.id()).principal(principal)).andExpect(model().attribute("mine", true)).andExpect(model().attribute("canEdit", true)).andExpect(model().attribute("canUnpublish", true))
                 .andExpect(model().attribute("meta", new PageMeta("Soft.", null, BASE_URL + "/articles/" + draft.id(), false)));
     }
 
-    @Test void anAdminMayUnpublishAPublishedArticleButNotEditIt() throws Exception {
+    @Test void anAdminMayEditAndUnpublishAPublishedArticle() throws Exception {
         AppUser admin = AppUser.builder().id(randomUUID()).email("me@x.io").role(Role.ADMIN).build();
         signIn(admin);
         Article published = article(randomUUID(), ArticleStatus.PUBLISHED);
         when(articles.get(published.id(), admin)).thenReturn(published);
         when(articles.moreFromAuthor(published, 3)).thenReturn(List.of());
-        mvc.perform(get("/articles/" + published.id()).principal(principal)).andExpect(model().attribute("mine", false)).andExpect(model().attribute("canUnpublish", true));
+        mvc.perform(get("/articles/" + published.id()).principal(principal)).andExpect(model().attribute("mine", false)).andExpect(model().attribute("canEdit", true)).andExpect(model().attribute("canUnpublish", true));
+    }
+
+    @Test void anotherUserCannotEditOrUnpublish() throws Exception {
+        signIn(me);
+        Article published = article(randomUUID(), ArticleStatus.PUBLISHED);
+        when(articles.get(published.id(), me)).thenReturn(published);
+        when(articles.moreFromAuthor(published, 3)).thenReturn(List.of());
+        mvc.perform(get("/articles/" + published.id()).principal(principal)).andExpect(model().attribute("canEdit", false)).andExpect(model().attribute("canUnpublish", false));
     }
 
     @Test void anUnpublishedArticleCannotBeUnpublishedAgain() throws Exception {
@@ -120,7 +128,7 @@ class ArticleControllerTest extends WebTestSupport {
     @Test void onlyTheAuthorOpensTheEditor() throws Exception {
         signIn(me);
         UUID id = randomUUID();
-        when(articles.getForChange(id, me)).thenThrow(new ForbiddenException("Only the author can change this article."));
+        when(articles.getForChange(id, me)).thenThrow(new ForbiddenException("Only the author or an admin can change this article."));
         mvc.perform(get("/articles/" + id + "/edit").principal(principal)).andExpect(status().isForbidden());
     }
 
