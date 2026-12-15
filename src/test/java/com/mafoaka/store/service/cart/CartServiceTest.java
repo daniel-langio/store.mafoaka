@@ -98,4 +98,16 @@ class CartServiceTest {
         assertEquals(1, service.page(guest, null, 2, 2).size());
         assertEquals(2, service.page(guest, null, 1, 2).size());
     }
+
+    @Test void anUnlistedProductCannotBeAddedAndLeavesTheCartLines() {
+        UUID hiddenId = randomUUID(), shownId = randomUUID();
+        Product hidden = product(hiddenId).toBuilder().listed(false).build();
+        when(products.findById(hiddenId)).thenReturn(Optional.of(hidden));
+        when(products.findById(shownId)).thenReturn(Optional.of(product(shownId)));
+        Cart guest = new Cart();
+        assertThrows(NotFoundException.class, () -> service.add(guest, null, hiddenId));
+        service.add(guest, null, shownId);
+        guest.add(hiddenId, 1);
+        assertEquals(List.of(new CartLine(product(shownId), 1)), service.lines(guest, null));
+    }
 }

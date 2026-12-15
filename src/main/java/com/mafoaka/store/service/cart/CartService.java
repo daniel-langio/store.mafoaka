@@ -46,7 +46,7 @@ public class CartService {
     @Transactional
     public List<CartLine> lines(Cart guest, UUID userId) {
         return quantityByProductId(guest, userId).entrySet().stream()
-                .flatMap(e -> products.findById(e.getKey()).stream().map(p -> new CartLine(p, e.getValue()))).toList();
+                .flatMap(e -> products.findById(e.getKey()).filter(Product::listed).stream().map(p -> new CartLine(p, e.getValue()))).toList();
     }
 
     /** A page of the lines; page starts at 1. ponytail: pages slice the whole cart, fine for a cart that holds a few lines. */
@@ -62,7 +62,7 @@ public class CartService {
 
     @Transactional
     public CartLine add(Cart guest, UUID userId, UUID productId) {
-        Product product = products.findById(productId).orElseThrow(() -> new NotFoundException("Product " + productId + " does not exist."));
+        Product product = products.findById(productId).filter(Product::listed).orElseThrow(() -> new NotFoundException("Product " + productId + " does not exist."));
         if (userId == null) {
             guest.add(productId, 1);
             return new CartLine(product, guest.quantityByProductId().get(productId));

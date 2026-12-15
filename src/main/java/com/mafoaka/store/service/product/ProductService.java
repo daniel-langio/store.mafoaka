@@ -5,6 +5,8 @@ import com.mafoaka.store.exception.BadRequestException;
 import com.mafoaka.store.exception.ForbiddenException;
 import com.mafoaka.store.exception.NotFoundException;
 import com.mafoaka.store.model.product.Product;
+import com.mafoaka.store.model.product.ProductAction;
+import com.mafoaka.store.model.product.ProductActionResult;
 import com.mafoaka.store.model.product.ProductDraft;
 import com.mafoaka.store.model.product.ProductImage;
 import com.mafoaka.store.model.product.Upload;
@@ -40,21 +42,30 @@ public class ProductService {
 
     /** The products of a category; the "digital" category means the digital flag, whatever category the seller typed. */
     public List<Product> list(String category) {
-        if (category == null || category.isBlank()) return products.findAll();
-        if (category.equalsIgnoreCase("digital")) return products.findDigital();
-        return products.findByCategory(category);
+        List<Product> found = category == null || category.isBlank() ? products.findAll() : category.equalsIgnoreCase("digital") ? products.findDigital() : products.findByCategory(category);
+        return found.stream().filter(Product::listed).toList();
     }
 
-    /** A page of products ordered by name; the "digital" category means the digital flag and the query matches the name or the category. */
-    public List<Product> list(String category, UUID ownerId, String query, int page, int pageSize) {
+    /** A page of products ordered by name; the "digital" category means the digital flag and the query matches the name or the category. Unlisted products appear only to their seller or an admin, when listing that seller's products. */
+    public List<Product> list(String category, UUID ownerId, String query, AppUser viewer, int page, int pageSize) {
         boolean digitalOnly = category != null && category.equalsIgnoreCase("digital");
-        return products.findPage(digitalOnly || category == null || category.isBlank() ? null : category, digitalOnly, ownerId, trimmedOrNull(query), false, page, pageSize);
+        return products.findPage(digitalOnly || category == null || category.isBlank() ? null : category, digitalOnly, ownerId, trimmedOrNull(query),
+                ownerId != null && canManage(ownerId, viewer), page, pageSize);
     }
+
+    private boolean canManage(UUID ownerId, AppUser actor) { return actor != null && (actor.admin() || actor.id().equals(ownerId)); }
 
     private String trimmedOrNull(String text) { return text == null || text.isBlank() ? null : text.trim(); }
 
     public Product get(UUID productId) {
         return products.findById(productId).orElseThrow(() -> new NotFoundException("Product " + productId + " does not exist."));
+    }
+
+    /** A product that is not listed does not exist for anyone but its seller and the admins. */
+    public Product get(UUID productId, AppUser viewer) {
+        Product product = get(productId);
+        if (!product.listed() && !canManage(product.ownerId(), viewer)) throw new NotFoundException("Product " + productId + " does not exist.");
+        return product;
     }
 
     public Optional<Product> findById(UUID productId) { return products.findById(productId); }
@@ -66,13 +77,20 @@ public class ProductService {
         return trimmedOrNull(text) == null ? products.findByOwnerId(ownerId) : products.findByOwnerIdAndNameOrCategoryContaining(ownerId, text.trim());
     }
 
-    public List<Product> findAllById(Collection<UUID> productIds) { return products.findAllById(productIds); }
+    /** The listed products among the ids. */
+    public List<Product> findAllById(Collection<UUID> productIds) { return products.findAllById(productIds).stream().filter(Product::listed).toList(); }
+
+    /** The seller's products matching the text; unlisted ones only for the seller or an admin. */
+    public List<Product> findByOwnerId(UUID ownerId, String text, AppUser viewer) {
+        List<Product> found = findByOwnerId(ownerId, text);
+        return canManage(ownerId, viewer) ? found : found.stream().filter(Product::listed).toList();
+    }
 
     /** Same category first, topped up with other products. */
     public List<Product> similar(Product product) {
-        List<Product> similar = new ArrayList<>(products.findByCategory(product.category()).stream().filter(p -> !p.id().equals(product.id())).toList());
+        List<Product> similar = new ArrayList<>(products.findByCategory(product.category()).stream().filter(p -> p.listed() && !p.id().equals(product.id())).toList());
         if (similar.size() < SIMILAR_COUNT) products.findAll().stream()
-                .filter(p -> !p.id().equals(product.id()) && similar.stream().noneMatch(s -> s.id().equals(p.id())))
+                .filter(p -> p.listed() && !p.id().equals(product.id()) && similar.stream().noneMatch(s -> s.id().equals(p.id())))
                 .limit(SIMILAR_COUNT - similar.size()).forEach(similar::add);
         return similar.subList(0, Math.min(SIMILAR_COUNT, similar.size()));
     }
@@ -110,10 +128,39 @@ public class ProductService {
         return name.length() > MAX_FILE_NAME_LENGTH ? name.substring(name.length() - MAX_FILE_NAME_LENGTH) : name;
     }
 
+    public Product unlist(UUID productId, AppUser actor) { return setListed(productId, actor, false, "Only the seller or an admin can unlist this product."); }
+
+    public Product relist(UUID productId, AppUser actor) { return setListed(productId, actor, true, "Only the seller or an admin can relist this product."); }
+
+    /** The product saved with the flag: unlisting hides it and loses nothing. */
+    private Product setListed(UUID productId, AppUser actor, boolean listed, String forbidden) {
+        Product product = get(productId);
+        if (!canManage(product.ownerId(), actor)) throw new ForbiddenException(forbidden);
+        return product.listed() == listed ? product : products.save(product.toBuilder().listed(listed).build());
+    }
+
+    /** One result per distinct id, in order: a product that is missing or not the actor's is reported, never aborts the others. */
+    public List<ProductActionResult> apply(ProductAction action, List<UUID> productIds, AppUser actor) {
+        return productIds.stream().distinct().map(productId -> applyTo(action, productId, actor)).toList();
+    }
+
+    private ProductActionResult applyTo(ProductAction action, UUID productId, AppUser actor) {
+        try {
+            Product product = switch (action) {
+                case UNLIST -> unlist(productId, actor);
+                case RELIST -> relist(productId, actor);
+                case DELETE -> delete(productId, actor);
+            };
+            return new ProductActionResult(productId, action, product, null);
+        } catch (NotFoundException | ForbiddenException e) {
+            return new ProductActionResult(productId, action, null, e.getMessage());
+        }
+    }
+
     /** Removes the product from the carts and the favorites, then deletes it with its photos. Only the seller or an admin may. */
     public Product delete(UUID productId, AppUser actor) {
         Product product = get(productId);
-        if (!(actor.admin() || actor.id().equals(product.ownerId()))) throw new ForbiddenException("Only the seller or an admin can delete this product.");
+        if (!canManage(product.ownerId(), actor)) throw new ForbiddenException("Only the seller or an admin can delete this product.");
         cartItems.deleteByProductId(productId);
         favorites.deleteByProductId(productId);
         products.delete(product);

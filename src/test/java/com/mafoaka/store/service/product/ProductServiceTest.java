@@ -9,6 +9,8 @@ import com.mafoaka.store.exception.BadRequestException;
 import com.mafoaka.store.exception.ForbiddenException;
 import com.mafoaka.store.exception.NotFoundException;
 import com.mafoaka.store.model.product.Product;
+import com.mafoaka.store.model.product.ProductAction;
+import com.mafoaka.store.model.product.ProductActionResult;
 import com.mafoaka.store.model.product.ProductDraft;
 import com.mafoaka.store.model.product.ProductImage;
 import com.mafoaka.store.model.product.Upload;
@@ -173,10 +175,10 @@ class ProductServiceTest {
         when(products.findPage("Home", false, ownerId, "lamp", false, 2, 10)).thenReturn(page);
         when(products.findPage(null, true, null, null, false, 1, 20)).thenReturn(page);
         when(products.findPage(null, false, null, null, false, 1, 20)).thenReturn(page);
-        assertEquals(page, service.list("Home", ownerId, " lamp ", 2, 10));
-        assertEquals(page, service.list("Digital", null, "", 1, 20));
-        assertEquals(page, service.list(" ", null, " ", 1, 20));
-        assertEquals(page, service.list(null, null, null, 1, 20));
+        assertEquals(page, service.list("Home", ownerId, " lamp ", null, 2, 10));
+        assertEquals(page, service.list("Digital", null, "", null, 1, 20));
+        assertEquals(page, service.list(" ", null, " ", null, 1, 20));
+        assertEquals(page, service.list(null, null, null, null, 1, 20));
     }
 
     @Test void findsASellersProductsByNameOrCategoryWhenTheTextIsNotBlank() {
@@ -187,5 +189,117 @@ class ProductServiceTest {
         assertEquals(owned, service.findByOwnerId(ownerId, null));
         assertEquals(owned, service.findByOwnerId(ownerId, "  "));
         assertEquals(matching, service.findByOwnerId(ownerId, " zine "));
+    }
+
+    private AppUser admin() { return AppUser.builder().id(randomUUID()).role(Role.ADMIN).build(); }
+
+    private Product owned(UUID ownerId, boolean listed) {
+        Product product = Product.builder().id(randomUUID()).ownerId(ownerId).category("Home").listed(listed).build();
+        when(products.findById(product.id())).thenReturn(Optional.of(product));
+        return product;
+    }
+
+    @Test void publicListsKeepOnlyListedProducts() {
+        Product shown = product("Home"), hidden = product("Home").toBuilder().listed(false).build();
+        when(products.findAll()).thenReturn(List.of(shown, hidden));
+        when(products.findByCategory("Home")).thenReturn(List.of(shown, hidden));
+        when(products.findDigital()).thenReturn(List.of(hidden));
+        assertEquals(List.of(shown), service.list(null));
+        assertEquals(List.of(shown), service.list("Home"));
+        assertEquals(List.of(), service.list("digital"));
+        when(products.findAllById(List.of(shown.id(), hidden.id()))).thenReturn(List.of(shown, hidden));
+        assertEquals(List.of(shown), service.findAllById(List.of(shown.id(), hidden.id())));
+        Product current = product("Home");
+        when(products.findByCategory("Home")).thenReturn(List.of(current, shown, hidden));
+        assertEquals(List.of(shown), service.similar(current));
+    }
+
+    @Test void aPageIncludesUnlistedProductsOnlyForTheirSellerOrAnAdmin() {
+        UUID ownerId = randomUUID();
+        AppUser seller = AppUser.builder().id(ownerId).build();
+        List<Product> page = List.of(product("Home"));
+        when(products.findPage(null, false, ownerId, null, true, 1, 20)).thenReturn(page);
+        when(products.findPage(null, false, ownerId, null, false, 1, 20)).thenReturn(List.of());
+        assertEquals(page, service.list(null, ownerId, null, seller, 1, 20));
+        assertEquals(page, service.list(null, ownerId, null, admin(), 1, 20));
+        assertEquals(List.of(), service.list(null, ownerId, null, AppUser.builder().id(randomUUID()).build(), 1, 20));
+        assertEquals(List.of(), service.list(null, ownerId, null, null, 1, 20));
+        when(products.findPage(null, false, null, null, false, 1, 20)).thenReturn(List.of());
+        assertEquals(List.of(), service.list(null, null, null, admin(), 1, 20));
+    }
+
+    @Test void anUnlistedProductDoesNotExistForAnyoneButItsSellerAndAdmins() {
+        UUID ownerId = randomUUID();
+        AppUser seller = AppUser.builder().id(ownerId).build();
+        Product hidden = owned(ownerId, false), shown = owned(ownerId, true);
+        assertSame(shown, service.get(shown.id(), null));
+        assertSame(hidden, service.get(hidden.id(), seller));
+        assertSame(hidden, service.get(hidden.id(), admin()));
+        assertEquals("Product " + hidden.id() + " does not exist.", assertThrows(NotFoundException.class, () -> service.get(hidden.id(), null)).getMessage());
+        assertThrows(NotFoundException.class, () -> service.get(hidden.id(), AppUser.builder().id(randomUUID()).build()));
+    }
+
+    @Test void aSellersProductsHideTheUnlistedOnesFromOthers() {
+        UUID ownerId = randomUUID();
+        Product shown = product("Home"), hidden = product("Home").toBuilder().listed(false).build();
+        when(products.findByOwnerId(ownerId)).thenReturn(List.of(shown, hidden));
+        assertEquals(List.of(shown, hidden), service.findByOwnerId(ownerId, "", AppUser.builder().id(ownerId).build()));
+        assertEquals(List.of(shown, hidden), service.findByOwnerId(ownerId, "", admin()));
+        assertEquals(List.of(shown), service.findByOwnerId(ownerId, "", null));
+        assertEquals(List.of(shown), service.findByOwnerId(ownerId, "", AppUser.builder().id(randomUUID()).build()));
+    }
+
+    @Test void theSellerUnlistsAndRelistsTheirProductWithoutLosingIt() {
+        UUID ownerId = randomUUID();
+        AppUser seller = AppUser.builder().id(ownerId).build();
+        Product shown = owned(ownerId, true), hidden = owned(ownerId, false);
+        when(products.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+        assertFalse(service.unlist(shown.id(), seller).listed());
+        assertTrue(service.relist(hidden.id(), admin()).listed());
+        assertSame(shown, service.relist(shown.id(), seller));
+        assertSame(hidden, service.unlist(hidden.id(), seller));
+        verify(products, times(2)).save(any(Product.class));
+        verify(products, never()).delete(any());
+    }
+
+    @Test void nobodyElseUnlistsOrRelistsAProduct() {
+        Product shown = owned(randomUUID(), true), hidden = owned(randomUUID(), false);
+        AppUser other = AppUser.builder().id(randomUUID()).build();
+        assertEquals("Only the seller or an admin can unlist this product.", assertThrows(ForbiddenException.class, () -> service.unlist(shown.id(), other)).getMessage());
+        assertEquals("Only the seller or an admin can relist this product.", assertThrows(ForbiddenException.class, () -> service.relist(hidden.id(), other)).getMessage());
+        assertThrows(NotFoundException.class, () -> service.unlist(randomUUID(), admin()));
+        verify(products, never()).save(any(Product.class));
+    }
+
+    @Test void aBatchGivesOneResultPerDistinctProductAndReportsTheOnesItCannotDo() {
+        UUID ownerId = randomUUID();
+        AppUser seller = AppUser.builder().id(ownerId).build();
+        Product mine = owned(ownerId, true), theirs = owned(randomUUID(), true);
+        UUID missing = randomUUID();
+        when(products.findById(missing)).thenReturn(Optional.empty());
+        when(products.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+        List<ProductActionResult> results = service.apply(ProductAction.UNLIST, List.of(mine.id(), theirs.id(), missing, mine.id()), seller);
+        assertEquals(3, results.size());
+        assertFalse(results.get(0).product().listed());
+        assertNull(results.get(0).error());
+        assertEquals("Only the seller or an admin can unlist this product.", results.get(1).error());
+        assertNull(results.get(1).product());
+        assertEquals("Product " + missing + " does not exist.", results.get(2).error());
+        assertEquals(List.of(mine.id(), theirs.id(), missing), results.stream().map(ProductActionResult::productId).toList());
+    }
+
+    @Test void aBatchRelistsAndDeletes() {
+        UUID ownerId = randomUUID();
+        AppUser seller = AppUser.builder().id(ownerId).build();
+        Product hidden = owned(ownerId, false);
+        when(products.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+        assertTrue(service.apply(ProductAction.RELIST, List.of(hidden.id()), seller).get(0).product().listed());
+        when(images.findByProductId(hidden.id())).thenReturn(List.of());
+        ProductActionResult deleted = service.apply(ProductAction.DELETE, List.of(hidden.id()), seller).get(0);
+        assertEquals(ProductAction.DELETE, deleted.action());
+        assertSame(hidden, deleted.product());
+        verify(products).delete(hidden);
+        Product others = owned(randomUUID(), true);
+        assertEquals("Only the seller or an admin can delete this product.", service.apply(ProductAction.DELETE, List.of(others.id()), seller).get(0).error());
     }
 }
