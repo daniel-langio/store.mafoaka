@@ -67,7 +67,7 @@ class ShopController {
         m.addAttribute("products", products.list(category));
         m.addAttribute("favIds", favoriteIds(me));
         SiteSettings site = (SiteSettings) m.getAttribute("site");
-        if (site.heroProduct() && site.heroProductId() != null) products.findById(site.heroProductId()).ifPresent(h -> m.addAttribute("heroProduct", h));
+        if (site.heroProduct() && site.heroProductId() != null) products.findById(site.heroProductId()).filter(Product::listed).ifPresent(h -> m.addAttribute("heroProduct", h));
         m.addAttribute("ajaxNav", true);
         if (category != null && !category.isBlank()) m.addAttribute("currentCategory", category);
         return "index";
@@ -75,8 +75,8 @@ class ShopController {
 
     @GetMapping("/products/{id}")
     String detail(@PathVariable UUID id, Model m, HttpSession s, Principal p) {
-        Product product = products.get(id);
         AppUser me = layout.fill(m, s, p);
+        Product product = products.get(id, me);
         m.addAttribute("images", products.gallery(product));
         m.addAttribute("product", product);
         m.addAttribute("seller", product.ownerId() == null ? null : users.findById(product.ownerId()).orElse(null));

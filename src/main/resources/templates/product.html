@@ -4,6 +4,7 @@
 <body>
 <div th:replace="~{layout :: header}"></div>
 <main id="main" class="page">
+  <p class="notice" th:unless="${product.listed}">Unlisted: only you and admins can see this product.</p>
   <p class="crumbs"><a th:href="@{/}">All products</a> / <a th:href="@{/(category=${product.category})}" th:text="${product.category}">Category</a></p>
   <section class="detail">
     <div class="gallery" data-gallery th:if="${!images.isEmpty()}">
@@ -35,7 +36,7 @@
           <span th:if="${seller == null}">MAFOAKA</span>
         </li>
       </ul>
-      <button class="btn solid" th:attr="hx-post=@{/cart/add/{id}(id=${product.id})},data-id=${product.id},data-name=${product.name},data-price=${product.price}" hx-target="#cart" hx-swap="innerHTML">ADD TO CART</button>
+      <button class="btn solid" th:if="${product.listed}" th:attr="hx-post=@{/cart/add/{id}(id=${product.id})},data-id=${product.id},data-name=${product.name},data-price=${product.price}" hx-target="#cart" hx-swap="innerHTML">ADD TO CART</button>
     </div>
   </section>
   <th:block th:unless="${similar.isEmpty()}">

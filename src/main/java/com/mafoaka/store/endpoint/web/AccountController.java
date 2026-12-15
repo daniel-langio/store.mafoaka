@@ -1,7 +1,11 @@
 package com.mafoaka.store.endpoint.web;
 
 import com.mafoaka.store.endpoint.CurrentUser;
+import com.mafoaka.store.endpoint.rest.mapper.ProductActionMapper;
 import com.mafoaka.store.endpoint.rest.mapper.ProductMapper;
+import com.mafoaka.store.endpoint.rest.model.product.CreateProductActions;
+import com.mafoaka.store.endpoint.rest.validator.product.ProductActionsValidator;
+import com.mafoaka.store.model.product.ProductActionResult;
 import com.mafoaka.store.endpoint.rest.model.product.CreateProduct;
 import com.mafoaka.store.endpoint.rest.validator.product.CreateProductValidator;
 import com.mafoaka.store.exception.BadGatewayException;
@@ -16,6 +20,8 @@ import jakarta.servlet.http.HttpSession;
 import java.math.BigDecimal;
 import java.security.Principal;
 import java.util.List;
+import java.util.Objects;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.stereotype.Controller;
@@ -23,7 +29,9 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.util.UriComponentsBuilder;
 import org.springframework.web.multipart.MultipartFile;
 
 /** Profile, favorites, publishing and deleting products. */
@@ -35,12 +43,14 @@ class AccountController {
     private final CurrentUser currentUser;
     private final CreateProductValidator validator;
     private final ProductMapper mapper;
+    private final ProductActionsValidator actionsValidator;
+    private final ProductActionMapper actionMapper;
     private final Layout layout;
 
     AccountController(ProductService products, UserService users, FavoriteService favorites, CurrentUser currentUser,
-                      CreateProductValidator validator, ProductMapper mapper, Layout layout) {
+                      CreateProductValidator validator, ProductMapper mapper, ProductActionsValidator actionsValidator, ProductActionMapper actionMapper, Layout layout) {
         this.products = products; this.users = users; this.favorites = favorites; this.currentUser = currentUser;
-        this.validator = validator; this.mapper = mapper; this.layout = layout;
+        this.validator = validator; this.mapper = mapper; this.actionsValidator = actionsValidator; this.actionMapper = actionMapper; this.layout = layout;
     }
 
     private static final String PRODUCT_GRID = "fragments :: userGrid(items=${items},oob=true)";
@@ -54,11 +64,11 @@ class AccountController {
         m.addAttribute("noun", "product");
         String text = q == null ? "" : q.trim();
         m.addAttribute("q", text);
-        m.addAttribute("items", products.findByOwnerId(owner.id(), text));
+        m.addAttribute("items", products.findByOwnerId(owner.id(), text, me));
         boolean own = me != null && me.id().equals(owner.id());
         m.addAttribute("mine", own);
         m.addAttribute("favIds", favoriteIds);
-        m.addAttribute("showDelete", true);
+        m.addAttribute("manage", me != null && (me.admin() || me.id().equals(owner.id())));
         return own;
     }
 
@@ -151,6 +161,21 @@ class AccountController {
             m.addAttribute("delivery", delivery.trim()); m.addAttribute("description", description.trim());
             return "sell";
         }
+    }
+
+    /** Unlists, relists or deletes the checked products of a seller; htmx gets the refreshed grid, a plain form is sent back to the page. */
+    @PostMapping("/products/actions")
+    String actions(@RequestParam String action, @RequestParam(name = "ids", required = false) List<UUID> ids, @RequestParam UUID ownerId,
+                   @RequestParam(required = false) String q, @RequestHeader(name = "HX-Request", required = false) String htmx, Model m, Principal p) {
+        AppUser me = currentUser.require(p);
+        CreateProductActions request = new CreateProductActions(action, ids == null ? List.of() : ids);
+        actionsValidator.validate(request);
+        String error = products.apply(actionMapper.toDomain(request), request.productIds(), me).stream().map(ProductActionResult::error).filter(Objects::nonNull).findFirst().orElse(null);
+        String userPath = me.id().equals(ownerId) ? "/profile" : "/users/" + ownerId;
+        if (htmx == null) return "redirect:" + UriComponentsBuilder.fromPath(userPath).queryParamIfPresent("q", Optional.ofNullable(q).filter(text -> !text.isBlank())).build().encode().toUriString();
+        productsModel(owner(ownerId), me, userPath, q, m);
+        m.addAttribute("error", error);
+        return PRODUCT_GRID;
     }
 
     @PostMapping("/products/{id}/delete")

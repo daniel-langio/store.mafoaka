@@ -1,0 +1,52 @@
+package com.mafoaka.store.endpoint.web;
+
+import static org.junit.jupiter.api.Assertions.assertFalse;
+import static org.junit.jupiter.api.Assertions.assertTrue;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import org.junit.jupiter.api.Test;
+
+class ProductManageTemplatesTest {
+    private String resource(String path) throws IOException { return Files.readString(Path.of("src/main/resources", path), StandardCharsets.UTF_8); }
+
+    @Test void aManagedCardUnlistsOrRelistsInOneClickAndKeepsDeleteInAMenuThatAsksFirst() throws IOException {
+        String fragments = resource("templates/fragments.html");
+        assertTrue(fragments.contains("th:text=\"${p.listed} ? 'UNLIST' : 'RELIST'\""));
+        assertTrue(fragments.contains("<details class=\"menu\">"));
+        int menu = fragments.indexOf("<details class=\"menu\">"), delete = fragments.indexOf("<button class=\"btn danger\">DELETE</button>");
+        assertTrue(delete > menu && delete < fragments.indexOf("</details>", menu));
+        assertTrue(fragments.contains("th:attr=\"data-confirm='Delete ' + ${p.name} + '? This cannot be undone.'\""));
+        assertFalse(fragments.contains("showDelete"));
+    }
+
+    @Test void anUnlistedCardStatesItInTextAndCannotBeBought() throws IOException {
+        String fragments = resource("templates/fragments.html");
+        assertTrue(fragments.contains("<p th:unless=\"${p.listed}\"><span class=\"badge\">UNLISTED</span></p>"));
+        assertTrue(fragments.contains("<button class=\"btn\" th:if=\"${p.listed}\" th:attr=\"hx-post=@{/cart/add/{id}(id=${p.id})}"));
+        assertTrue(resource("templates/product.html").contains("<p class=\"notice\" th:unless=\"${product.listed}\">Unlisted: only you and admins can see this product.</p>"));
+    }
+
+    @Test void theSelectToolbarCountsAndOffersTheThreeActionsForTheCheckedProducts() throws IOException {
+        String fragments = resource("templates/fragments.html");
+        assertTrue(fragments.contains("data-select-toggle aria-pressed=\"false\" aria-controls=\"bulk\">SELECT</button>"));
+        assertTrue(fragments.contains("role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"><span data-selected-count>0</span> selected</p>"));
+        assertTrue(fragments.contains("data-select-all>SELECT ALL</button>"));
+        for (String action : new String[]{"unlist", "relist", "delete"}) assertTrue(fragments.contains("name=\"action\" value=\"" + action + "\""), action);
+        assertTrue(fragments.contains("hx-include=\"#q\""));
+        assertTrue(fragments.contains("<label class=\"pick\" th:if=\"${manage}\"><input type=\"checkbox\" name=\"ids\" th:value=\"${p.id}\" form=\"bulk\"> <span>Select<span class=\"sr-only\""));
+        assertTrue(fragments.contains("th:with=\"manage=false\""));
+    }
+
+    @Test void theScriptKeepsSelectModeAcrossSwapsConfirmsTheCountAndClosesMenusWithEscape() throws IOException {
+        String script = resource("static/site.js");
+        assertTrue(script.contains("htmx:beforeSwap"));
+        assertTrue(script.contains("b.checked = keptSelection.has(b.value)"));
+        assertTrue(script.contains("\"Delete \" + count + (count === 1 ? \" product\" : \" products\") + \"? This cannot be undone.\""));
+        assertTrue(script.contains("e.key === \"Escape\" && open"));
+        assertTrue(script.contains("setSelectMode(false);"));
+        assertTrue(script.contains("document.documentElement.classList.add(\"js\")"));
+    }
+}

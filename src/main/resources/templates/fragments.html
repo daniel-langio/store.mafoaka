@@ -3,14 +3,30 @@
 <body>
 <div th:fragment="grid(items)" class="grid">
   <article class="card" th:each="p : ${items}" th:attr="data-search=${#strings.toLowerCase(p.name + '|' + (p.category ?: ''))}">
+    <label class="pick" th:if="${manage}"><input type="checkbox" name="ids" th:value="${p.id}" form="bulk"> <span>Select<span class="sr-only" th:text="' ' + ${p.name}"></span></span></label>
     <a class="img" tabindex="-1" aria-hidden="true" th:href="@{/products/{id}(id=${p.id})}" th:style="${p.imageKey == null} ? ('background:' + ${p.color})"><img th:if="${p.imageKey != null}" th:src="${p.thumbUrl}" alt="" loading="lazy"><span th:if="${p.imageKey == null}" aria-hidden="true">M</span></a>
     <small th:if="${p.digital}" class="tag">DIGITAL</small>
-    <div th:replace="~{fragments :: heart(${p}, ${favIds.contains(p.id)})}"></div>
+    <th:block th:if="${p.listed}"><div th:replace="~{fragments :: heart(${p}, ${favIds.contains(p.id)})}"></div></th:block>
     <div class="meta"><a th:href="@{/products/{id}(id=${p.id})}" th:text="${#strings.toUpperCase(p.name)}"></a><span th:text="${#numbers.formatInteger(p.price,1,'WHITESPACE')} + ' Ar'"></span></div>
-    <button class="btn" th:attr="hx-post=@{/cart/add/{id}(id=${p.id})},data-id=${p.id},data-name=${p.name},data-price=${p.price}" hx-target="#cart" hx-swap="innerHTML">ADD TO CART</button>
-    <form th:if="${showDelete != null and me != null and (me.admin or p.ownerId == me.id)}" th:action="@{/products/{id}/delete(id=${p.id})}" th:attr="data-confirm='Delete ' + ${p.name} + '? This cannot be undone.'" method="post">
-      <button class="btn danger">DELETE</button>
-    </form>
+    <p th:unless="${p.listed}"><span class="badge">UNLISTED</span></p>
+    <button class="btn" th:if="${p.listed}" th:attr="hx-post=@{/cart/add/{id}(id=${p.id})},data-id=${p.id},data-name=${p.name},data-price=${p.price}" hx-target="#cart" hx-swap="innerHTML">ADD TO CART</button>
+    <th:block th:if="${manage}">
+      <form th:action="@{/products/actions}" method="post" th:attr="hx-post=@{/products/actions}" hx-target="#grid" hx-swap="innerHTML" hx-indicator="#panel">
+        <input type="hidden" name="action" th:value="${p.listed} ? 'unlist' : 'relist'">
+        <input type="hidden" name="ids" th:value="${p.id}">
+        <input type="hidden" name="ownerId" th:value="${owner.id}">
+        <input type="hidden" name="q" th:value="${q}">
+        <button class="btn" th:text="${p.listed} ? 'UNLIST' : 'RELIST'">UNLIST</button>
+      </form>
+      <details class="menu">
+        <summary class="btn"><span>MORE<span class="sr-only" th:text="' actions for ' + ${p.name}"></span></span></summary>
+        <div class="menu-list">
+          <form th:action="@{/products/{id}/delete(id=${p.id})}" th:attr="data-confirm='Delete ' + ${p.name} + '? This cannot be undone.'" method="post">
+            <button class="btn danger">DELETE</button>
+          </form>
+        </div>
+      </details>
+    </th:block>
   </article>
   <p class="muted empty" th:if="${items.isEmpty()}">No products here yet. <a th:href="@{/}">SEE ALL PRODUCTS</a></p>
 </div>
@@ -26,13 +42,29 @@
   <span hidden th:attr="data-panel-tab=${tab}"></span>
   <a th:if="${mine and tab != 'articles'}" class="btn inline" th:href="@{/products/new}">PUBLISH A PRODUCT</a>
   <a th:if="${mine and tab == 'articles'}" class="btn inline" th:href="@{/articles/new}">WRITE AN ARTICLE</a>
+  <th:block th:if="${manage and tab != 'articles'}">
+    <button type="button" class="btn inline js-only" data-select-toggle aria-pressed="false" aria-controls="bulk">SELECT</button>
+    <form id="bulk" class="bulk" hidden th:action="@{/products/actions}" method="post" th:attr="hx-post=@{/products/actions}" hx-target="#grid" hx-swap="innerHTML" hx-indicator="#panel" hx-include="#q">
+      <input type="hidden" name="ownerId" th:value="${owner.id}">
+      <p class="muted" role="status" aria-live="polite" aria-atomic="true"><span data-selected-count>0</span> selected</p>
+      <button type="button" class="btn inline" data-select-all>SELECT ALL</button>
+      <details class="menu">
+        <summary class="btn inline">ACTIONS</summary>
+        <div class="menu-list">
+          <button class="btn" name="action" value="unlist" disabled>UNLIST</button>
+          <button class="btn" name="action" value="relist" disabled>RELIST</button>
+          <button class="btn danger" name="action" value="delete" disabled>DELETE</button>
+        </div>
+      </details>
+    </form>
+  </th:block>
   <h2 class="sr-only" th:text="${tab == 'articles'} ? 'ARTICLES' : 'PRODUCTS'">PRODUCTS</h2>
   <th:block th:if="${tab == 'articles'}"><div id="grid" th:insert="~{fragments :: userArticles(${items}, false)}"></div></th:block>
   <th:block th:unless="${tab == 'articles'}"><div id="grid" th:insert="~{fragments :: userGrid(${items}, false)}"></div></th:block>
   <th:block th:if="${mine and tab != 'articles'}">
     <h2>FAVORITES</h2>
     <p class="muted" th:if="${favorites.isEmpty()}">No favorites yet. Tap ♡ on a product, or <a th:href="@{/}">SEE ALL PRODUCTS</a>.</p>
-    <div th:unless="${favorites.isEmpty()}" th:insert="~{fragments :: grid(${favorites})}"></div>
+    <th:block th:unless="${favorites.isEmpty()}" th:with="manage=false"><div th:insert="~{fragments :: grid(${favorites})}"></div></th:block>
   </th:block>
 </th:block>
 
@@ -43,6 +75,7 @@
 </th:block>
 
 <th:block th:fragment="userGrid(items, oob)">
+  <p class="err" role="alert" th:if="${error != null}" th:text="${error}"></p>
   <span th:if="${oob}" id="result-count" hx-swap-oob="true" th:attr="data-noun=${noun}" th:text="${items.size()} + ' ' + ${noun} + (${items.size() == 1} ? '' : 's')"></span>
   <p class="muted" th:if="${items.isEmpty() and !#strings.isEmpty(q)}">No product matches "<span th:text="${q}"></span>". <a th:href="${userPath}" th:attr="hx-get=${userPath}" hx-target="#grid" hx-push-url="true" data-clear>Clear search</a></p>
   <p class="muted" th:if="${items.isEmpty() and #strings.isEmpty(q)}">Nothing published yet. <a th:if="${mine}" th:href="@{/products/new}">PUBLISH A PRODUCT</a></p>

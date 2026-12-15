@@ -135,6 +135,21 @@ a.img{text-decoration:none}
 .toast{position:fixed;left:var(--space-4);right:var(--space-4);bottom:var(--space-4);z-index:var(--z-toast);display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-4);align-items:center;justify-content:space-between;max-width:var(--w-wide);margin:auto;padding:var(--space-2) var(--space-4);background:var(--bg);border:var(--border-w-strong) solid var(--danger)}
 .toast .err{margin:0}
 
+/* select mode and the card menu of a seller's products */
+html:not(.js) .js-only,.pick{display:none}
+body[data-select] .pick{display:flex}
+.pick{position:absolute;top:var(--space-2);left:var(--space-2);z-index:1;align-items:center;gap:var(--space-2);min-height:var(--target);padding:0 var(--space-3);background:var(--overlay-light);font-size:var(--fs-3);letter-spacing:var(--track-1)}
+.pick input{width:var(--space-5);height:var(--space-5)}
+.bulk{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-3) var(--space-4);margin:var(--space-3) 0;padding:var(--space-3) var(--space-4);border:var(--border-w) solid var(--border-strong)}
+.bulk .muted{margin:0}
+.menu{margin-top:var(--space-2)}
+.menu summary{display:flex;align-items:center;justify-content:center;list-style:none;cursor:pointer}
+.menu summary::-webkit-details-marker{display:none}
+.menu summary.btn.inline{display:inline-flex}
+.menu-list{display:grid;gap:var(--space-2);margin-top:var(--space-2)}.menu-list form{margin:0}.menu-list .btn.danger{margin:0}
+.card .badge{display:inline-block}
+.notice{margin-bottom:var(--space-4);padding:var(--space-3) var(--space-4);border:var(--border-w-strong) solid var(--border-strong)}
+
 /* announcement bar, header, footer */
 .bar{background:var(--brand);color:var(--fg-inverse);text-align:center;padding:var(--space-2);letter-spacing:var(--track-3);font-size:var(--fs-3)}
 header{position:relative;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:var(--space-4) var(--gutter);border-bottom:var(--border-w) solid var(--border)}
@@ -166,7 +181,6 @@ footer{margin:auto 0 0;background:var(--surface-inverse);color:var(--on-inverse)
 /* ---------- 4. PAGES ---------- */
 /* article reading page: 680px measure, 18px/1.65 body */
 .article{max-width:var(--w-article);margin:0 auto}
-.notice{margin-bottom:var(--space-4);padding:var(--space-3) var(--space-4);border:var(--border-w-strong) solid var(--border-strong)}
 .article .tag{position:static;display:inline-block}
 .article h1{margin:var(--space-4) 0}
 .byline{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-4);margin-bottom:var(--space-5);color:var(--fg-muted)}

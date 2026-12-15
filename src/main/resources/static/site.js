@@ -1,3 +1,4 @@
+document.documentElement.classList.add("js");
 const $ = id => document.getElementById(id);
 const drawer = $("drawer");
 const cartButton = document.querySelector("[data-cart]");
@@ -169,7 +170,12 @@ function filterCards() {
   const cards = [...searchGrid.querySelectorAll(".card[data-search]")];
   if (!cards.length) return;
   let shown = 0;
-  cards.forEach(c => { c.hidden = !c.dataset.search.includes(term); if (!c.hidden) shown++; });
+  cards.forEach(c => {
+    c.hidden = !c.dataset.search.includes(term);
+    if (!c.hidden) shown++;
+    else { const box = c.querySelector(".pick input"); if (box) box.checked = false; }
+  });
+  syncSelection();
   const count = $("result-count");
   // a paged list shows its server total again once the field is empty; the pager waits for the server result while filtering
   if (count) count.textContent = plural(term || !count.dataset.total ? shown : +count.dataset.total);
@@ -195,9 +201,57 @@ document.addEventListener("click", e => {
   if (input && e.target.closest?.("[data-clear]")) { input.value = ""; input.focus(); }
 });
 
+// select mode on the Products tab: checkboxes on the cards and a toolbar that acts on the checked products only
+const checkedBoxes = () => [...document.querySelectorAll("#grid .pick input:checked")];
+function syncSelection() {
+  const bulk = $("bulk");
+  if (!bulk) return;
+  const count = checkedBoxes().length;
+  bulk.querySelector("[data-selected-count]").textContent = count;
+  bulk.querySelectorAll("[name=action]").forEach(b => { b.disabled = count === 0; });
+}
+function setSelectMode(on) {
+  if (on) document.body.dataset.select = "on"; else delete document.body.dataset.select;
+  document.querySelector("[data-select-toggle]")?.setAttribute("aria-pressed", on);
+  const bulk = $("bulk");
+  if (bulk) bulk.hidden = !on;
+  if (!on) document.querySelectorAll("#grid .pick input").forEach(b => { b.checked = false; });
+  syncSelection();
+}
+let keptSelection = new Set();
+document.addEventListener("click", e => {
+  if (e.target.closest("[data-select-toggle]")) setSelectMode(document.body.dataset.select !== "on");
+  else if (e.target.closest("[data-select-all]")) {
+    document.querySelectorAll("#grid .card:not([hidden]) .pick input").forEach(b => { b.checked = true; });
+    syncSelection();
+  } else if (e.target.closest("#bulk .menu-list button")) e.target.closest("details").open = false;
+});
+document.addEventListener("click", e => {
+  const del = e.target.closest("#bulk [name=action][value=delete]");
+  if (!del) return;
+  const count = checkedBoxes().length;
+  if (!confirm("Delete " + count + (count === 1 ? " product" : " products") + "? This cannot be undone.")) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+document.addEventListener("change", e => { if (e.target.closest?.(".pick")) syncSelection(); });
+// a search or an action swaps the grid: the mode stays on and the checked products that are still shown stay checked
+document.body.addEventListener("htmx:beforeSwap", e => {
+  if (e.detail.target?.id !== "grid") return;
+  keptSelection = e.detail.requestConfig?.elt?.id === "bulk" ? new Set() : new Set(checkedBoxes().map(b => b.value));
+});
+document.body.addEventListener("htmx:afterSwap", e => {
+  if (e.target.id !== "grid") return;
+  document.querySelectorAll("#grid .pick input").forEach(b => { b.checked = keptSelection.has(b.value); });
+  syncSelection();
+});
+document.addEventListener("keydown", e => {
+  const open = document.querySelector("details.menu[open]");
+  if (e.key === "Escape" && open) { open.open = false; open.querySelector("summary").focus(); }
+});
+
 // user page tabs: htmx swaps the panel and the search form; the tab links keep the focus and only their marker moves
 document.body.addEventListener("htmx:afterSwap", e => {
   if (e.target.id !== "panel") return;
+  setSelectMode(false);
   const tab = e.target.querySelector("[data-panel-tab]")?.dataset.panelTab;
   document.querySelectorAll(".tabs a[data-tab]").forEach(a => {
     if (a.dataset.tab === tab) a.setAttribute("aria-current", "page");

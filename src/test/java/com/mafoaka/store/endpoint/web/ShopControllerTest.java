@@ -59,15 +59,15 @@ class ShopControllerTest extends WebTestSupport {
     @Test void detailShowsTheProductItsSellerAndSimilarProducts() throws Exception {
         UUID id = randomUUID(), ownerId = randomUUID();
         Product product = product(id).toBuilder().ownerId(ownerId).build();
-        when(products.get(id)).thenReturn(product);
+        when(products.get(id, null)).thenReturn(product);
         when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().displayName("Seller").build()));
         mvc.perform(get("/products/" + id)).andExpect(content().string("view:product")).andExpect(model().attributeExists("seller", "images", "similar"));
     }
 
     @Test void detailOfAProductWithoutSellerAndOfAnUnknownProduct() throws Exception {
         UUID id = randomUUID(), missing = randomUUID();
-        when(products.get(id)).thenReturn(product(id));
-        when(products.get(missing)).thenThrow(new NotFoundException("none"));
+        when(products.get(id, null)).thenReturn(product(id));
+        when(products.get(missing, null)).thenThrow(new NotFoundException("none"));
         mvc.perform(get("/products/" + id)).andExpect(model().attribute("seller", (Object) null));
         mvc.perform(get("/products/" + missing)).andExpect(status().isNotFound());
     }

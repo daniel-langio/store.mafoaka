@@ -8,11 +8,15 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.mafoaka.store.endpoint.rest.mapper.ProductActionMapper;
 import com.mafoaka.store.endpoint.rest.mapper.ProductMapper;
+import com.mafoaka.store.endpoint.rest.validator.product.ProductActionsValidator;
 import com.mafoaka.store.endpoint.rest.validator.product.CreateProductValidator;
 import com.mafoaka.store.exception.BadGatewayException;
 import com.mafoaka.store.exception.NotFoundException;
 import com.mafoaka.store.model.product.Product;
+import com.mafoaka.store.model.product.ProductAction;
+import com.mafoaka.store.model.product.ProductActionResult;
 import com.mafoaka.store.model.product.ProductDraft;
 import com.mafoaka.store.model.user.AppUser;
 import com.mafoaka.store.service.FavoriteService;
@@ -30,7 +34,7 @@ class AccountControllerTest extends WebTestSupport {
     private final ProductService products = mock(ProductService.class);
     private final UserService users = mock(UserService.class);
     private final FavoriteService favorites = mock(FavoriteService.class);
-    private final MockMvc mvc = mvc(new AccountController(products, users, favorites, currentUser, new CreateProductValidator(), new ProductMapper(), layout));
+    private final MockMvc mvc = mvc(new AccountController(products, users, favorites, currentUser, new CreateProductValidator(), new ProductMapper(), new ProductActionsValidator(), new ProductActionMapper(), layout));
     private final AppUser me = AppUser.builder().id(randomUUID()).email("me@x.io").build();
 
     @Test void profileListsMyProductsAndMyFavorites() throws Exception {
@@ -57,7 +61,7 @@ class AccountControllerTest extends WebTestSupport {
         UUID ownerId = randomUUID();
         List<Product> found = List.of(Product.builder().build());
         when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
-        when(products.findByOwnerId(ownerId, "zine")).thenReturn(found);
+        when(products.findByOwnerId(ownerId, "zine", null)).thenReturn(found);
         mvc.perform(get("/users/" + ownerId).param("q", " zine ")).andExpect(content().string("view:profile"))
                 .andExpect(model().attribute("items", found)).andExpect(model().attribute("q", "zine")).andExpect(model().attribute("userPath", "/users/" + ownerId))
                 .andExpect(model().attribute("tab", "products")).andExpect(model().attribute("noun", "product"));
@@ -70,7 +74,7 @@ class AccountControllerTest extends WebTestSupport {
                 .andExpect(content().string("view:fragments :: userGrid(items=${items},oob=true)")).andExpect(model().attribute("mine", false));
         mvc.perform(get("/users/" + ownerId).header("HX-Request", "true").header("HX-History-Restore-Request", "true")).andExpect(content().string("view:profile"));
         signIn(me);
-        when(products.findByOwnerId(me.id(), "")).thenReturn(List.of());
+        when(products.findByOwnerId(me.id(), "", me)).thenReturn(List.of());
         mvc.perform(get("/profile").header("HX-Request", "true").principal(principal))
                 .andExpect(content().string("view:fragments :: userGrid(items=${items},oob=true)")).andExpect(model().attribute("mine", true))
                 .andExpect(model().attribute("userPath", "/profile"));
@@ -90,6 +94,49 @@ class AccountControllerTest extends WebTestSupport {
         when(favorites.productIds(me.id())).thenReturn(Set.of());
         mvc.perform(get("/profile").header("HX-Request", "true").header("HX-Target", "panel").principal(principal))
                 .andExpect(content().string("view:fragments :: userPanelSwap")).andExpect(model().attribute("mine", true));
+    }
+
+    @Test void aSellerOrAnAdminManagesTheProductsOfTheListButNobodyElse() throws Exception {
+        UUID ownerId = randomUUID();
+        when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
+        mvc.perform(get("/users/" + ownerId)).andExpect(model().attribute("manage", false));
+        signIn(me);
+        mvc.perform(get("/users/" + ownerId).principal(principal)).andExpect(model().attribute("manage", false));
+        AppUser admin = AppUser.builder().id(randomUUID()).email("me@x.io").role(com.mafoaka.store.model.user.Role.ADMIN).build();
+        signIn(admin);
+        mvc.perform(get("/users/" + ownerId).principal(principal)).andExpect(model().attribute("manage", true));
+        signIn(me);
+        when(products.findByOwnerId(me.id(), "", me)).thenReturn(List.of());
+        mvc.perform(get("/profile").principal(principal)).andExpect(model().attribute("manage", true));
+    }
+
+    @Test void aSelectionIsUnlistedAndTheHtmxCallGetsTheRefreshedGrid() throws Exception {
+        signIn(me);
+        UUID first = randomUUID(), second = randomUUID();
+        when(users.findById(me.id())).thenReturn(Optional.of(me));
+        when(products.apply(ProductAction.UNLIST, List.of(first, second), me)).thenReturn(List.of(
+                new ProductActionResult(first, ProductAction.UNLIST, Product.builder().id(first).build(), null),
+                new ProductActionResult(second, ProductAction.UNLIST, null, "Only the seller or an admin can unlist this product.")));
+        mvc.perform(post("/products/actions").header("HX-Request", "true").param("action", "unlist").param("ids", first.toString(), second.toString())
+                .param("ownerId", me.id().toString()).param("q", "zine").principal(principal))
+                .andExpect(content().string("view:fragments :: userGrid(items=${items},oob=true)")).andExpect(model().attribute("error", "Only the seller or an admin can unlist this product."))
+                .andExpect(model().attribute("q", "zine")).andExpect(model().attribute("userPath", "/profile"));
+    }
+
+    @Test void withoutJavascriptAnActionRedirectsBackToThePageKeepingTheQuery() throws Exception {
+        signIn(me);
+        UUID id = randomUUID(), ownerId = randomUUID();
+        mvc.perform(post("/products/actions").param("action", "relist").param("ids", id.toString()).param("ownerId", me.id().toString()).param("q", "a b").principal(principal))
+                .andExpect(redirectedUrl("/profile?q=a%20b"));
+        mvc.perform(post("/products/actions").param("action", "relist").param("ids", id.toString()).param("ownerId", ownerId.toString()).principal(principal))
+                .andExpect(redirectedUrl("/users/" + ownerId));
+        verify(products).apply(ProductAction.RELIST, List.of(id), me);
+    }
+
+    @Test void anActionWithoutProductsOrWithAnUnknownActionIsRefused() throws Exception {
+        signIn(me);
+        mvc.perform(post("/products/actions").param("action", "unlist").param("ownerId", me.id().toString()).principal(principal)).andExpect(status().isBadRequest());
+        mvc.perform(post("/products/actions").param("action", "explode").param("ids", randomUUID().toString()).param("ownerId", me.id().toString()).principal(principal)).andExpect(status().isBadRequest());
     }
 
     @Test void toggleFavoriteRendersTheHeart() throws Exception {
