@@ -18,6 +18,7 @@ public class Product {
     private final String fileName;
     private final String color;
     private final BigDecimal price;
+    private final boolean listed;
 
     protected Product() {
         this.id = null;
@@ -32,6 +33,7 @@ public class Product {
         this.fileName = null;
         this.color = null;
         this.price = null;
+        this.listed = false;
     }
 
     private Product(Builder b) {
@@ -47,6 +49,7 @@ public class Product {
         this.fileName = b.fileName;
         this.color = b.color;
         this.price = b.price;
+        this.listed = b.listed;
     }
 
     public static Builder builder() { return new Builder(); }
@@ -65,6 +68,7 @@ public class Product {
     public String fileName() { return fileName; }
     public String color() { return color; }
     public BigDecimal price() { return price; }
+    public boolean listed() { return listed; }
 
     public String thumbUrl() { return imageKey == null ? null : "/img/" + imageKey + "/thumb"; }
 
@@ -86,6 +90,7 @@ public class Product {
         private String fileName;
         private String color;
         private BigDecimal price;
+        private boolean listed = true;
 
         private Builder() { }
 
@@ -102,6 +107,7 @@ public class Product {
             this.fileName = s.fileName;
             this.color = s.color;
             this.price = s.price;
+            this.listed = s.listed;
         }
 
         public Builder id(UUID id) { this.id = id; return this; }
@@ -116,6 +122,7 @@ public class Product {
         public Builder fileName(String fileName) { this.fileName = fileName; return this; }
         public Builder color(String color) { this.color = color; return this; }
         public Builder price(BigDecimal price) { this.price = price; return this; }
+        public Builder listed(boolean listed) { this.listed = listed; return this; }
 
         public Product build() { return new Product(this); }
     }

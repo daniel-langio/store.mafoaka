@@ -48,7 +48,7 @@ public class ProductService {
     /** A page of products ordered by name; the "digital" category means the digital flag and the query matches the name or the category. */
     public List<Product> list(String category, UUID ownerId, String query, int page, int pageSize) {
         boolean digitalOnly = category != null && category.equalsIgnoreCase("digital");
-        return products.findPage(digitalOnly || category == null || category.isBlank() ? null : category, digitalOnly, ownerId, trimmedOrNull(query), page, pageSize);
+        return products.findPage(digitalOnly || category == null || category.isBlank() ? null : category, digitalOnly, ownerId, trimmedOrNull(query), false, page, pageSize);
     }
 
     private String trimmedOrNull(String text) { return text == null || text.isBlank() ? null : text.trim(); }

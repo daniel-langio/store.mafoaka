@@ -163,7 +163,7 @@ class RepositoryImplTest {
         Product product = Product.builder().build();
         when(jpa.findAll(any(org.springframework.data.jpa.domain.Specification.class), any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(product)));
-        assertEquals(List.of(product), repo.findPage("Home", true, id, "50%_", 2, 1000));
+        assertEquals(List.of(product), repo.findPage("Home", true, id, "50%_", true, 2, 1000));
         var pageable = org.mockito.ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
         var specification = org.mockito.ArgumentCaptor.forClass(org.springframework.data.jpa.domain.Specification.class);
         verify(jpa).findAll(specification.capture(), pageable.capture());
@@ -206,7 +206,25 @@ class RepositoryImplTest {
         var jpa = mock(JpaProductRepository.class);
         when(jpa.findAll(any(org.springframework.data.jpa.domain.Specification.class), any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
-        assertEquals(List.of(), new ProductRepositoryImpl(jpa).findPage(null, false, null, null, 1, 20));
+        assertEquals(List.of(), new ProductRepositoryImpl(jpa).findPage(null, false, null, null, true, 1, 20));
+    }
+
+    @Test void productPageKeepsOnlyListedProductsUnlessUnlistedOnesAreAsked() {
+        var jpa = mock(JpaProductRepository.class);
+        when(jpa.findAll(any(org.springframework.data.jpa.domain.Specification.class), any(org.springframework.data.domain.Pageable.class)))
+                .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
+        new ProductRepositoryImpl(jpa).findPage(null, false, null, null, false, 1, 20);
+        var specification = org.mockito.ArgumentCaptor.forClass(org.springframework.data.jpa.domain.Specification.class);
+        verify(jpa).findAll(specification.capture(), any(org.springframework.data.domain.Pageable.class));
+        var root = mock(jakarta.persistence.criteria.Root.class);
+        var builder = mock(jakarta.persistence.criteria.CriteriaBuilder.class);
+        var predicate = mock(jakarta.persistence.criteria.Predicate.class);
+        when(builder.conjunction()).thenReturn(predicate);
+        when(builder.and(any(jakarta.persistence.criteria.Predicate.class), any(jakarta.persistence.criteria.Predicate.class))).thenReturn(predicate);
+        when(root.get(any(String.class))).thenReturn(mock(jakarta.persistence.criteria.Path.class));
+        specification.getValue().toPredicate(root, mock(jakarta.persistence.criteria.CriteriaQuery.class), builder);
+        verify(builder).isTrue(any());
+        verify(root).get("listed");
     }
 
     @Test void favoritePageIsBoundedAndOrderedById() {

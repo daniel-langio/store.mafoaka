@@ -28,12 +28,13 @@ class ProductRepositoryImpl implements ProductRepository {
     @Override public List<Product> findAllById(Collection<UUID> ids) { return jpa.findAllById(ids); }
 
     @Override
-    public List<Product> findPage(String category, boolean digitalOnly, UUID ownerId, String text, int page, int pageSize) {
+    public List<Product> findPage(String category, boolean digitalOnly, UUID ownerId, String text, boolean includeUnlisted, int page, int pageSize) {
         Specification<Product> matching = (root, query, builder) -> builder.conjunction();
         if (category != null) matching = matching.and((root, query, builder) -> builder.equal(builder.lower(root.get("category")), category.toLowerCase()));
         if (digitalOnly) matching = matching.and((root, query, builder) -> builder.isTrue(root.get("digital")));
         if (ownerId != null) matching = matching.and((root, query, builder) -> builder.equal(root.get("ownerId"), ownerId));
         if (text != null) matching = matching.and(nameOrCategoryContaining(text));
+        if (!includeUnlisted) matching = matching.and((root, query, builder) -> builder.isTrue(root.get("listed")));
         return jpa.findAll(matching, PageRequest.of(page - 1, Math.min(pageSize, MAX_PAGE_SIZE), Sort.by("name", "id"))).getContent();
     }
 
