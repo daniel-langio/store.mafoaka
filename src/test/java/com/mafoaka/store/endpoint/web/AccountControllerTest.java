@@ -130,7 +130,7 @@ class AccountControllerTest extends WebTestSupport {
                 .andExpect(redirectedUrl("/profile?q=a%20b"));
         mvc.perform(post("/products/actions").param("action", "relist").param("ids", id.toString()).param("ownerId", ownerId.toString()).principal(principal))
                 .andExpect(redirectedUrl("/users/" + ownerId));
-        verify(products).apply(ProductAction.RELIST, List.of(id), me);
+        verify(products, times(2)).apply(ProductAction.RELIST, List.of(id), me);
     }
 
     @Test void anActionWithoutProductsOrWithAnUnknownActionIsRefused() throws Exception {
