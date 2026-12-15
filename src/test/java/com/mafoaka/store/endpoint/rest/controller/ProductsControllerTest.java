@@ -55,12 +55,21 @@ class ProductsControllerTest extends RestTestSupport {
 
     @Test void getsAProductOrAnErrorModelWhenItDoesNotExist() throws Exception {
         UUID id = randomUUID(), missing = randomUUID();
-        when(products.get(id)).thenReturn(product(id));
+        when(products.get(id, null)).thenReturn(product(id));
         when(products.gallery(any(Product.class))).thenReturn(List.of());
-        when(products.get(missing)).thenThrow(new NotFoundException("Product " + missing + " does not exist."));
+        when(products.get(missing, null)).thenThrow(new NotFoundException("Product " + missing + " does not exist."));
         mvc.perform(get("/v1/products/" + id)).andExpect(status().isOk()).andExpect(jsonPath("$.name").value("Zine"));
         mvc.perform(get("/v1/products/" + missing)).andExpect(status().isNotFound()).andExpect(jsonPath("$.status").value(404))
                 .andExpect(jsonPath("$.message").value("Product " + missing + " does not exist."));
+    }
+
+    @Test void anUnlistedProductIsReadByItsSellerWithItsFlag() throws Exception {
+        UUID id = randomUUID();
+        signIn(seller);
+        Product unlisted = product(id).toBuilder().listed(false).build();
+        when(products.get(id, seller)).thenReturn(unlisted);
+        when(products.gallery(unlisted)).thenReturn(List.of());
+        mvc.perform(get("/v1/products/" + id).principal(principal)).andExpect(status().isOk()).andExpect(jsonPath("$.listed").value(false));
     }
 
     @Test void publishesAProductAsTheSignedInUser() throws Exception {

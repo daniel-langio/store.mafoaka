@@ -25,6 +25,7 @@ paths:
       tags: [Products]
       operationId: listProducts
       summary: List the products, ordered by name.
+      description: Only the listed products. The seller, or an admin, who passes the seller's `ownerId` also gets the unlisted ones.
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
@@ -78,13 +79,18 @@ paths:
       tags: [Products]
       operationId: getProductById
       summary: Get a product with its photos and its seller.
+      description: An unlisted product is visible to its seller and to the admins only.
       responses:
         '200':
           description: The product.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Product' }
-        '404': { $ref: '#/components/responses/NotFound' }
+        '404':
+          description: The product does not exist, or it is unlisted and the caller is neither its seller nor an admin.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
     delete:
       tags: [Products]
       operationId: deleteProduct
@@ -100,6 +106,34 @@ paths:
         '401': { $ref: '#/components/responses/Unauthorized' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+  /v1/product-actions:
+    post:
+      tags: [Products]
+      operationId: createProductActions
+      summary: Unlist, relist or delete several products at once.
+      description: One result per distinct product id, in the order sent. A product that does not exist or is not the caller's is reported in its own result, with its cause, and never stops the others. Unlisting hides a product from the public pages and the searches and keeps everything; the seller or an admin can relist it. Deleting is final. Only the seller or an admin may act on a product.
+      security: [{ session: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateProductActions' }
+      responses:
+        '200':
+          description: The results, one per product.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ProductActionResult' } }
+        '400':
+          description: The action is not unlist, relist or delete, or the list holds no id, more than 100 ids or an id that is not a UUID.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401':
+          description: The user is not signed in.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /v1/favorites:
     get:
       tags: [Favorites]
@@ -615,7 +649,7 @@ components:
         message: { type: string, example: Product 3f0f8f4a-2d6e-4b7b-8a0c-9e1d5c6b7a21 does not exist. }
     Product:
       type: object
-      required: [id, name, category, price, digital, color]
+      required: [id, name, category, price, digital, color, listed]
       properties:
         id: { type: string, format: uuid, example: 3f0f8f4a-2d6e-4b7b-8a0c-9e1d5c6b7a21 }
         name: { type: string, maxLength: 120, example: Linen overshirt }
@@ -630,6 +664,7 @@ components:
           description: Photos in display order, the first one is the cover.
           items: { $ref: '#/components/schemas/Photo' }
         fileName: { type: string, nullable: true, description: Name of the downloadable file of a digital product., example: patterns.zip }
+        listed: { type: boolean, description: A product that is not listed is hidden from the public pages and kept for its seller., example: true }
     Photo:
       type: object
       required: [imageKey, thumbUrl, fullUrl]
@@ -688,6 +723,30 @@ components:
         - type: object
           properties:
             removeCover: { type: boolean, default: false, description: Remove the current cover when no new one is sent., example: false }
+    ProductAction:
+      type: string
+      enum: [UNLIST, RELIST, DELETE]
+      description: What to do to a product. The request accepts it in any case.
+      example: UNLIST
+    CreateProductActions:
+      type: object
+      required: [action, productIds]
+      properties:
+        action: { type: string, description: One of unlist, relist or delete, in any case., example: unlist }
+        productIds:
+          type: array
+          minItems: 1
+          maxItems: 100
+          items: { type: string, format: uuid, example: 3f0f8f4a-2d6e-4b7b-8a0c-9e1d5c6b7a21 }
+    ProductActionResult:
+      type: object
+      required: [productId, action, done]
+      properties:
+        productId: { type: string, format: uuid, example: 3f0f8f4a-2d6e-4b7b-8a0c-9e1d5c6b7a21 }
+        action: { $ref: '#/components/schemas/ProductAction' }
+        done: { type: boolean, example: true }
+        product: { allOf: [ { $ref: '#/components/schemas/Product' } ], nullable: true, description: The product after the action, the deleted one for a delete; null when the action was not done. }
+        error: { type: string, nullable: true, description: Why the action was not done., example: Only the seller or an admin can unlist this product. }
     Favorite:
       type: object
       required: [productId, product]

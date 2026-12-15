@@ -56,7 +56,7 @@ public class ProductsController {
     }
 
     @GetMapping("/{productId}")
-    public Product getProductById(@PathVariable UUID productId) { return toRest(products.get(productId)); }
+    public Product getProductById(@PathVariable UUID productId, Principal principal) { return toRest(products.get(productId, currentUser.find(principal).orElse(null))); }
 
     @DeleteMapping("/{productId}")
     public Product deleteProduct(@PathVariable UUID productId, Principal principal) {
