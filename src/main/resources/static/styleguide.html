@@ -121,6 +121,16 @@
 <p class="excerpt">Linen softens with every wash. Here is how to keep it that way, from the first cold rinse to the last slow dry in the shade.</p></div></article></div>
 <p class="hint">The product card with a 16/9 cover (<code>.img.wide</code>) or the swatch with the first letter of the title; the status label shows on a draft or an unpublished article only; the excerpt is cut at two lines.</p>
 
+<h2>SELLER CARD, MENU AND SELECT MODE</h2>
+<div class="grid"><article class="card"><label class="pick" style="display:flex"><input type="checkbox" form="sg-bulk"> <span>Select<span class="sr-only"> Product name</span></span></label>
+<a class="img" href="#" tabindex="-1" aria-hidden="true" style="background:var(--c-sky)"><span aria-hidden="true">M</span></a>
+<div class="meta"><a href="#">PRODUCT NAME</a><span>12 000 Ar</span></div><p><span class="badge">UNLISTED</span></p>
+<form onsubmit="return false"><button class="btn">RELIST</button></form>
+<details class="menu"><summary class="btn"><span>MORE<span class="sr-only"> actions for Product name</span></span></summary><div class="menu-list"><form data-confirm="Delete Product name? This cannot be undone."><button class="btn danger">DELETE</button></form></div></details></article></div>
+<form id="sg-bulk" class="bulk" onsubmit="return false"><p class="muted" role="status" aria-live="polite"><span>1</span> selected</p><button type="button" class="btn inline">SELECT ALL</button>
+<details class="menu"><summary class="btn inline">ACTIONS</summary><div class="menu-list"><button class="btn">UNLIST</button><button class="btn">RELIST</button><button class="btn danger">DELETE</button></div></details></form>
+<p class="hint">An unlisted product shows the text label UNLISTED and RELIST; DELETE is inside the native details menu and asks first. Select mode adds a checkbox with a visible label to each card and this toolbar; the actions apply to the checked products.</p>
+
 <h2>PAGER</h2>
 <div class="demo">
 <nav class="pager" aria-label="Pagination"><a class="btn inline" rel="prev" href="#">PREVIOUS</a><span class="muted" aria-current="page">Page 2 of 3</span><a class="btn inline" rel="next" href="#">NEXT</a></nav>

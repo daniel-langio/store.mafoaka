@@ -36,7 +36,7 @@ States: hover, `:focus-visible`, `:active`, `:disabled`, and `.htmx-request` (di
 - The image and the name link to the product; only the name is in the tab order, the image link has `tabindex="-1"` and `aria-hidden="true"`, and its `img` has `alt=""`.
 - Price on the right of the name, in Ariary with a space as thousands separator.
 - "DIGITAL" tag top left; favorite button top right, `aria-pressed` reflects its state, 44px.
-- One "ADD TO CART" per card. Delete is shown to the owner and the admin only.
+- One "ADD TO CART" per card (not on an unlisted product). The owner and the admin see UNLIST (RELIST on an unlisted product, which also carries the text label "UNLISTED") and a MORE menu; DELETE is one click further, inside it.
 
 ## Pager
 
@@ -44,6 +44,17 @@ States: hover, `:focus-visible`, `:active`, `:disabled`, and `.htmx-request` (di
 - PREVIOUS and NEXT are links (`rel="prev"`, `rel="next"`, `.btn.inline`, 44px), absent on the first and the last page. The current page is the text "Page N of M" with `aria-current="page"`.
 - Without JavaScript the links are plain `GET`s of `?page=N` (and `pageSize`), keeping the search `q`. With htmx the same links carry `hx-get`, `hx-target="#grid"` and `hx-push-url="true"` and swap the grid, its count and its pager in place.
 - A new search goes back to page 1. A page below 1 or above the last, and a page size outside 1 to 500, are clamped, never an error. The result count is the total of the result, not of the page.
+
+## Menu
+
+- A native `<details class="menu">` with a `<summary class="btn">` (44px) and the actions in `.menu-list`. No script is needed to open it; Escape closes it and returns the focus to the summary, and a menu on a toolbar closes after its action.
+- The destructive action is a `.btn.danger` inside the menu and keeps its confirmation ("Delete NAME? This cannot be undone."). A summary that repeats on every card names its card for assistive technology (`sr-only`).
+
+## Select mode
+
+- On the Products tab, the owner and the admin get a SELECT toggle (`aria-pressed`, JavaScript only) next to PUBLISH A PRODUCT. In select mode each card shows a checkbox with a visible "Select" label (the product name is added for screen readers) and a toolbar appears: a polite "N selected" count, SELECT ALL (every product of the current filtered result, which is not paged) and an ACTIONS menu with UNLIST, RELIST and DELETE, disabled until something is checked.
+- The actions apply to the checked products only. DELETE asks "Delete N products? This cannot be undone." first. The page answers with the refreshed grid and count; failures are listed in an `.err` alert.
+- The mode survives the htmx swaps of the grid (search, actions): checkboxes stay and the checked products that are still shown stay checked. A tab switch leaves the mode. A product hidden by the instant filter is unchecked.
 
 ## Cart drawer
 
