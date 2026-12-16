@@ -16,6 +16,8 @@ public class RestProbe {
                 case "gone": throw new GoneException("used");
                 case "internal": throw new InternalServerException("broken");
                 case "gateway": throw new BadGatewayException("papi");
+                case "conflict": throw new ConflictException("already there");
+                case "state": throw new IllegalStateException("password of the database");
                 default: throw new MaxUploadSizeExceededException(1);
             }
         }

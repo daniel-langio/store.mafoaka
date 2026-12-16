@@ -16,6 +16,7 @@ public class WebProbe {
                 case "gone": throw new GoneException("used");
                 case "internal": throw new InternalServerException("broken");
                 case "gateway": throw new BadGatewayException("papi");
+                case "conflict": throw new ConflictException("already there");
                 default: throw new MaxUploadSizeExceededException(1);
             }
         }
