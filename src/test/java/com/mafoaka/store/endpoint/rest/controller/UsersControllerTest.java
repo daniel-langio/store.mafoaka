@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.mafoaka.store.endpoint.rest.mapper.UserMapper;
 import com.mafoaka.store.endpoint.rest.validator.user.CreateUserValidator;
 import com.mafoaka.store.exception.BadRequestException;
+import com.mafoaka.store.exception.ConflictException;
 import com.mafoaka.store.model.user.AppUser;
 import com.mafoaka.store.model.user.Role;
 import com.mafoaka.store.service.user.UserService;
@@ -34,9 +35,9 @@ class UsersControllerTest extends RestTestSupport {
         mvc.perform(post("/v1/users").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"nope\",\"name\":\"Hery\",\"password\":\"secret123\"}"))
                 .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Enter a valid email."));
         mvc.perform(post("/v1/users").contentType(MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isBadRequest());
-        when(users.register("h@x.io", "Hery", "secret123", Role.USER)).thenThrow(new BadRequestException("That email is already registered."));
+        when(users.register("h@x.io", "Hery", "secret123", Role.USER)).thenThrow(new ConflictException("That email is already registered."));
         mvc.perform(post("/v1/users").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"h@x.io\",\"name\":\"Hery\",\"password\":\"secret123\"}"))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("That email is already registered."));
+                .andExpect(status().isConflict()).andExpect(jsonPath("$.status").value(409)).andExpect(jsonPath("$.message").value("That email is already registered."));
     }
 
     @Test void getsAPublicProfileOrNotFound() throws Exception {

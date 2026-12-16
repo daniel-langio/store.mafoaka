@@ -9,6 +9,7 @@ import com.google.cloud.storage.BlobId;
 import com.google.cloud.storage.BlobInfo;
 import com.google.cloud.storage.Storage;
 import com.google.cloud.storage.StorageException;
+import com.mafoaka.store.exception.InternalServerException;
 import com.mafoaka.store.exception.BadGatewayException;
 import com.mafoaka.store.exception.BadRequestException;
 import com.mafoaka.store.exception.NotFoundException;
@@ -68,7 +69,7 @@ class ImageStoreTest {
     @Test
     void refusesPhotosWhenUploadsAreNotConfigured() throws Exception {
         var unconfigured = new ImageStore("", "dev/", () -> storage);
-        assertThrows(BadRequestException.class, () -> unconfigured.save(new Upload("a.png", png(10, 10))));
+        assertEquals("Photo uploads are not configured on this server.", assertThrows(InternalServerException.class, () -> unconfigured.save(new Upload("a.png", png(10, 10)))).getMessage());
     }
 
     @Test

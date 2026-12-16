@@ -34,7 +34,7 @@ class FileStoreTest {
     }
 
     @Test void rejectsUploadsWhenNotConfigured() {
-        assertThrows(BadRequestException.class, () -> new FileStore("", "dev/", () -> storage).save(new Upload("a", new byte[]{1})));
+        assertEquals("File uploads are not configured on this server.", assertThrows(InternalServerException.class, () -> new FileStore("", "dev/", () -> storage).save(new Upload("a", new byte[]{1}))).getMessage());
     }
 
     @Test void reportsAStorageFailureAsBadGateway() {
@@ -53,6 +53,6 @@ class FileStoreTest {
     }
 
     @Test void springBuildsItWithTheBucketAndThePrefix() {
-        assertThrows(BadRequestException.class, () -> new FileStore("", "dev/").save(null));
+        assertThrows(InternalServerException.class, () -> new FileStore("", "dev/").save(null));
     }
 }

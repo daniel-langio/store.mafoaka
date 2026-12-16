@@ -3,6 +3,7 @@ package com.mafoaka.store.endpoint.web;
 import com.mafoaka.store.endpoint.rest.model.user.CreateUser;
 import com.mafoaka.store.endpoint.rest.validator.user.CreateUserValidator;
 import com.mafoaka.store.exception.BadRequestException;
+import com.mafoaka.store.exception.ConflictException;
 import com.mafoaka.store.model.user.Role;
 import com.mafoaka.store.service.user.UserService;
 import jakarta.servlet.http.HttpSession;
@@ -35,7 +36,7 @@ class AuthController {
             validator.validate(new CreateUser(email, name, password));
             users.register(email, name, password, Role.USER);
             return "redirect:/login?registered" + (next == null || next.isBlank() ? "" : "&next=" + UriUtils.encode(next, StandardCharsets.UTF_8));
-        } catch (BadRequestException e) {
+        } catch (BadRequestException | ConflictException e) {
             layout.fill(m, s, p);
             m.addAttribute("error", e.getMessage());
             m.addAttribute("email", email);

@@ -16,6 +16,7 @@ import com.mafoaka.store.endpoint.rest.validator.order.PapiSignatureValidator;
 import com.mafoaka.store.endpoint.rest.validator.site.SiteSettingsValidator;
 import com.mafoaka.store.endpoint.rest.validator.user.CreateUserValidator;
 import com.mafoaka.store.exception.BadRequestException;
+import com.mafoaka.store.exception.ConflictException;
 import com.mafoaka.store.exception.ForbiddenException;
 import com.mafoaka.store.exception.GoneException;
 import com.mafoaka.store.exception.InternalServerException;
@@ -61,7 +62,7 @@ class MiscControllersTest extends WebTestSupport {
     @Test void registerRendersTheFormAgainOnAnInvalidOrDuplicateUser() throws Exception {
         auth.perform(post("/register").param("email", "nope").param("name", "Hery").param("password", "secret123"))
                 .andExpect(content().string("view:register")).andExpect(model().attribute("error", "Enter a valid email.")).andExpect(model().attribute("name", "Hery"));
-        when(users.register("h@x.io", "Hery", "secret123", Role.USER)).thenThrow(new BadRequestException("That email is already registered."));
+        when(users.register("h@x.io", "Hery", "secret123", Role.USER)).thenThrow(new ConflictException("That email is already registered."));
         auth.perform(post("/register").param("email", "h@x.io").param("name", "Hery").param("password", "secret123"))
                 .andExpect(model().attribute("error", "That email is already registered."));
     }

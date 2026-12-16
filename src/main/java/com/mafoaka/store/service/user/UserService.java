@@ -1,6 +1,6 @@
 package com.mafoaka.store.service.user;
 
-import com.mafoaka.store.exception.BadRequestException;
+import com.mafoaka.store.exception.ConflictException;
 import com.mafoaka.store.model.user.AppUser;
 import com.mafoaka.store.model.user.Role;
 import com.mafoaka.store.repository.UserRepository;
@@ -34,7 +34,7 @@ public class UserService implements UserDetailsService {
 
     public AppUser register(String email, String name, String password, Role role) {
         String normalizedEmail = normalize(email);
-        if (users.existsByEmail(normalizedEmail)) throw new BadRequestException("That email is already registered.");
+        if (users.existsByEmail(normalizedEmail)) throw new ConflictException("That email is already registered.");
         return users.save(AppUser.builder().email(normalizedEmail).displayName(name.trim()).passwordHash(encoder.encode(password)).role(role).build());
     }
 

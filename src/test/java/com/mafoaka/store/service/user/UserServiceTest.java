@@ -5,6 +5,7 @@ import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
+import com.mafoaka.store.exception.ConflictException;
 import com.mafoaka.store.exception.BadRequestException;
 import com.mafoaka.store.model.user.AppUser;
 import com.mafoaka.store.model.user.Role;
@@ -32,7 +33,7 @@ class UserServiceTest {
 
     @Test void refusesAnEmailAlreadyRegistered() {
         when(users.existsByEmail("a@b.c")).thenReturn(true);
-        assertEquals("That email is already registered.", assertThrows(BadRequestException.class, () -> service.register("A@b.c", "A", "secret123", Role.USER)).getMessage());
+        assertEquals("That email is already registered.", assertThrows(ConflictException.class, () -> service.register("A@b.c", "A", "secret123", Role.USER)).getMessage());
         verify(users, never()).save(any());
     }
 

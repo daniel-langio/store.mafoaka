@@ -42,7 +42,7 @@ public class FileStore {
 
     /** Stores the file and returns its key. */
     String save(Upload file) {
-        if (bucket.isBlank()) throw new BadRequestException("File uploads are not configured.");
+        if (bucket.isBlank()) throw new InternalServerException("File uploads are not configured on this server.");
         if (file == null || file.size() == 0) throw new BadRequestException("Attach the file the buyer will receive.");
         if (file.size() > MAX_BYTES) throw new BadRequestException("The product file is too large (max 25 MB).");
         String key = UUID.randomUUID().toString();

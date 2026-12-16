@@ -7,6 +7,7 @@ import com.google.cloud.storage.StorageException;
 import com.google.cloud.storage.StorageOptions;
 import com.mafoaka.store.exception.BadGatewayException;
 import com.mafoaka.store.exception.BadRequestException;
+import com.mafoaka.store.exception.InternalServerException;
 import com.mafoaka.store.exception.NotFoundException;
 import com.mafoaka.store.model.product.Upload;
 import java.awt.Color;
@@ -110,7 +111,7 @@ public class ImageStore {
 
     /** Stores both sizes and returns the key kept on the product. */
     public String save(Upload photo) {
-        if (bucket.isBlank()) throw new BadRequestException("Photo uploads are not configured.");
+        if (bucket.isBlank()) throw new InternalServerException("Photo uploads are not configured on this server.");
         if (photo.size() > MAX_BYTES) throw new BadRequestException("Photo is too large (max 5 MB).");
         Processed processed = process(photo.content());
         String key = UUID.randomUUID().toString();
