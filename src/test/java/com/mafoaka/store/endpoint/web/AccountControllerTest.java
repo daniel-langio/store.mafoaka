@@ -14,6 +14,7 @@ import com.mafoaka.store.endpoint.rest.validator.product.ProductActionsValidator
 import com.mafoaka.store.endpoint.rest.validator.product.CreateProductValidator;
 import com.mafoaka.store.exception.BadGatewayException;
 import com.mafoaka.store.exception.NotFoundException;
+import com.mafoaka.store.exception.ForbiddenException;
 import com.mafoaka.store.model.product.Product;
 import com.mafoaka.store.model.product.ProductAction;
 import com.mafoaka.store.model.product.ProductActionResult;
@@ -116,7 +117,7 @@ class AccountControllerTest extends WebTestSupport {
         when(users.findById(me.id())).thenReturn(Optional.of(me));
         when(products.apply(ProductAction.UNLIST, List.of(first, second), me)).thenReturn(List.of(
                 new ProductActionResult(first, ProductAction.UNLIST, Product.builder().id(first).build(), null),
-                new ProductActionResult(second, ProductAction.UNLIST, null, "Only the seller or an admin can unlist this product.")));
+                new ProductActionResult(second, ProductAction.UNLIST, null, new ForbiddenException("Only the seller or an admin can unlist this product."))));
         mvc.perform(post("/products/actions").header("HX-Request", "true").param("action", "unlist").param("ids", first.toString(), second.toString())
                 .param("ownerId", me.id().toString()).param("q", "zine").principal(principal))
                 .andExpect(content().string("view:fragments :: userGrid(items=${items},oob=true)")).andExpect(model().attribute("error", "Only the seller or an admin can unlist this product."))

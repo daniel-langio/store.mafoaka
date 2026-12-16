@@ -21,6 +21,7 @@ import com.mafoaka.store.repository.FavoriteRepository;
 import com.mafoaka.store.repository.ProductImageRepository;
 import com.mafoaka.store.repository.ProductRepository;
 import java.math.BigDecimal;
+import org.springframework.http.HttpStatus;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -282,9 +283,11 @@ class ProductServiceTest {
         assertEquals(3, results.size());
         assertFalse(results.get(0).product().listed());
         assertNull(results.get(0).error());
-        assertEquals("Only the seller or an admin can unlist this product.", results.get(1).error());
+        assertEquals("Only the seller or an admin can unlist this product.", results.get(1).error().getMessage());
+        assertEquals(HttpStatus.FORBIDDEN, results.get(1).error().status());
         assertNull(results.get(1).product());
-        assertEquals("Product " + missing + " does not exist.", results.get(2).error());
+        assertEquals("Product " + missing + " does not exist.", results.get(2).error().getMessage());
+        assertEquals(HttpStatus.NOT_FOUND, results.get(2).error().status());
         assertEquals(List.of(mine.id(), theirs.id(), missing), results.stream().map(ProductActionResult::productId).toList());
     }
 
@@ -300,6 +303,6 @@ class ProductServiceTest {
         assertSame(hidden, deleted.product());
         verify(products).delete(hidden);
         Product others = owned(randomUUID(), true);
-        assertEquals("Only the seller or an admin can delete this product.", service.apply(ProductAction.DELETE, List.of(others.id()), seller).get(0).error());
+        assertEquals("Only the seller or an admin can delete this product.", service.apply(ProductAction.DELETE, List.of(others.id()), seller).get(0).error().getMessage());
     }
 }

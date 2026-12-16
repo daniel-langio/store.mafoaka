@@ -9,6 +9,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.mafoaka.store.endpoint.rest.mapper.ProductActionMapper;
 import com.mafoaka.store.endpoint.rest.mapper.ProductMapper;
 import com.mafoaka.store.endpoint.rest.validator.product.ProductActionsValidator;
+import com.mafoaka.store.exception.ForbiddenException;
+import com.mafoaka.store.exception.NotFoundException;
 import com.mafoaka.store.model.product.Product;
 import com.mafoaka.store.model.product.ProductAction;
 import com.mafoaka.store.model.product.ProductActionResult;
@@ -37,12 +39,12 @@ class ProductActionsControllerTest extends RestTestSupport {
         when(products.gallery(unlisted)).thenReturn(List.of());
         when(products.apply(ProductAction.UNLIST, List.of(done, refused), seller)).thenReturn(List.of(
                 new ProductActionResult(done, ProductAction.UNLIST, unlisted, null),
-                new ProductActionResult(refused, ProductAction.UNLIST, null, "Only the seller or an admin can unlist this product.")));
+                new ProductActionResult(refused, ProductAction.UNLIST, null, new ForbiddenException("Only the seller or an admin can unlist this product."))));
         mvc.perform(post("/v1/product-actions").contentType(MediaType.APPLICATION_JSON).content(body("Unlist", done, refused)).principal(principal))
                 .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(2))
-                .andExpect(jsonPath("$[0].productId").value(done.toString())).andExpect(jsonPath("$[0].action").value("UNLIST")).andExpect(jsonPath("$[0].done").value(true))
+                .andExpect(jsonPath("$[0].productId").value(done.toString())).andExpect(jsonPath("$[0].action").value("UNLIST")).andExpect(jsonPath("$[0].status").value(200))
                 .andExpect(jsonPath("$[0].product.listed").value(false))
-                .andExpect(jsonPath("$[1].done").value(false)).andExpect(jsonPath("$[1].error").value("Only the seller or an admin can unlist this product."))
+                .andExpect(jsonPath("$[1].status").value(403)).andExpect(jsonPath("$[1].message").value("Only the seller or an admin can unlist this product."))
                 .andExpect(jsonPath("$[1].product").doesNotExist());
     }
 
@@ -55,5 +57,17 @@ class ProductActionsControllerTest extends RestTestSupport {
         mvc.perform(post("/v1/product-actions").contentType(MediaType.APPLICATION_JSON).content("{}").principal(principal)).andExpect(status().isBadRequest());
         mvc.perform(post("/v1/product-actions").contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"delete\",\"productIds\":[\"nope\"]}").principal(principal)).andExpect(status().isBadRequest());
         verify(products, never()).apply(any(), any(), any());
+    }
+
+    @Test void whenNothingWasDoneTheStatusIsTheFirstFailureAndTheResultsStayInTheBody() throws Exception {
+        UUID first = randomUUID(), second = randomUUID();
+        signIn(seller);
+        when(products.apply(ProductAction.DELETE, List.of(first, second), seller)).thenReturn(List.of(
+                new ProductActionResult(first, ProductAction.DELETE, null, new NotFoundException("Product " + first + " does not exist.")),
+                new ProductActionResult(second, ProductAction.DELETE, null, new ForbiddenException("Only the seller or an admin can delete this product."))));
+        mvc.perform(post("/v1/product-actions").contentType(MediaType.APPLICATION_JSON).content(body("delete", first, second)).principal(principal))
+                .andExpect(status().isNotFound()).andExpect(jsonPath("$.length()").value(2))
+                .andExpect(jsonPath("$[0].status").value(404)).andExpect(jsonPath("$[0].message").value("Product " + first + " does not exist."))
+                .andExpect(jsonPath("$[1].status").value(403)).andExpect(jsonPath("$[1].message").value("Only the seller or an admin can delete this product."));
     }
 }

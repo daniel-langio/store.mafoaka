@@ -84,7 +84,7 @@ class ArticlesControllerTest extends RestTestSupport {
         when(articles.create(any(ArticleDraft.class))).thenReturn(created);
         mvc.perform(multipart("/v1/articles").file(new MockMultipartFile("cover", "c.png", "image/png", new byte[]{1}))
                 .param("title", "Linen").param("category", "Fashion").param("body", "Soft.").param("publish", "true").principal(principal))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id.toString()));
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(id.toString()));
         ArgumentCaptor<ArticleDraft> draft = ArgumentCaptor.forClass(ArticleDraft.class);
         verify(articles).create(draft.capture());
         assertEquals(author.id(), draft.getValue().authorId());

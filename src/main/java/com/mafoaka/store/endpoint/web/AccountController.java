@@ -170,7 +170,7 @@ class AccountController {
         AppUser me = currentUser.require(p);
         CreateProductActions request = new CreateProductActions(action, ids == null ? List.of() : ids);
         actionsValidator.validate(request);
-        String error = products.apply(actionMapper.toDomain(request), request.productIds(), me).stream().map(ProductActionResult::error).filter(Objects::nonNull).findFirst().orElse(null);
+        String error = products.apply(actionMapper.toDomain(request), request.productIds(), me).stream().map(ProductActionResult::error).filter(Objects::nonNull).map(Throwable::getMessage).findFirst().orElse(null);
         String userPath = me.id().equals(ownerId) ? "/profile" : "/users/" + ownerId;
         if (htmx == null) return "redirect:" + UriComponentsBuilder.fromPath(userPath).queryParamIfPresent("q", Optional.ofNullable(q).filter(text -> !text.isBlank())).build().encode().toUriString();
         productsModel(owner(ownerId), me, userPath, q, m);

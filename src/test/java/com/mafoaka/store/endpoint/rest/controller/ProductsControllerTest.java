@@ -79,7 +79,7 @@ class ProductsControllerTest extends RestTestSupport {
         when(products.gallery(any(Product.class))).thenReturn(List.of());
         mvc.perform(multipart("/v1/products").file(new MockMultipartFile("file", "z.zip", "application/zip", new byte[]{1}))
                 .param("name", "Zine").param("category", "Print").param("price", "1500").param("color", "#89b2c4").principal(principal))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id.toString()));
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(id.toString()));
         ArgumentCaptor<ProductDraft> draft = ArgumentCaptor.forClass(ProductDraft.class);
         verify(products).publish(draft.capture());
         org.junit.jupiter.api.Assertions.assertEquals(seller.id(), draft.getValue().ownerId());

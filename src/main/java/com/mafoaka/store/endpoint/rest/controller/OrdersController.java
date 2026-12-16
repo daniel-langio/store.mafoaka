@@ -16,6 +16,8 @@ import java.util.List;
 import java.util.UUID;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -36,6 +38,7 @@ public class OrdersController {
         this.orders = orders; this.mapper = mapper; this.validator = validator; this.pageValidator = pageValidator; this.currentUser = currentUser; this.sessionCart = sessionCart;
     }
 
+    @ResponseStatus(HttpStatus.CREATED)
     @PostMapping
     public Order createOrder(@RequestBody(required = false) CreateOrder order, HttpSession session, Principal principal) {
         validator.validate(order);

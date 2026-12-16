@@ -153,7 +153,7 @@ public class ProductService {
             };
             return new ProductActionResult(productId, action, product, null);
         } catch (NotFoundException | ForbiddenException e) {
-            return new ProductActionResult(productId, action, null, e.getMessage());
+            return new ProductActionResult(productId, action, null, e);
         }
     }
 

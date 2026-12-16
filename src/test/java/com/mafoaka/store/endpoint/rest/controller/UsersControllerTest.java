@@ -27,7 +27,7 @@ class UsersControllerTest extends RestTestSupport {
         UUID id = randomUUID();
         when(users.register("h@x.io", "Hery", "secret123", Role.USER)).thenReturn(AppUser.builder().id(id).displayName("Hery").email("h@x.io").role(Role.USER).build());
         mvc.perform(post("/v1/users").contentType(MediaType.APPLICATION_JSON).content("{\"email\":\"h@x.io\",\"name\":\"Hery\",\"password\":\"secret123\"}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id.toString())).andExpect(jsonPath("$.displayName").value("Hery"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(id.toString())).andExpect(jsonPath("$.displayName").value("Hery"))
                 .andExpect(jsonPath("$.role").value("USER")).andExpect(jsonPath("$.email").doesNotExist()).andExpect(jsonPath("$.passwordHash").doesNotExist());
     }
 

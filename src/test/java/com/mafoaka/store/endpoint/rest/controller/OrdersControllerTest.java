@@ -37,7 +37,7 @@ class OrdersControllerTest extends RestTestSupport {
         UUID id = randomUUID();
         when(orders.checkout(any(Cart.class), isNull(), eq("Hery"), eq("h@x.io"))).thenReturn(order(id));
         mvc.perform(post("/v1/orders").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Hery\",\"email\":\"h@x.io\"}"))
-                .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id.toString())).andExpect(jsonPath("$.status").value("PENDING"))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(id.toString())).andExpect(jsonPath("$.status").value("PENDING"))
                 .andExpect(jsonPath("$.payUrl").value("https://pay")).andExpect(jsonPath("$.total").value(2500));
     }
 
@@ -45,7 +45,7 @@ class OrdersControllerTest extends RestTestSupport {
         AppUser user = AppUser.builder().id(randomUUID()).build();
         signIn(user);
         when(orders.checkout(any(Cart.class), eq(user.id()), eq("Hery"), eq("h@x.io"))).thenReturn(order(randomUUID()));
-        mvc.perform(post("/v1/orders").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Hery\",\"email\":\"h@x.io\"}").principal(principal)).andExpect(status().isOk());
+        mvc.perform(post("/v1/orders").contentType(MediaType.APPLICATION_JSON).content("{\"name\":\"Hery\",\"email\":\"h@x.io\"}").principal(principal)).andExpect(status().isCreated());
     }
 
     @Test void checkoutRefusesAnInvalidBodyAndReportsAPaymentFailureAsBadGateway() throws Exception {
