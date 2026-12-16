@@ -6,6 +6,8 @@ info:
     REST contract of the MAFOAKA store. Every path is versioned under `/v1`, kebab-case, and every list is paginated.
     The server-rendered pages, the htmx fragments, `/papi/notify`, `/download/{token}` and `/img/{key}/{size}` keep working as legacy aliases of these resources (ADR 0004).
     Prices are whole Ariary (MGA).
+
+    Every error, whoever raises it, has the `Error` model with its status and a sentence that names the cause. Besides the statuses of each operation: 403 when a write has no valid CSRF token (the `X-CSRF-TOKEN` header), 404 for an unknown path, 405 for a method the path does not accept, 415 for a content type it does not accept, and 500 for a fault of the server, which never shows its cause. A creation answers 201.
 servers:
   - url: https://store.mafoaka.site
 tags:
@@ -60,13 +62,18 @@ paths:
           multipart/form-data:
             schema: { $ref: '#/components/schemas/CreateProduct' }
       responses:
-        '200':
+        '201':
           description: The published product.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Product' }
         '400': { $ref: '#/components/responses/BadRequest' }
         '401': { $ref: '#/components/responses/Unauthorized' }
+        '500':
+          description: The uploads are not configured on this server.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '502':
           description: The photo or the file could not be stored.
           content:
@@ -120,7 +127,7 @@ paths:
             schema: { $ref: '#/components/schemas/CreateProductActions' }
       responses:
         '200':
-          description: The results, one per product.
+          description: The results, one per product, when at least one action was done. A product that was not done has its own `status` and `message`.
           content:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/ProductActionResult' } }
@@ -134,6 +141,16 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+        '403':
+          description: No action was done and the first product that failed is not the seller's, and the caller is not an admin. The body is the list of results.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ProductActionResult' } }
+        '404':
+          description: No action was done and the first product that failed does not exist. The body is the list of results.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ProductActionResult' } }
   /v1/favorites:
     get:
       tags: [Favorites]
@@ -245,7 +262,7 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/CreateOrder' }
       responses:
-        '200':
+        '201':
           description: The pending order, with the payment link to open.
           content:
             application/json:
@@ -380,12 +397,17 @@ paths:
           application/json:
             schema: { $ref: '#/components/schemas/CreateUser' }
       responses:
-        '200':
+        '201':
           description: The registered user.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/User' }
         '400': { $ref: '#/components/responses/BadRequest' }
+        '409':
+          description: The email is already registered.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /v1/users/{userId}:
     parameters:
       - name: userId
@@ -443,7 +465,7 @@ paths:
           multipart/form-data:
             schema: { $ref: '#/components/schemas/CreateArticle' }
       responses:
-        '200':
+        '201':
           description: The created article.
           content:
             application/json:
@@ -455,6 +477,11 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '401':
           description: The user is not signed in.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500':
+          description: The uploads are not configured on this server.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -740,13 +767,13 @@ components:
           items: { type: string, format: uuid, example: 3f0f8f4a-2d6e-4b7b-8a0c-9e1d5c6b7a21 }
     ProductActionResult:
       type: object
-      required: [productId, action, done]
+      required: [productId, action, status]
       properties:
         productId: { type: string, format: uuid, example: 3f0f8f4a-2d6e-4b7b-8a0c-9e1d5c6b7a21 }
         action: { $ref: '#/components/schemas/ProductAction' }
-        done: { type: boolean, example: true }
+        status: { type: integer, description: The status the action would have alone, 200 when it was done, 403 when the product is not the caller's or 404 when it does not exist., example: 200 }
         product: { allOf: [ { $ref: '#/components/schemas/Product' } ], nullable: true, description: The product after the action, the deleted one for a delete; null when the action was not done. }
-        error: { type: string, nullable: true, description: Why the action was not done., example: Only the seller or an admin can unlist this product. }
+        message: { type: string, nullable: true, description: Why the action was not done, null when it was done., example: Only the seller or an admin can unlist this product. }
     Favorite:
       type: object
       required: [productId, product]
