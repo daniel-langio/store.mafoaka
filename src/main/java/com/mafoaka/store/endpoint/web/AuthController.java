@@ -6,6 +6,7 @@ import com.mafoaka.store.exception.BadRequestException;
 import com.mafoaka.store.exception.ConflictException;
 import com.mafoaka.store.model.user.Role;
 import com.mafoaka.store.service.user.UserService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.nio.charset.StandardCharsets;
 import java.security.Principal;
@@ -31,12 +32,13 @@ class AuthController {
     String registerForm(@RequestParam(required = false) String next, Model m, HttpSession s, Principal p) { layout.fill(m, s, p); m.addAttribute("next", next); return "register"; }
 
     @PostMapping("/register")
-    String register(@RequestParam String email, @RequestParam String name, @RequestParam String password, @RequestParam(required = false) String next, Model m, HttpSession s, Principal p) {
+    String register(@RequestParam String email, @RequestParam String name, @RequestParam String password, @RequestParam(required = false) String next, Model m, HttpSession s, Principal p, HttpServletResponse response) {
         try {
             validator.validate(new CreateUser(email, name, password));
             users.register(email, name, password, Role.USER);
             return "redirect:/login?registered" + (next == null || next.isBlank() ? "" : "&next=" + UriUtils.encode(next, StandardCharsets.UTF_8));
         } catch (BadRequestException | ConflictException e) {
+            response.setStatus(e.status().value());
             layout.fill(m, s, p);
             m.addAttribute("error", e.getMessage());
             m.addAttribute("email", email);

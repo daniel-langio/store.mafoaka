@@ -61,10 +61,10 @@ class MiscControllersTest extends WebTestSupport {
 
     @Test void registerRendersTheFormAgainOnAnInvalidOrDuplicateUser() throws Exception {
         auth.perform(post("/register").param("email", "nope").param("name", "Hery").param("password", "secret123"))
-                .andExpect(content().string("view:register")).andExpect(model().attribute("error", "Enter a valid email.")).andExpect(model().attribute("name", "Hery"));
+                .andExpect(status().isBadRequest()).andExpect(content().string("view:register")).andExpect(model().attribute("error", "Enter a valid email.")).andExpect(model().attribute("name", "Hery"));
         when(users.register("h@x.io", "Hery", "secret123", Role.USER)).thenThrow(new ConflictException("That email is already registered."));
         auth.perform(post("/register").param("email", "h@x.io").param("name", "Hery").param("password", "secret123"))
-                .andExpect(model().attribute("error", "That email is already registered."));
+                .andExpect(status().isConflict()).andExpect(model().attribute("error", "That email is already registered."));
     }
 
     private final SiteSettingsService siteService = mock(SiteSettingsService.class);
@@ -84,7 +84,7 @@ class MiscControllersTest extends WebTestSupport {
 
     @Test void adminSeesTheErrorOfInvalidSettings() throws Exception {
         admin.perform(post("/admin/site").param("barText", "bar").param("heroMode", "text").param("heroTitle", " ").param("heroSubtitle", "sub"))
-                .andExpect(content().string("view:admin")).andExpect(model().attribute("error", "Hero title is required (max 80); subtitle max 80."));
+                .andExpect(status().isBadRequest()).andExpect(content().string("view:admin")).andExpect(model().attribute("error", "Hero title is required (max 80); subtitle max 80."));
     }
 
     @Test void aNonAdminSaveIsForbidden() throws Exception {

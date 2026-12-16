@@ -158,11 +158,11 @@ class ArticleControllerTest extends WebTestSupport {
     @Test void anInvalidOrUnstorableArticleKeepsTheValuesAndShowsTheError() throws Exception {
         signIn(me);
         mvc.perform(multipart("/articles").param("title", " ").param("category", " Fashion ").param("body", "Soft.").principal(principal))
-                .andExpect(content().string("view:article-form")).andExpect(model().attribute("error", "Title must be 1-120 characters."))
+                .andExpect(status().isBadRequest()).andExpect(content().string("view:article-form")).andExpect(model().attribute("error", "Title must be 1-120 characters."))
                 .andExpect(model().attribute("category", "Fashion")).andExpect(model().attribute("body", "Soft."));
         when(articles.create(any(ArticleDraft.class))).thenThrow(new BadGatewayException("Could not store the photo, try again later."));
         mvc.perform(multipart("/articles").param("title", "Linen").param("category", "Fashion").param("body", "Soft.").principal(principal))
-                .andExpect(model().attribute("error", "Could not store the photo, try again later."));
+                .andExpect(status().isBadGateway()).andExpect(model().attribute("error", "Could not store the photo, try again later."));
     }
 
     @Test void updatingAnArticleRedirectsToIt() throws Exception {
@@ -182,7 +182,7 @@ class ArticleControllerTest extends WebTestSupport {
         Article draft = article(me.id(), ArticleStatus.DRAFT);
         when(articles.getForChange(draft.id(), me)).thenReturn(draft);
         mvc.perform(multipart("/articles/" + draft.id()).param("title", "").param("category", "Fashion").param("body", "Soft.").principal(principal))
-                .andExpect(content().string("view:article-form")).andExpect(model().attribute("article", draft)).andExpect(model().attribute("error", "Title must be 1-120 characters."));
+                .andExpect(status().isBadRequest()).andExpect(content().string("view:article-form")).andExpect(model().attribute("article", draft)).andExpect(model().attribute("error", "Title must be 1-120 characters."));
     }
 
     @Test void theAuthorUnpublishesAndLandsOnTheirArticlesWhileAnAdminLandsOnTheIndex() throws Exception {

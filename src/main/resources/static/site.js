@@ -98,7 +98,7 @@ function showRequestError(status) {
   const message = document.createElement("p");
   message.className = "err";
   message.setAttribute("role", "alert");
-  message.textContent = status === 401 || status === 403 ? "Your session expired. Reload the page." : "Something went wrong. Try again.";
+  message.textContent = status === 401 ? "Your session expired. Reload the page." : status === 403 ? "You cannot do that, or your session expired. Reload the page." : "Something went wrong. Try again.";
   const dismiss = document.createElement("button");
   dismiss.type = "button"; dismiss.className = "link"; dismiss.textContent = "DISMISS";
   dismiss.addEventListener("click", () => toast.remove());

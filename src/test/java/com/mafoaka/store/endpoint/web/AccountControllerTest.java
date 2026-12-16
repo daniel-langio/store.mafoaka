@@ -170,11 +170,11 @@ class AccountControllerTest extends WebTestSupport {
     @Test void publishRendersTheFormAgainWithTheError() throws Exception {
         signIn(me);
         mvc.perform(multipart("/products").param("name", " Zine ").param("category", "Print").param("price", "5").param("color", "#89b2c4").principal(principal))
-                .andExpect(content().string("view:sell")).andExpect(model().attribute("error", "Price must be between 300 and 100 000 000 Ar."))
+                .andExpect(status().isBadRequest()).andExpect(content().string("view:sell")).andExpect(model().attribute("error", "Price must be between 300 and 100 000 000 Ar."))
                 .andExpect(model().attribute("name", "Zine"));
         when(products.publish(any(ProductDraft.class))).thenThrow(new BadGatewayException("Could not store the file, try again later."));
         mvc.perform(multipart("/products").param("name", "Zine").param("category", "Print").param("price", "500").param("color", "#89b2c4").principal(principal))
-                .andExpect(model().attribute("error", "Could not store the file, try again later."));
+                .andExpect(status().isBadGateway()).andExpect(model().attribute("error", "Could not store the file, try again later."));
     }
 
     @Test void deleteRedirectsToTheProfile() throws Exception {

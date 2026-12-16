@@ -5,6 +5,7 @@ import com.mafoaka.store.endpoint.rest.mapper.ArticleMapper;
 import com.mafoaka.store.endpoint.rest.model.article.CreateArticle;
 import com.mafoaka.store.endpoint.rest.model.article.UpdateArticle;
 import com.mafoaka.store.endpoint.rest.validator.article.ArticleValidator;
+import com.mafoaka.store.exception.ApiException;
 import com.mafoaka.store.exception.BadGatewayException;
 import com.mafoaka.store.exception.BadRequestException;
 import com.mafoaka.store.model.article.Article;
@@ -12,6 +13,7 @@ import com.mafoaka.store.model.article.ArticlePage;
 import com.mafoaka.store.model.article.ArticleStatus;
 import com.mafoaka.store.model.user.AppUser;
 import com.mafoaka.store.service.article.ArticleService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.security.Principal;
 import java.util.List;
@@ -96,32 +98,34 @@ class ArticleController {
 
     @PostMapping("/articles")
     String create(@RequestParam(defaultValue = "") String title, @RequestParam(defaultValue = "") String category, @RequestParam(defaultValue = "") String body,
-                  @RequestParam(required = false) MultipartFile cover, @RequestParam(defaultValue = "false") boolean publish, Model m, HttpSession s, Principal p) {
+                  @RequestParam(required = false) MultipartFile cover, @RequestParam(defaultValue = "false") boolean publish, Model m, HttpSession s, Principal p,
+                  HttpServletResponse response) {
         AppUser me = layout.fill(m, s, p);
         CreateArticle request = new CreateArticle(title, category, body, cover, publish);
         try {
             validator.validate(request);
             return "redirect:/articles/" + articles.create(mapper.toDomain(request, me.id())).id();
         } catch (BadRequestException | BadGatewayException e) {
-            return form(e, null, title, category, body, m);
+            return form(e, null, title, category, body, m, response);
         }
     }
 
     @PostMapping("/articles/{id}")
     String update(@PathVariable UUID id, @RequestParam(defaultValue = "") String title, @RequestParam(defaultValue = "") String category, @RequestParam(defaultValue = "") String body,
                   @RequestParam(required = false) MultipartFile cover, @RequestParam(defaultValue = "false") boolean publish,
-                  @RequestParam(defaultValue = "false") boolean removeCover, Model m, HttpSession s, Principal p) {
+                  @RequestParam(defaultValue = "false") boolean removeCover, Model m, HttpSession s, Principal p, HttpServletResponse response) {
         AppUser me = layout.fill(m, s, p);
         UpdateArticle request = new UpdateArticle(title, category, body, cover, publish, removeCover);
         try {
             validator.validate(request);
             return "redirect:/articles/" + articles.update(id, mapper.toDomain(request), me).id();
         } catch (BadRequestException | BadGatewayException e) {
-            return form(e, articles.getForChange(id, me), title, category, body, m);
+            return form(e, articles.getForChange(id, me), title, category, body, m, response);
         }
     }
 
-    private String form(RuntimeException error, Article article, String title, String category, String body, Model m) {
+    private String form(ApiException error, Article article, String title, String category, String body, Model m, HttpServletResponse response) {
+        response.setStatus(error.status().value());
         m.addAttribute("error", error.getMessage());
         m.addAttribute("section", "articles");
         m.addAttribute("article", article);

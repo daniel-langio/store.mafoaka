@@ -7,6 +7,7 @@ import com.mafoaka.store.endpoint.rest.validator.site.SiteSettingsValidator;
 import com.mafoaka.store.exception.BadRequestException;
 import com.mafoaka.store.service.SiteSettingsService;
 import com.mafoaka.store.service.product.ProductService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.security.Principal;
 import java.util.UUID;
@@ -40,13 +41,14 @@ class AdminController {
     @PostMapping("/admin/site")
     String save(@RequestParam String barText, @RequestParam(defaultValue = "false") boolean barEnabled,
                 @RequestParam String heroMode, @RequestParam String heroTitle, @RequestParam String heroSubtitle,
-                @RequestParam(required = false) UUID heroProductId, Model m, HttpSession s, Principal p) {
+                @RequestParam(required = false) UUID heroProductId, Model m, HttpSession s, Principal p, HttpServletResponse response) {
         SiteSettings settings = new SiteSettings(barEnabled, barText, heroMode, heroTitle, heroSubtitle, heroProductId);
         try {
             validator.validate(settings);
             site.update(currentUser.require(p), mapper.toDomain(settings));
             return "redirect:/admin/site?saved";
         } catch (BadRequestException e) {
+            response.setStatus(e.status().value());
             layout.fill(m, s, p);
             m.addAttribute("products", products.list(null));
             m.addAttribute("error", e.getMessage());

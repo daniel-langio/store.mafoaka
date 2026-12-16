@@ -16,6 +16,7 @@ import com.mafoaka.store.model.user.AppUser;
 import com.mafoaka.store.service.FavoriteService;
 import com.mafoaka.store.service.product.ProductService;
 import com.mafoaka.store.service.user.UserService;
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.math.BigDecimal;
 import java.security.Principal;
@@ -148,13 +149,14 @@ class AccountController {
     String publish(@RequestParam String name, @RequestParam String category, @RequestParam BigDecimal price,
                    @RequestParam(defaultValue = "") String delivery, @RequestParam(required = false) MultipartFile file, @RequestParam String color,
                    @RequestParam(defaultValue = "") String description, @RequestParam(required = false) List<MultipartFile> photos,
-                   Model m, HttpSession s, Principal p) {
+                   Model m, HttpSession s, Principal p, HttpServletResponse response) {
         AppUser me = layout.fill(m, s, p);
         CreateProduct request = new CreateProduct(name, category, price, color, description, delivery, file, photos);
         try {
             validator.validate(request);
             return "redirect:/products/" + products.publish(mapper.toDomain(request, me.id())).id();
         } catch (BadRequestException | BadGatewayException e) {
+            response.setStatus(e.status().value());
             m.addAttribute("error", e.getMessage());
             m.addAttribute("colors", validator.colors());
             m.addAttribute("name", name.trim()); m.addAttribute("category", category.trim()); m.addAttribute("price", price);

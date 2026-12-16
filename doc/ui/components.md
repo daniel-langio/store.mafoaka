@@ -79,7 +79,7 @@ A message is never conveyed by color alone: it has text.
 
 ### Request failure
 
-When an htmx request fails (401, 403, 5xx, or no answer) the target is never left empty or unchanged without a word: a `.toast` at the bottom of the page holds a `<p class="err" role="alert">` and a DISMISS button (44px). 401 and 403 say "Your session expired. Reload the page."; anything else says "Something went wrong. Try again." A redirect to the login (`HX-Redirect`) is not an error.
+When an htmx request fails (401, 403, 5xx, or no answer) the target is never left empty or unchanged without a word: a `.toast` at the bottom of the page holds a `<p class="err" role="alert">` and a DISMISS button (44px). 401 says "Your session expired. Reload the page."; 403 says "You cannot do that, or your session expired. Reload the page."; anything else says "Something went wrong. Try again." A redirect to the login (`HX-Redirect`) is not an error.
 
 ## Empty state
 
