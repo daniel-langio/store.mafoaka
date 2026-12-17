@@ -156,8 +156,8 @@
 <div class="field"><label for="sg-title">Title</label><input id="sg-title" aria-describedby="sg-title-hint"><small class="hint" id="sg-title-hint">Up to 120 characters.</small></div>
 <div class="field"><label for="sg-cover">Cover image (optional)</label><input id="sg-cover" type="file" accept="image/jpeg,image/png" aria-describedby="sg-cover-hint"><small class="hint" id="sg-cover-hint">JPEG or PNG, 5 MB at most. Shown at 16/9.</small></div>
 <div class="field"><label for="sg-body">Body</label><textarea id="sg-body" rows="6" aria-describedby="sg-body-hint"></textarea><small class="hint" id="sg-body-hint">Markdown. Up to 50 000 characters. HTML is shown as text.</small>
-<button type="button" class="btn" aria-pressed="true">PREVIEW</button></div>
+<div class="modes" role="group" aria-label="Editor mode" style="display:flex"><button type="button" class="btn" aria-pressed="false">EDIT</button><button type="button" class="btn" aria-pressed="true">LIVE</button><button type="button" class="btn" aria-pressed="false">READING</button></div></div>
 <button class="btn">SAVE DRAFT</button><button class="btn solid">PUBLISH</button>
-<p class="hint">The Preview toggle posts the body to <code>/articles/preview</code> and shows the rendered Markdown; leaving the page with unsaved changes asks for confirmation.</p>
+<p class="hint">The mode control (EDIT, LIVE, READING; Ctrl/Cmd+E) posts the body to <code>/articles/preview</code> as you type and shows the rendered Markdown in <code>.prose</code>; leaving the page with unsaved changes asks for confirmation.</p>
 </form>
 </main></body></html>

@@ -32,7 +32,11 @@ The product card pattern: 4/5 becomes 16/9 cover, then category, title (`h3` lin
 ## Editor
 
 - A form like the others: title, category (with the same datalist), cover image (optional), body, then "SAVE DRAFT" (secondary) and "PUBLISH" (primary).
-- The body is plain text with Markdown, with a "Preview" toggle. No rich-text widget: it keeps the editor accessible and the output controlled.
+- The body is plain text with Markdown and a live preview. No rich-text widget: it keeps the editor accessible and the output controlled.
+- **Editor modes**, a segmented control of three `.btn` with `aria-pressed` (EDIT, LIVE, READING), Ctrl/Cmd+E cycles them, the last one is kept in `localStorage` (default LIVE). EDIT shows the source only; LIVE shows the source and the rendered preview side by side above 700px and stacked below; READING shows the preview only.
+- The preview is the `.prose` of the reading page, fetched from `/articles/preview` by htmx as you type (`input changed delay:300ms`, `hx-sync` replace); it follows the source scroll proportionally. The area has a fixed height (32rem) in every mode, so the footer never moves; the preview is a labelled region, not a live region, so a screen reader is not interrupted by each keystroke. A failed request shows the error toast.
+- A toolbar (bold, italic, heading, link, list, quote) wraps the selection or prefixes the line. Without JavaScript only the textarea shows and the form submits as before.
+- The preview shows the body only: the title, byline and cover are not part of it.
 - States: **draft** (visible to the author and to admins), **published**, **unpublished** (soft delete: never hard delete). Status is a text label on the card (DRAFT, UNPUBLISHED) and a banner above the title on the page, never a color alone: "Draft: only you and admins can see this article." ("only its author and admins" for an admin who is not the author). Anyone else gets a 404.
 - Limits are shown as hints: title 120 characters, body 50 000, cover 5 MB.
 - Autosave of the draft is out of scope for the first version; leaving the page with unsaved changes asks for confirmation.
