@@ -14,7 +14,7 @@ class ProductManageTemplatesTest {
 
     @Test void aManagedCardUnlistsOrRelistsInOneClickAndKeepsDeleteInAMenuThatAsksFirst() throws IOException {
         String fragments = resource("templates/fragments.html");
-        assertTrue(fragments.contains("th:text=\"${p.listed} ? 'UNLIST' : 'RELIST'\""));
+        assertTrue(fragments.contains("th:text=\"${p.archived} ? 'RESTORE' : (${p.listed} ? 'UNLIST' : 'RELIST')\""));
         assertTrue(fragments.contains("<details class=\"menu\">"));
         int menu = fragments.indexOf("<details class=\"menu\">"), delete = fragments.indexOf("<button class=\"btn danger\">DELETE</button>");
         assertTrue(delete > menu && delete < fragments.indexOf("</details>", menu));
@@ -24,9 +24,18 @@ class ProductManageTemplatesTest {
 
     @Test void anUnlistedCardStatesItInTextAndCannotBeBought() throws IOException {
         String fragments = resource("templates/fragments.html");
-        assertTrue(fragments.contains("<p th:unless=\"${p.listed}\"><span class=\"badge\">UNLISTED</span></p>"));
+        assertTrue(fragments.contains("<p th:if=\"${!p.listed and !p.archived}\"><span class=\"badge\">UNLISTED</span></p>"));
+        assertTrue(fragments.contains("th:text=\"'ARCHIVED, deleted on ' + ${p.archivedDate.plusDays(archiveDays)}\""));
         assertTrue(fragments.contains("<button class=\"btn\" th:if=\"${p.listed}\" th:attr=\"hx-post=@{/cart/add/{id}(id=${p.id})}"));
         assertTrue(resource("templates/product.html").contains("<p class=\"notice\" th:unless=\"${product.listed}\">Unlisted: only you and admins can see this product.</p>"));
+    }
+
+    @Test void theCardMenuArchivesBeforeItDeletes() throws IOException {
+        String fragments = resource("templates/fragments.html");
+        int menu = fragments.indexOf("<details class=\"menu\">\n        <summary class=\"btn\">");
+        assertTrue(menu > 0);
+        int archive = fragments.indexOf("<button class=\"btn\">ARCHIVE</button>", menu), delete = fragments.indexOf("<button class=\"btn danger\">DELETE</button>", menu);
+        assertTrue(archive > 0 && archive < delete);
     }
 
     @Test void theSelectToolbarCountsAndOffersTheThreeActionsForTheCheckedProducts() throws IOException {
@@ -34,7 +43,7 @@ class ProductManageTemplatesTest {
         assertTrue(fragments.contains("data-select-toggle aria-pressed=\"false\" aria-controls=\"bulk\">SELECT</button>"));
         assertTrue(fragments.contains("role=\"status\" aria-live=\"polite\" aria-atomic=\"true\"><span data-selected-count>0</span> selected</p>"));
         assertTrue(fragments.contains("data-select-all>SELECT ALL</button>"));
-        for (String action : new String[]{"unlist", "relist", "delete"}) assertTrue(fragments.contains("name=\"action\" value=\"" + action + "\""), action);
+        for (String action : new String[]{"unlist", "relist", "archive", "restore", "delete"}) assertTrue(fragments.contains("name=\"action\" value=\"" + action + "\""), action);
         assertTrue(fragments.contains("hx-include=\"#q\""));
         assertTrue(fragments.contains("<label class=\"pick\" th:if=\"${manage}\"><input type=\"checkbox\" name=\"ids\" th:value=\"${p.id}\" form=\"bulk\"> <span>Select<span class=\"sr-only\""));
         assertTrue(fragments.contains("th:with=\"manage=false\""));

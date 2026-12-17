@@ -36,7 +36,7 @@ States: hover, `:focus-visible`, `:active`, `:disabled`, and `.htmx-request` (di
 - The image and the name link to the product; only the name is in the tab order, the image link has `tabindex="-1"` and `aria-hidden="true"`, and its `img` has `alt=""`.
 - Price on the right of the name, in Ariary with a space as thousands separator.
 - "DIGITAL" tag top left; favorite button top right, `aria-pressed` reflects its state, 44px.
-- One "ADD TO CART" per card (not on an unlisted product). The owner and the admin see UNLIST (RELIST on an unlisted product, which also carries the text label "UNLISTED") and a MORE menu; DELETE is one click further, inside it.
+- One "ADD TO CART" per card (not on an unlisted product). The owner and the admin see UNLIST (RELIST on an unlisted product, which also carries the text label "UNLISTED"; RESTORE on an archived one, labelled "ARCHIVED, deleted on <date>") and a MORE menu with ARCHIVE and DELETE; DELETE is one click further, inside it. An archived product is hidden like an unlisted one and deleted once its archive time (30 days by default) is over.
 
 ## Pager
 
@@ -52,7 +52,7 @@ States: hover, `:focus-visible`, `:active`, `:disabled`, and `.htmx-request` (di
 
 ## Select mode
 
-- On the Products tab, the owner and the admin get a SELECT toggle (`aria-pressed`, JavaScript only) next to PUBLISH A PRODUCT. In select mode each card shows a checkbox with a visible "Select" label (the product name is added for screen readers) and a toolbar appears: a polite "N selected" count, SELECT ALL (every product of the current filtered result, which is not paged) and an ACTIONS menu with UNLIST, RELIST and DELETE, disabled until something is checked.
+- On the Products tab, the owner and the admin get a SELECT toggle (`aria-pressed`, JavaScript only) next to PUBLISH A PRODUCT. In select mode each card shows a checkbox with a visible "Select" label (the product name is added for screen readers) and a toolbar appears: a polite "N selected" count, SELECT ALL (every product of the current filtered result, which is not paged) and an ACTIONS menu with UNLIST, RELIST, ARCHIVE, RESTORE and DELETE, disabled until something is checked.
 - The actions apply to the checked products only. DELETE asks "Delete N products? This cannot be undone." first. The page answers with the refreshed grid and count; failures are listed in an `.err` alert.
 - The mode survives the htmx swaps of the grid (search, actions): checkboxes stay and the checked products that are still shown stay checked. A tab switch leaves the mode. A product hidden by the instant filter is unchecked.
 

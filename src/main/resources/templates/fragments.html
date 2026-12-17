@@ -8,19 +8,27 @@
     <small th:if="${p.digital}" class="tag">DIGITAL</small>
     <th:block th:if="${p.listed}"><div th:replace="~{fragments :: heart(${p}, ${favIds.contains(p.id)})}"></div></th:block>
     <div class="meta"><a th:href="@{/products/{id}(id=${p.id})}" th:text="${#strings.toUpperCase(p.name)}"></a><span th:text="${#numbers.formatInteger(p.price,1,'WHITESPACE')} + ' Ar'"></span></div>
-    <p th:unless="${p.listed}"><span class="badge">UNLISTED</span></p>
+    <p th:if="${p.archived}"><span class="badge" th:text="'ARCHIVED, deleted on ' + ${p.archivedDate.plusDays(archiveDays)}">ARCHIVED</span></p>
+    <p th:if="${!p.listed and !p.archived}"><span class="badge">UNLISTED</span></p>
     <button class="btn" th:if="${p.listed}" th:attr="hx-post=@{/cart/add/{id}(id=${p.id})},data-id=${p.id},data-name=${p.name},data-price=${p.price}" hx-target="#cart" hx-swap="innerHTML">ADD TO CART</button>
     <th:block th:if="${manage}">
       <form th:action="@{/products/actions}" method="post" th:attr="hx-post=@{/products/actions}" hx-target="#grid" hx-swap="innerHTML" hx-indicator="#panel">
-        <input type="hidden" name="action" th:value="${p.listed} ? 'unlist' : 'relist'">
+        <input type="hidden" name="action" th:value="${p.archived} ? 'restore' : (${p.listed} ? 'unlist' : 'relist')">
         <input type="hidden" name="ids" th:value="${p.id}">
         <input type="hidden" name="ownerId" th:value="${owner.id}">
         <input type="hidden" name="q" th:value="${q}">
-        <button class="btn" th:text="${p.listed} ? 'UNLIST' : 'RELIST'">UNLIST</button>
+        <button class="btn" th:text="${p.archived} ? 'RESTORE' : (${p.listed} ? 'UNLIST' : 'RELIST')">UNLIST</button>
       </form>
       <details class="menu">
         <summary class="btn"><span>MORE<span class="sr-only" th:text="' actions for ' + ${p.name}"></span></span></summary>
         <div class="menu-list">
+          <form th:unless="${p.archived}" th:action="@{/products/actions}" method="post" th:attr="hx-post=@{/products/actions}" hx-target="#grid" hx-swap="innerHTML" hx-indicator="#panel">
+            <input type="hidden" name="action" value="archive">
+            <input type="hidden" name="ids" th:value="${p.id}">
+            <input type="hidden" name="ownerId" th:value="${owner.id}">
+            <input type="hidden" name="q" th:value="${q}">
+            <button class="btn">ARCHIVE</button>
+          </form>
           <form th:action="@{/products/{id}/delete(id=${p.id})}" th:attr="data-confirm='Delete ' + ${p.name} + '? This cannot be undone.'" method="post">
             <button class="btn danger">DELETE</button>
           </form>
@@ -53,6 +61,8 @@
         <div class="menu-list">
           <button class="btn" name="action" value="unlist" disabled>UNLIST</button>
           <button class="btn" name="action" value="relist" disabled>RELIST</button>
+          <button class="btn" name="action" value="archive" disabled>ARCHIVE</button>
+          <button class="btn" name="action" value="restore" disabled>RESTORE</button>
           <button class="btn danger" name="action" value="delete" disabled>DELETE</button>
         </div>
       </details>

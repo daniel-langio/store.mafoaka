@@ -69,6 +69,7 @@ class AccountController {
         boolean own = me != null && me.id().equals(owner.id());
         m.addAttribute("mine", own);
         m.addAttribute("favIds", favoriteIds);
+        m.addAttribute("archiveDays", products.archiveDays());
         m.addAttribute("manage", me != null && (me.admin() || me.id().equals(owner.id())));
         return own;
     }
