@@ -2,6 +2,7 @@ package com.mafoaka.store.model;
 
 import static org.junit.jupiter.api.Assertions.*;
 
+import com.mafoaka.store.model.apikey.ApiKey;
 import com.mafoaka.store.model.article.Article;
 import com.mafoaka.store.model.cart.CartItem;
 import com.mafoaka.store.model.order.Download;
@@ -34,7 +35,7 @@ class EntityBuildersTest {
     }
 
     @Test void everyFieldSurvivesTheBuilderAndACopy() throws Exception {
-        for (Class<?> type : List.of(AppUser.class, Article.class, Product.class, ProductImage.class, Favorite.class, CartItem.class, OrderRecord.class, Download.class, SiteSettings.class, FeaturedFilter.class)) {
+        for (Class<?> type : List.of(AppUser.class, ApiKey.class, Article.class, Product.class, ProductImage.class, Favorite.class, CartItem.class, OrderRecord.class, Download.class, SiteSettings.class, FeaturedFilter.class)) {
             Object builder = type.getMethod("builder").invoke(null);
             Map<String, Object> expected = new HashMap<>();
             for (Method setter : builder.getClass().getDeclaredMethods()) {
