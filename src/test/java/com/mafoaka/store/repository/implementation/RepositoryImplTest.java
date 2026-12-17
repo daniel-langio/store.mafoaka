@@ -24,6 +24,14 @@ import org.junit.jupiter.api.Test;
 class RepositoryImplTest {
     private final UUID id = randomUUID(), other = randomUUID();
 
+    @Test void productsArchivedBeforeAMomentAreFound() {
+        var jpa = mock(JpaProductRepository.class);
+        Product product = Product.builder().build();
+        Instant cutoff = Instant.parse("2026-12-01T00:00:00Z");
+        when(jpa.findByArchivedAtBefore(cutoff)).thenReturn(List.of(product));
+        assertEquals(List.of(product), new ProductRepositoryImpl(jpa).findByArchivedAtBefore(cutoff));
+    }
+
     @Test void productAdapter() {
         var jpa = mock(JpaProductRepository.class);
         var repo = new ProductRepositoryImpl(jpa);

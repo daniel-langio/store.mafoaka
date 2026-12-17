@@ -1,6 +1,7 @@
 package com.mafoaka.store.repository;
 
 import com.mafoaka.store.model.product.Product;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -25,6 +26,9 @@ public interface ProductRepository {
     List<Product> findByOwnerId(UUID ownerId);
 
     List<Product> findByOwnerIdAndNameOrCategoryContaining(UUID ownerId, String text);
+
+    /** The products archived before the moment. */
+    List<Product> findByArchivedAtBefore(Instant cutoff);
 
     Product save(Product product);
 

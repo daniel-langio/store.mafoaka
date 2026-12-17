@@ -1,6 +1,7 @@
 package com.mafoaka.store.repository.jpa;
 
 import com.mafoaka.store.model.product.Product;
+import java.time.Instant;
 import java.util.List;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
@@ -12,4 +13,6 @@ public interface JpaProductRepository extends JpaRepository<Product, UUID>, JpaS
     List<Product> findByDigitalTrue();
 
     List<Product> findByOwnerIdOrderByIdDesc(UUID ownerId);
+
+    List<Product> findByArchivedAtBefore(Instant cutoff);
 }

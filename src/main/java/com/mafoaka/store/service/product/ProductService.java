@@ -8,6 +8,7 @@ import com.mafoaka.store.model.product.Product;
 import com.mafoaka.store.model.product.ProductAction;
 import com.mafoaka.store.model.product.ProductActionResult;
 import com.mafoaka.store.model.product.ProductDraft;
+import com.mafoaka.store.model.product.ProductPurge;
 import com.mafoaka.store.model.product.ProductImage;
 import com.mafoaka.store.model.product.Upload;
 import com.mafoaka.store.model.user.AppUser;
@@ -16,12 +17,16 @@ import com.mafoaka.store.repository.FavoriteRepository;
 import com.mafoaka.store.repository.ProductImageRepository;
 import com.mafoaka.store.repository.ProductRepository;
 import java.math.RoundingMode;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.UnaryOperator;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -34,11 +39,16 @@ public class ProductService {
     private final FavoriteRepository favorites;
     private final ImageStore imageStore;
     private final FileStore fileStore;
+    private final int archiveDays;
 
     ProductService(ProductRepository products, ProductImageRepository images, CartItemRepository cartItems, FavoriteRepository favorites,
-                   ImageStore imageStore, FileStore fileStore) {
+                   ImageStore imageStore, FileStore fileStore, @Value("${app.archive-days:30}") int archiveDays) {
         this.products = products; this.images = images; this.cartItems = cartItems; this.favorites = favorites; this.imageStore = imageStore; this.fileStore = fileStore;
+        this.archiveDays = archiveDays;
     }
+
+    /** How many days an archived product is kept before it is deleted. */
+    public int archiveDays() { return archiveDays; }
 
     /** The products of a category; the "digital" category means the digital flag, whatever category the seller typed. */
     public List<Product> list(String category) {
@@ -128,15 +138,27 @@ public class ProductService {
         return name.length() > MAX_FILE_NAME_LENGTH ? name.substring(name.length() - MAX_FILE_NAME_LENGTH) : name;
     }
 
-    public Product unlist(UUID productId, AppUser actor) { return setListed(productId, actor, false, "Only the seller or an admin can unlist this product."); }
+    public Product unlist(UUID productId, AppUser actor) { return change(productId, actor, "unlist", product -> product.listed() ? product : product.toBuilder().listed(false).build()); }
 
-    public Product relist(UUID productId, AppUser actor) { return setListed(productId, actor, true, "Only the seller or an admin can relist this product."); }
+    /** Lists the product again; an archived product leaves the archive. */
+    public Product relist(UUID productId, AppUser actor) {
+        return change(productId, actor, "relist", product -> product.listed() && !product.archived() ? product : product.toBuilder().listed(true).archivedAt(null).build());
+    }
 
-    /** The product saved with the flag: unlisting hides it and loses nothing. */
-    private Product setListed(UUID productId, AppUser actor, boolean listed, String forbidden) {
+    /** Hides the product and deletes it after the archive days; until then it can be restored. */
+    public Product archive(UUID productId, AppUser actor) {
+        return change(productId, actor, "archive", product -> product.archived() ? product : product.toBuilder().listed(false).archivedAt(Instant.now()).build());
+    }
+
+    /** Takes the product out of the archive, still unlisted. */
+    public Product restore(UUID productId, AppUser actor) { return change(productId, actor, "restore", product -> product.archived() ? product.toBuilder().archivedAt(null).build() : product); }
+
+    /** The product saved with the change, which loses nothing; the seller or an admin may. */
+    private Product change(UUID productId, AppUser actor, String verb, UnaryOperator<Product> change) {
         Product product = get(productId);
-        if (!canManage(product.ownerId(), actor)) throw new ForbiddenException(forbidden);
-        return product.listed() == listed ? product : products.save(product.toBuilder().listed(listed).build());
+        if (!canManage(product.ownerId(), actor)) throw new ForbiddenException("Only the seller or an admin can " + verb + " this product.");
+        Product changed = change.apply(product);
+        return changed == product ? product : products.save(changed);
     }
 
     /** One result per distinct id, in order: a product that is missing or not the actor's is reported, never aborts the others. */
@@ -149,6 +171,8 @@ public class ProductService {
             Product product = switch (action) {
                 case UNLIST -> unlist(productId, actor);
                 case RELIST -> relist(productId, actor);
+                case ARCHIVE -> archive(productId, actor);
+                case RESTORE -> restore(productId, actor);
                 case DELETE -> delete(productId, actor);
             };
             return new ProductActionResult(productId, action, product, null);
@@ -161,6 +185,23 @@ public class ProductService {
     public Product delete(UUID productId, AppUser actor) {
         Product product = get(productId);
         if (!canManage(product.ownerId(), actor)) throw new ForbiddenException("Only the seller or an admin can delete this product.");
+        return remove(product);
+    }
+
+    /** Deletes the products archived for more than the archive days. Only an admin may ask for it. */
+    public ProductPurge purgeArchived(AppUser actor) {
+        if (!actor.admin()) throw new ForbiddenException("Only an admin can purge the archived products.");
+        return purgeArchived();
+    }
+
+    /** The scheduled purge: deletes the products archived for more than the archive days. */
+    public ProductPurge purgeArchived() {
+        Instant cutoff = Instant.now().minus(Duration.ofDays(archiveDays));
+        return new ProductPurge(cutoff, products.findByArchivedAtBefore(cutoff).stream().map(product -> remove(product).id()).toList());
+    }
+
+    private Product remove(Product product) {
+        UUID productId = product.id();
         cartItems.deleteByProductId(productId);
         favorites.deleteByProductId(productId);
         products.delete(product);

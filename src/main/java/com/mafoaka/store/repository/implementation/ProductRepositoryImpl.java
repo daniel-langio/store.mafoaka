@@ -3,6 +3,7 @@ package com.mafoaka.store.repository.implementation;
 import com.mafoaka.store.model.product.Product;
 import com.mafoaka.store.repository.ProductRepository;
 import com.mafoaka.store.repository.jpa.JpaProductRepository;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -54,6 +55,8 @@ class ProductRepositoryImpl implements ProductRepository {
         String pattern = "%" + text.toLowerCase().replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_") + "%";
         return (root, query, builder) -> builder.or(builder.like(builder.lower(root.get("name")), pattern, '\\'), builder.like(builder.lower(root.get("category")), pattern, '\\'));
     }
+
+    @Override public List<Product> findByArchivedAtBefore(Instant cutoff) { return jpa.findByArchivedAtBefore(cutoff); }
 
     @Override public Product save(Product product) { return jpa.save(product); }
 

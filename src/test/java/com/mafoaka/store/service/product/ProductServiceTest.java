@@ -35,7 +35,7 @@ class ProductServiceTest {
     private final FavoriteRepository favorites = mock(FavoriteRepository.class);
     private final ImageStore imageStore = mock(ImageStore.class);
     private final FileStore fileStore = mock(FileStore.class);
-    private final ProductService service = new ProductService(products, images, cartItems, favorites, imageStore, fileStore);
+    private final ProductService service = new ProductService(products, images, cartItems, favorites, imageStore, fileStore, 30);
 
     private Product product(String category) { return Product.builder().id(randomUUID()).category(category).build(); }
 
@@ -304,5 +304,75 @@ class ProductServiceTest {
         verify(products).delete(hidden);
         Product others = owned(randomUUID(), true);
         assertEquals("Only the seller or an admin can delete this product.", service.apply(ProductAction.DELETE, List.of(others.id()), seller).get(0).error().getMessage());
+    }
+
+    @Test void archivingHidesTheProductAndStampsTheArchiveTimeWithoutLosingIt() {
+        UUID ownerId = randomUUID();
+        AppUser seller = AppUser.builder().id(ownerId).build();
+        Product shown = owned(ownerId, true);
+        when(products.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+        Product archived = service.archive(shown.id(), seller);
+        assertFalse(archived.listed());
+        assertTrue(archived.archived());
+        assertNotNull(archived.archivedAt());
+        verify(products, never()).delete(any());
+        when(products.findById(shown.id())).thenReturn(Optional.of(archived));
+        assertSame(archived, service.archive(shown.id(), admin()));
+        verify(products, times(1)).save(any(Product.class));
+    }
+
+    @Test void restoringTakesAProductOutOfTheArchiveStillUnlistedAndRelistingDoesToo() {
+        UUID ownerId = randomUUID();
+        AppUser seller = AppUser.builder().id(ownerId).build();
+        Product archived = owned(ownerId, false).toBuilder().archivedAt(java.time.Instant.parse("2026-12-01T00:00:00Z")).build();
+        when(products.findById(archived.id())).thenReturn(Optional.of(archived));
+        when(products.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+        Product restored = service.restore(archived.id(), seller);
+        assertFalse(restored.archived());
+        assertFalse(restored.listed());
+        Product relisted = service.relist(archived.id(), seller);
+        assertTrue(relisted.listed());
+        assertFalse(relisted.archived());
+        Product plain = owned(ownerId, false);
+        assertSame(plain, service.restore(plain.id(), seller));
+    }
+
+    @Test void nobodyElseArchivesOrRestoresAProduct() {
+        Product shown = owned(randomUUID(), true);
+        AppUser other = AppUser.builder().id(randomUUID()).build();
+        assertEquals("Only the seller or an admin can archive this product.", assertThrows(ForbiddenException.class, () -> service.archive(shown.id(), other)).getMessage());
+        assertEquals("Only the seller or an admin can restore this product.", assertThrows(ForbiddenException.class, () -> service.restore(shown.id(), other)).getMessage());
+        verify(products, never()).save(any(Product.class));
+    }
+
+    @Test void aBatchArchivesAndRestores() {
+        UUID ownerId = randomUUID();
+        AppUser seller = AppUser.builder().id(ownerId).build();
+        Product shown = owned(ownerId, true);
+        when(products.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+        assertTrue(service.apply(ProductAction.ARCHIVE, List.of(shown.id()), seller).get(0).product().archived());
+        assertFalse(service.apply(ProductAction.RESTORE, List.of(shown.id()), seller).get(0).product().archived());
+    }
+
+    @Test void thePurgeDeletesTheProductsArchivedForMoreThanTheArchiveDays() {
+        Product old = owned(randomUUID(), false).toBuilder().archivedAt(java.time.Instant.parse("2026-01-01T00:00:00Z")).build();
+        when(products.findByArchivedAtBefore(any(java.time.Instant.class))).thenReturn(List.of(old));
+        when(images.findByProductId(old.id())).thenReturn(List.of());
+        var purge = service.purgeArchived();
+        assertEquals(List.of(old.id()), purge.productIds());
+        verify(products).delete(old);
+        verify(cartItems).deleteByProductId(old.id());
+        var cutoff = ArgumentCaptor.forClass(java.time.Instant.class);
+        verify(products).findByArchivedAtBefore(cutoff.capture());
+        assertEquals(cutoff.getValue(), purge.archivedBefore());
+        assertTrue(cutoff.getValue().isBefore(java.time.Instant.now().minus(java.time.Duration.ofDays(29))));
+        assertTrue(cutoff.getValue().isAfter(java.time.Instant.now().minus(java.time.Duration.ofDays(31))));
+        assertEquals(30, service.archiveDays());
+    }
+
+    @Test void onlyAnAdminAsksForAPurge() {
+        when(products.findByArchivedAtBefore(any(java.time.Instant.class))).thenReturn(List.of());
+        assertEquals(List.of(), service.purgeArchived(admin()).productIds());
+        assertEquals("Only an admin can purge the archived products.", assertThrows(ForbiddenException.class, () -> service.purgeArchived(AppUser.builder().id(randomUUID()).build())).getMessage());
     }
 }

@@ -2,6 +2,9 @@ package com.mafoaka.store.model.product;
 
 import jakarta.persistence.*;
 import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneOffset;
 import java.util.UUID;
 
 @Entity
@@ -19,6 +22,7 @@ public class Product {
     private final String color;
     private final BigDecimal price;
     private final boolean listed;
+    private final Instant archivedAt;
 
     protected Product() {
         this.id = null;
@@ -34,6 +38,7 @@ public class Product {
         this.color = null;
         this.price = null;
         this.listed = false;
+        this.archivedAt = null;
     }
 
     private Product(Builder b) {
@@ -50,6 +55,7 @@ public class Product {
         this.color = b.color;
         this.price = b.price;
         this.listed = b.listed;
+        this.archivedAt = b.archivedAt;
     }
 
     public static Builder builder() { return new Builder(); }
@@ -69,6 +75,12 @@ public class Product {
     public String color() { return color; }
     public BigDecimal price() { return price; }
     public boolean listed() { return listed; }
+    public Instant archivedAt() { return archivedAt; }
+
+    /** An archived product is hidden like an unlisted one and deleted once its archive time is over. */
+    public boolean archived() { return archivedAt != null; }
+
+    public LocalDate archivedDate() { return archivedAt == null ? null : archivedAt.atZone(ZoneOffset.UTC).toLocalDate(); }
 
     public String thumbUrl() { return imageKey == null ? null : "/img/" + imageKey + "/thumb"; }
 
@@ -91,6 +103,7 @@ public class Product {
         private String color;
         private BigDecimal price;
         private boolean listed = true;
+        private Instant archivedAt;
 
         private Builder() { }
 
@@ -108,6 +121,7 @@ public class Product {
             this.color = s.color;
             this.price = s.price;
             this.listed = s.listed;
+            this.archivedAt = s.archivedAt;
         }
 
         public Builder id(UUID id) { this.id = id; return this; }
@@ -123,6 +137,7 @@ public class Product {
         public Builder color(String color) { this.color = color; return this; }
         public Builder price(BigDecimal price) { this.price = price; return this; }
         public Builder listed(boolean listed) { this.listed = listed; return this; }
+        public Builder archivedAt(Instant archivedAt) { this.archivedAt = archivedAt; return this; }
 
         public Product build() { return new Product(this); }
     }
