@@ -17,11 +17,18 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = com.mafoaka.store.endpoint.rest.controller.RestProbe.class)
-@Import({SecurityConfig.class, LoginRedirect.class, NextPageSuccessHandler.class, BearerKeyFilter.class, SecurityConfigTest.EnableSecurity.class})
+@Import({SecurityConfig.class, LoginRedirect.class, NextPageSuccessHandler.class, BearerKeyFilter.class, SecurityConfigTest.EnableSecurity.class, SecurityConfigTest.WhoAmI.class})
 class SecurityConfigTest {
     @org.springframework.context.annotation.Configuration
     @org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
     static class EnableSecurity { }
+
+    @org.springframework.web.bind.annotation.RestController
+    static class WhoAmI {
+        @org.springframework.web.bind.annotation.GetMapping("/v1/whoami") String whoami(java.security.Principal principal) { return principal == null ? "anonymous" : principal.getName(); }
+
+        @org.springframework.web.bind.annotation.PostMapping("/v1/echo") String echo() { return "echo"; }
+    }
 
     @Autowired MockMvc mvc;
     @org.springframework.test.context.bean.override.mockito.MockitoBean com.mafoaka.store.service.apikey.ApiKeyService apiKeys;

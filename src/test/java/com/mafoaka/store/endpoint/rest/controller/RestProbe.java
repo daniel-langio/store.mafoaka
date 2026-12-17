@@ -22,9 +22,5 @@ public class RestProbe {
             }
         }
 
-    @GetMapping("/v1/whoami") public String whoami(java.security.Principal principal) { return principal == null ? "anonymous" : principal.getName(); }
-
-    @org.springframework.web.bind.annotation.PostMapping("/v1/echo") public String echo() { return "echo"; }
-
     @GetMapping("/typed") public String typed(@RequestParam java.util.UUID id) { return id.toString(); }
 }
