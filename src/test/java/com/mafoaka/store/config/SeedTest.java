@@ -12,6 +12,7 @@ import com.mafoaka.store.model.user.AppUser;
 import com.mafoaka.store.repository.FeaturedFilterRepository;
 import com.mafoaka.store.repository.ProductRepository;
 import com.mafoaka.store.repository.SiteSettingsRepository;
+import com.mafoaka.store.service.apikey.ApiKeyService;
 import com.mafoaka.store.service.user.UserService;
 import java.util.List;
 import java.util.Optional;
@@ -29,6 +30,16 @@ class SeedTest {
         verify(users).bootstrapAdmin("admin@x.io", "pw");
         seed.seedAdmin(users, "", "").run();
         verifyNoMoreInteractions(users);
+    }
+
+    @Test void storesTheHouseApiKeyOnlyWhenTheEnvironmentGivesOne() throws Exception {
+        ApiKeyService keys = mock(ApiKeyService.class);
+        UUID houseId = randomUUID();
+        when(users.house()).thenReturn(AppUser.builder().id(houseId).build());
+        seed.seedHouseApiKey(users, keys, " the-house-key ").run();
+        verify(keys).register(houseId, "house", "the-house-key");
+        seed.seedHouseApiKey(users, keys, "").run();
+        verifyNoMoreInteractions(keys);
     }
 
     @Test void createsTheSettingsRowWhenMissing() throws Exception {

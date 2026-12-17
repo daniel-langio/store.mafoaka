@@ -6,6 +6,7 @@ import com.mafoaka.store.model.site.SiteSettings;
 import com.mafoaka.store.repository.FeaturedFilterRepository;
 import com.mafoaka.store.repository.ProductRepository;
 import com.mafoaka.store.repository.SiteSettingsRepository;
+import com.mafoaka.store.service.apikey.ApiKeyService;
 import com.mafoaka.store.service.user.UserService;
 import java.math.BigDecimal;
 import java.util.Map;
@@ -21,6 +22,13 @@ class Seed {
     @Bean CommandLineRunner seedAdmin(UserService users, @Value("${app.admin.email}") String email, @Value("${app.admin.password}") String password) {
         return args -> {
             if (!email.isBlank() && !password.isBlank()) users.bootstrapAdmin(email, password);
+        };
+    }
+
+    /** The key the operator gives for the house account, stored hashed so an automated client can publish as MAFOAKA. */
+    @Bean @Order(4) CommandLineRunner seedHouseApiKey(UserService users, ApiKeyService keys, @Value("${app.house.api-key:}") String key) {
+        return args -> {
+            if (!key.isBlank()) keys.register(users.house().id(), "house", key.trim());
         };
     }
 
