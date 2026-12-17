@@ -20,6 +20,7 @@ tags:
   - name: Site
   - name: Users
   - name: Articles
+  - name: ApiKeys
   - name: Payments
 paths:
   /v1/products:
@@ -578,6 +579,76 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /v1/api-keys:
+    get:
+      tags: [ApiKeys]
+      operationId: listApiKeys
+      summary: List the API keys of the signed-in user, newest first.
+      description: A key is never shown again after its creation, only its first and last 4 characters.
+      security: [{ session: [] }, { bearer: [] }]
+      parameters:
+        - $ref: '#/components/parameters/Page'
+        - $ref: '#/components/parameters/PageSize'
+      responses:
+        '200':
+          description: The keys of the page.
+          content:
+            application/json:
+              schema: { type: array, items: { $ref: '#/components/schemas/ApiKey' } }
+        '400': { $ref: '#/components/responses/BadRequest' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      tags: [ApiKeys]
+      operationId: createApiKey
+      summary: Create an API key for the signed-in user.
+      description: The key authenticates a client as this user, with this user's role, in the header `Authorization Bearer`. Its value is in this response and nowhere else; only its SHA-256 hash is stored.
+      security: [{ session: [] }, { bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateApiKey' }
+      responses:
+        '201':
+          description: The created key, with its value.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/CreatedApiKey' }
+        '400':
+          description: The name is empty or over 60 characters.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /v1/api-keys/{apiKeyId}:
+    parameters:
+      - name: apiKeyId
+        in: path
+        required: true
+        schema: { type: string, format: uuid, example: 8d1e4b7a-3c52-4f09-a6d8-2b9f0e7c1a35 }
+    delete:
+      tags: [ApiKeys]
+      operationId: deleteApiKey
+      summary: Revoke an API key.
+      description: The key stays on record with its revocation date and no longer authenticates. Only its owner or an admin may revoke it. Revoking a revoked key returns it unchanged.
+      security: [{ session: [] }, { bearer: [] }]
+      responses:
+        '200':
+          description: The revoked key.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ApiKey' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: The user is neither the owner of the key nor an admin.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: The key does not exist.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /v1/payment-notifications:
     post:
       tags: [Payments]
@@ -616,6 +687,10 @@ components:
       in: cookie
       name: JSESSIONID
       description: Session cookie of the form login, sent with the `X-CSRF-TOKEN` header on a write.
+    bearer:
+      type: http
+      scheme: bearer
+      description: An API key of the `/v1/api-keys` resource. A call with it is stateless, needs no CSRF header and acts as the key's user with that user's role. A wrong or revoked key is a 401.
     papiSignature:
       type: apiKey
       in: header
@@ -774,6 +849,29 @@ components:
         status: { type: integer, description: The status the action would have alone, 200 when it was done, 403 when the product is not the caller's or 404 when it does not exist., example: 200 }
         product: { allOf: [ { $ref: '#/components/schemas/Product' } ], nullable: true, description: The product after the action, the deleted one for a delete; null when the action was not done. }
         message: { type: string, nullable: true, description: Why the action was not done, null when it was done., example: Only the seller or an admin can unlist this product. }
+    ApiKey:
+      type: object
+      required: [id, name, hint, createdAt]
+      properties:
+        id: { type: string, format: uuid, example: 8d1e4b7a-3c52-4f09-a6d8-2b9f0e7c1a35 }
+        name: { type: string, maxLength: 60, example: Facebook importer }
+        hint: { type: string, description: The first and last 4 characters of the key., example: k3Xf…9QaZ }
+        createdAt: { type: string, format: date-time, example: '2026-12-17T08:00:00Z' }
+        revokedAt: { type: string, format: date-time, nullable: true, description: Date of the revocation, null while the key works., example: null }
+    CreatedApiKey:
+      type: object
+      required: [id, name, hint, createdAt, key]
+      properties:
+        id: { type: string, format: uuid, example: 8d1e4b7a-3c52-4f09-a6d8-2b9f0e7c1a35 }
+        name: { type: string, maxLength: 60, example: Facebook importer }
+        hint: { type: string, example: k3Xf…9QaZ }
+        createdAt: { type: string, format: date-time, example: '2026-12-17T08:00:00Z' }
+        key: { type: string, description: The key itself, shown only in this response., example: k3Xf0v1sJ8mQ2nR7tUe4wYb6zAc9dGh5iLpO3qSa9QaZ }
+    CreateApiKey:
+      type: object
+      required: [name]
+      properties:
+        name: { type: string, maxLength: 60, description: What the key is used for., example: Facebook importer }
     Favorite:
       type: object
       required: [productId, product]
