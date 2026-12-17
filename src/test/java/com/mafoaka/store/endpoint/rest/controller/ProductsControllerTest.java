@@ -4,6 +4,7 @@ import static java.util.UUID.randomUUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
@@ -112,5 +113,54 @@ class ProductsControllerTest extends RestTestSupport {
         doThrow(new ForbiddenException("Only the seller or an admin can delete this product.")).when(products).delete(id, seller);
         mvc.perform(delete("/v1/products/" + id).principal(principal)).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("Only the seller or an admin can delete this product."));
+    }
+
+    @Test void createsAProductFromJsonWithTheDefaultColorAndWithoutAFile() throws Exception {
+        UUID id = randomUUID();
+        signIn(seller);
+        when(products.publish(any(ProductDraft.class))).thenReturn(product(id));
+        when(products.gallery(any(Product.class))).thenReturn(List.of());
+        mvc.perform(post("/v1/products").contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content("{\"name\":\" Chair \",\"category\":\"Home\",\"price\":45000,\"description\":\"Oak\"}").principal(principal))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.id").value(id.toString()));
+        ArgumentCaptor<ProductDraft> draft = ArgumentCaptor.forClass(ProductDraft.class);
+        verify(products).publish(draft.capture());
+        org.junit.jupiter.api.Assertions.assertEquals(seller.id(), draft.getValue().ownerId());
+        org.junit.jupiter.api.Assertions.assertEquals("Chair", draft.getValue().name());
+        org.junit.jupiter.api.Assertions.assertEquals("#89b2c4", draft.getValue().color());
+        org.junit.jupiter.api.Assertions.assertNull(draft.getValue().file());
+        org.junit.jupiter.api.Assertions.assertEquals(List.of(), draft.getValue().photos());
+    }
+
+    @Test void theJsonCreateRefusesAGuestAndAnInvalidProduct() throws Exception {
+        mvc.perform(post("/v1/products").contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{}")).andExpect(status().isUnauthorized());
+        signIn(seller);
+        mvc.perform(post("/v1/products").contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{\"name\":\"Chair\",\"category\":\"Home\",\"price\":5}").principal(principal))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Price must be between 300 and 100 000 000 Ar."));
+        mvc.perform(post("/v1/products").contentType(org.springframework.http.MediaType.APPLICATION_JSON).content("{\"name\":\"Chair\",\"category\":\"Home\",\"price\":500,\"color\":\"red\"}").principal(principal))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Pick one of the colors."));
+        mvc.perform(post("/v1/products").contentType(org.springframework.http.MediaType.APPLICATION_JSON).principal(principal)).andExpect(status().isBadRequest());
+        verify(products, never()).publish(any());
+    }
+
+    @Test void addsAPhotoToAProductWith201() throws Exception {
+        UUID id = randomUUID();
+        signIn(seller);
+        when(products.addPhoto(eq(id), any(com.mafoaka.store.model.product.Upload.class), eq(seller))).thenReturn(ProductImage.builder().imageKey("k9").build());
+        mvc.perform(multipart("/v1/products/" + id + "/images").file(new MockMultipartFile("image", "a.png", "image/png", new byte[]{1})).principal(principal))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.imageKey").value("k9")).andExpect(jsonPath("$.thumbUrl").value("/v1/images/k9/thumb"))
+                .andExpect(jsonPath("$.fullUrl").value("/v1/images/k9/full"));
+    }
+
+    @Test void theImageEndpointRefusesAGuestAMissingImageAndSomeoneWhoIsNotTheSeller() throws Exception {
+        UUID id = randomUUID();
+        mvc.perform(multipart("/v1/products/" + id + "/images").file(new MockMultipartFile("image", "a.png", "image/png", new byte[]{1}))).andExpect(status().isUnauthorized());
+        signIn(seller);
+        mvc.perform(multipart("/v1/products/" + id + "/images").principal(principal)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Attach the image as the part named image."));
+        mvc.perform(multipart("/v1/products/" + id + "/images").file(new MockMultipartFile("image", "a.png", "image/png", new byte[0])).principal(principal)).andExpect(status().isBadRequest());
+        when(products.addPhoto(eq(id), any(com.mafoaka.store.model.product.Upload.class), eq(seller))).thenThrow(new ForbiddenException("Only the seller or an admin can add photos to this product."));
+        mvc.perform(multipart("/v1/products/" + id + "/images").file(new MockMultipartFile("image", "a.png", "image/png", new byte[]{1})).principal(principal))
+                .andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value("Only the seller or an admin can add photos to this product."));
     }
 }

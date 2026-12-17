@@ -3,6 +3,9 @@ package com.mafoaka.store.endpoint.rest.controller;
 import com.mafoaka.store.endpoint.CurrentUser;
 import com.mafoaka.store.endpoint.rest.mapper.ProductMapper;
 import com.mafoaka.store.endpoint.rest.model.product.CreateProduct;
+import com.mafoaka.store.endpoint.rest.model.product.CreateProductJson;
+import com.mafoaka.store.endpoint.rest.model.product.Photo;
+import com.mafoaka.store.exception.BadRequestException;
 import com.mafoaka.store.endpoint.rest.model.product.Product;
 import com.mafoaka.store.endpoint.rest.validator.PageValidator;
 import com.mafoaka.store.endpoint.rest.validator.product.CreateProductValidator;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -45,6 +49,27 @@ public class ProductsController {
                                       @RequestParam(required = false) String q, Principal principal) {
         pageValidator.validate(page, pageSize);
         return products.list(category, ownerId, q, currentUser.find(principal).orElse(null), page, pageSize).stream().map(this::toRest).toList(); // ponytail: one gallery query per product, join them if pages get large
+    }
+
+    @ResponseStatus(HttpStatus.CREATED)
+    /** A product without a file is a physical one; photos are added with the images resource. */
+    @ResponseStatus(HttpStatus.CREATED)
+    @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
+    public Product createProductFromJson(@RequestBody(required = false) CreateProductJson product, Principal principal) {
+        AppUser seller = currentUser.require(principal);
+        CreateProduct request = product == null ? null
+                : new CreateProduct(product.name(), product.category(), product.price(), product.color() == null || product.color().isBlank() ? validator.colors().get(0) : product.color(),
+                        product.description(), product.delivery(), null, null);
+        validator.validate(request);
+        return toRest(products.publish(mapper.toDomain(request, seller.id())));
+    }
+
+    @ResponseStatus(HttpStatus.CREATED)
+    @PostMapping(value = "/{productId}/images", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
+    public Photo createProductImage(@PathVariable UUID productId, @RequestParam(required = false) MultipartFile image, Principal principal) {
+        AppUser actor = currentUser.require(principal);
+        if (image == null || image.isEmpty()) throw new BadRequestException("Attach the image as the part named image.");
+        return mapper.toRest(products.addPhoto(productId, mapper.toDomain(image), actor));
     }
 
     @ResponseStatus(HttpStatus.CREATED)

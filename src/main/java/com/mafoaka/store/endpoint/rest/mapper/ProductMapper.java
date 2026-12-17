@@ -27,11 +27,11 @@ public class ProductMapper {
                 product.digital(), product.color(), product.ownerId(), photos.stream().map(this::toRest).toList(), product.fileName(), product.listed(), product.archivedAt());
     }
 
-    private Photo toRest(ProductImage image) {
+    public Photo toRest(ProductImage image) {
         return new Photo(image.imageKey(), "/v1/images/" + image.imageKey() + "/thumb", "/v1/images/" + image.imageKey() + "/full");
     }
 
-    private Upload toDomain(MultipartFile file) {
+    public Upload toDomain(MultipartFile file) {
         try { return new Upload(file.getOriginalFilename(), file.getBytes()); }
         catch (IOException e) { throw new BadRequestException("That file could not be read."); }
     }

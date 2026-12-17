@@ -55,11 +55,13 @@ paths:
       tags: [Products]
       operationId: createProduct
       summary: Publish a product as the signed-in user.
-      description: The seller is the signed-in user. A product can carry up to 6 photos and one downloadable file of at most 25 MB.
-      security: [{ session: [] }]
+      description: The seller is the signed-in user, or the user of the API key. A product published without a file is a physical one; with a file of at most 25 MB it is a digital one. The JSON form creates the product alone, its photos are added one by one with `createProductImage`; the multipart form can carry up to 6 photos at once.
+      security: [{ session: [] }, { bearer: [] }]
       requestBody:
         required: true
         content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateProductJson' }
           multipart/form-data:
             schema: { $ref: '#/components/schemas/CreateProduct' }
       responses:
@@ -77,6 +79,56 @@ paths:
               schema: { $ref: '#/components/schemas/Error' }
         '502':
           description: The photo or the file could not be stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+  /v1/products/{productId}/images:
+    parameters:
+      - $ref: '#/components/parameters/ProductId'
+    post:
+      tags: [Products]
+      operationId: createProductImage
+      summary: Add a photo to a product.
+      description: The photo goes at the end of the gallery and becomes the cover when the product has none. A product has up to 6 photos. Only the seller or an admin may add one. The server does not fetch images from a URL, the client sends the file.
+      security: [{ session: [] }, { bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image: { type: string, format: binary, description: JPEG or PNG of at most 5 MB, at most 16 megapixels. }
+      responses:
+        '201':
+          description: The photo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Photo' }
+        '400':
+          description: The part named image is missing or empty, it is not a JPEG or PNG of at most 5 MB, or the product already has 6 photos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: The user is neither the seller of the product nor an admin.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: The product does not exist.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500':
+          description: The uploads are not configured on this server.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502':
+          description: The photo could not be stored.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -104,7 +156,7 @@ paths:
       operationId: deleteProduct
       summary: Delete a product.
       description: Removes the product from the carts and the favorites and returns it. Only the seller or an admin may delete it.
-      security: [{ session: [] }]
+      security: [{ session: [] }, { bearer: [] }]
       responses:
         '200':
           description: The deleted product.
@@ -120,7 +172,7 @@ paths:
       operationId: createProductActions
       summary: Unlist, relist, archive, restore or delete several products at once.
       description: One result per distinct product id, in the order sent. A product that does not exist or is not the caller's is reported in its own result, with its cause, and never stops the others. Unlisting hides a product from the public pages and the searches and keeps everything; the seller or an admin can relist it. Archiving hides it too and deletes it once it has been archived for the archive days, unless it is restored before. Deleting is final. Only the seller or an admin may act on a product.
-      security: [{ session: [] }]
+      security: [{ session: [] }, { bearer: [] }]
       requestBody:
         required: true
         content:
@@ -176,7 +228,7 @@ paths:
       tags: [Favorites]
       operationId: listFavorites
       summary: List the favorites of the signed-in user.
-      security: [{ session: [] }]
+      security: [{ session: [] }, { bearer: [] }]
       parameters:
         - $ref: '#/components/parameters/Page'
         - $ref: '#/components/parameters/PageSize'
@@ -192,7 +244,7 @@ paths:
       tags: [Favorites]
       operationId: createFavorite
       summary: Add a product to the favorites of the signed-in user.
-      security: [{ session: [] }]
+      security: [{ session: [] }, { bearer: [] }]
       requestBody:
         required: true
         content:
@@ -214,7 +266,7 @@ paths:
       tags: [Favorites]
       operationId: deleteFavorite
       summary: Remove a product from the favorites of the signed-in user.
-      security: [{ session: [] }]
+      security: [{ session: [] }, { bearer: [] }]
       responses:
         '200':
           description: The removed favorite.
@@ -391,7 +443,7 @@ paths:
       tags: [Site]
       operationId: updateSiteSettings
       summary: Replace the top bar and the hero section.
-      security: [{ session: [] }]
+      security: [{ session: [] }, { bearer: [] }]
       requestBody:
         required: true
         content:
@@ -478,7 +530,7 @@ paths:
       operationId: createArticle
       summary: Write an article as the signed-in user.
       description: The author is the signed-in user. The article is a draft, visible to its author and to the admins only, unless `publish` is true.
-      security: [{ session: [] }]
+      security: [{ session: [] }, { bearer: [] }]
       requestBody:
         required: true
         content:
@@ -534,7 +586,7 @@ paths:
       operationId: updateArticle
       summary: Change an article.
       description: Replaces the title, the category and the body. The cover is kept unless a new one is sent or `removeCover` is true. `publish` true publishes a draft or an unpublished article. Only the author or an admin may change it.
-      security: [{ session: [] }]
+      security: [{ session: [] }, { bearer: [] }]
       requestBody:
         required: true
         content:
@@ -576,7 +628,7 @@ paths:
       operationId: deleteArticle
       summary: Unpublish an article.
       description: Soft delete. The article is kept with the status `UNPUBLISHED` and returned; its author can publish it again. Only the author or an admin may unpublish it. Unpublishing an unpublished article returns it unchanged.
-      security: [{ session: [] }]
+      security: [{ session: [] }, { bearer: [] }]
       responses:
         '200':
           description: The unpublished article.
@@ -794,9 +846,19 @@ components:
         imageKey: { type: string, format: uuid, example: 0b9c2f0e-8c1d-4a52-9d3e-5b7a6f1e2c34 }
         thumbUrl: { type: string, example: /v1/images/0b9c2f0e-8c1d-4a52-9d3e-5b7a6f1e2c34/thumb }
         fullUrl: { type: string, example: /v1/images/0b9c2f0e-8c1d-4a52-9d3e-5b7a6f1e2c34/full }
+    CreateProductJson:
+      type: object
+      required: [name, category, price]
+      properties:
+        name: { type: string, maxLength: 120, example: Linen overshirt }
+        category: { type: string, maxLength: 40, example: Fashion }
+        price: { type: integer, format: int64, minimum: 300, maximum: 100000000, description: Price in Ariary., example: 45000 }
+        color: { type: string, description: Swatch shown while the product has no photo. The first color of the list of `CreateProduct` when absent., example: '#89b2c4' }
+        description: { type: string, maxLength: 2000, example: Washed linen, relaxed fit. }
+        delivery: { type: string, maxLength: 2000, description: Message emailed to the buyer once the payment succeeds. }
     CreateProduct:
       type: object
-      required: [name, category, price, color, file]
+      required: [name, category, price, color]
       properties:
         name: { type: string, maxLength: 120, example: Linen overshirt }
         category: { type: string, maxLength: 40, example: Fashion }

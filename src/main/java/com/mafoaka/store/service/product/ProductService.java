@@ -32,7 +32,7 @@ import org.springframework.stereotype.Service;
 @Service
 public class ProductService {
     private static final int SIMILAR_COUNT = 4;
-    private static final int MAX_FILE_NAME_LENGTH = 120;
+    private static final int MAX_FILE_NAME_LENGTH = 120, MAX_PHOTOS = 6;
     private final ProductRepository products;
     private final ProductImageRepository images;
     private final CartItemRepository cartItems;
@@ -112,19 +112,33 @@ public class ProductService {
         return gallery;
     }
 
+    /** Adds a photo at the end of the gallery of a product, which becomes its cover when it has none; the seller or an admin may. */
+    public ProductImage addPhoto(UUID productId, Upload photo, AppUser actor) {
+        Product product = get(productId);
+        if (!canManage(product.ownerId(), actor)) throw new ForbiddenException("Only the seller or an admin can add photos to this product.");
+        List<ProductImage> gallery = gallery(product);
+        if (gallery.size() >= MAX_PHOTOS) throw new BadRequestException("A product has up to " + MAX_PHOTOS + " photos.");
+        if (images.findByProductId(productId).isEmpty() && product.imageKey() != null) images.save(gallery.get(0));
+        String imageKey = imageStore.save(photo);
+        ProductImage saved = images.save(ProductImage.builder().productId(productId).imageKey(imageKey).position(gallery.size()).build());
+        if (product.imageKey() == null) products.save(product.toBuilder().imageKey(imageKey).build());
+        return saved;
+    }
+
+    /** A product published without a file is a physical one. */
     public Product publish(ProductDraft draft) {
         List<String> imageKeys = new ArrayList<>();
         String fileKey;
         try {
             for (Upload photo : draft.photos()) imageKeys.add(imageStore.save(photo));
-            fileKey = fileStore.save(draft.file());
+            fileKey = draft.file() == null ? null : fileStore.save(draft.file());
         } catch (BadRequestException | BadGatewayException e) {
             imageKeys.forEach(imageStore::delete);
             throw e;
         }
-        Product saved = products.save(Product.builder().name(draft.name()).category(draft.category()).digital(true).color(draft.color())
+        Product saved = products.save(Product.builder().name(draft.name()).category(draft.category()).digital(draft.file() != null).color(draft.color())
                 .price(draft.price().setScale(0, RoundingMode.HALF_UP)).ownerId(draft.ownerId()).delivery(emptyToNull(draft.delivery()))
-                .description(emptyToNull(draft.description())).fileKey(fileKey).fileName(fileName(draft.file()))
+                .description(emptyToNull(draft.description())).fileKey(fileKey).fileName(draft.file() == null ? null : fileName(draft.file()))
                 .imageKey(imageKeys.isEmpty() ? null : imageKeys.get(0)).build());
         for (int position = 0; position < imageKeys.size(); position++)
             images.save(ProductImage.builder().productId(saved.id()).imageKey(imageKeys.get(position)).position(position).build());

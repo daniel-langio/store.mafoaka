@@ -375,4 +375,60 @@ class ProductServiceTest {
         assertEquals(List.of(), service.purgeArchived(admin()).productIds());
         assertEquals("Only an admin can purge the archived products.", assertThrows(ForbiddenException.class, () -> service.purgeArchived(AppUser.builder().id(randomUUID()).build())).getMessage());
     }
+
+    @Test void aProductPublishedWithoutAFileIsAPhysicalOne() {
+        when(products.save(any(Product.class))).thenAnswer(call -> ((Product) call.getArgument(0)).toBuilder().id(randomUUID()).build());
+        Product saved = service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of()));
+        assertFalse(saved.digital());
+        assertNull(saved.fileKey());
+        assertNull(saved.fileName());
+        assertEquals("Oak", saved.description());
+        verifyNoInteractions(fileStore);
+    }
+
+    @Test void aPhotoIsAddedAtTheEndOfTheGalleryAndBecomesTheCoverWhenThereIsNone() {
+        UUID ownerId = randomUUID();
+        AppUser seller = AppUser.builder().id(ownerId).build();
+        Product bare = owned(ownerId, true);
+        Upload upload = new Upload("a.png", new byte[]{1});
+        when(images.findByProductId(bare.id())).thenReturn(List.of());
+        when(imageStore.save(upload)).thenReturn("k1");
+        when(images.save(any(ProductImage.class))).thenAnswer(call -> call.getArgument(0));
+        ProductImage saved = service.addPhoto(bare.id(), upload, seller);
+        assertEquals("k1", saved.imageKey());
+        assertEquals(0, saved.position());
+        assertEquals(bare.id(), saved.productId());
+        ArgumentCaptor<Product> cover = ArgumentCaptor.forClass(Product.class);
+        verify(products).save(cover.capture());
+        assertEquals("k1", cover.getValue().imageKey());
+    }
+
+    @Test void aSecondPhotoKeepsTheCoverAndALegacyCoverBecomesTheFirstPhoto() {
+        UUID ownerId = randomUUID();
+        AppUser seller = AppUser.builder().id(ownerId).build();
+        Product covered = owned(ownerId, true).toBuilder().imageKey("legacy").build();
+        when(products.findById(covered.id())).thenReturn(Optional.of(covered));
+        when(images.findByProductId(covered.id())).thenReturn(List.of());
+        Upload upload = new Upload("b.png", new byte[]{2});
+        when(imageStore.save(upload)).thenReturn("k2");
+        when(images.save(any(ProductImage.class))).thenAnswer(call -> call.getArgument(0));
+        ProductImage saved = service.addPhoto(covered.id(), upload, admin());
+        assertEquals(1, saved.position());
+        ArgumentCaptor<ProductImage> rows = ArgumentCaptor.forClass(ProductImage.class);
+        verify(images, times(2)).save(rows.capture());
+        assertEquals("legacy", rows.getAllValues().get(0).imageKey());
+        verify(products, never()).save(any(Product.class));
+    }
+
+    @Test void aProductHoldsSixPhotosAtMostAndOnlyItsSellerOrAnAdminAddsOne() {
+        UUID ownerId = randomUUID();
+        Product full = owned(ownerId, true);
+        List<ProductImage> six = java.util.stream.IntStream.range(0, 6).mapToObj(i -> ProductImage.builder().imageKey("k" + i).position(i).build()).toList();
+        when(images.findByProductId(full.id())).thenReturn(six);
+        Upload upload = new Upload("c.png", new byte[]{3});
+        assertEquals("A product has up to 6 photos.", assertThrows(BadRequestException.class, () -> service.addPhoto(full.id(), upload, AppUser.builder().id(ownerId).build())).getMessage());
+        assertEquals("Only the seller or an admin can add photos to this product.",
+                assertThrows(ForbiddenException.class, () -> service.addPhoto(full.id(), upload, AppUser.builder().id(randomUUID()).build())).getMessage());
+        verify(imageStore, never()).save(any(Upload.class));
+    }
 }
