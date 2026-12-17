@@ -1,7 +1,11 @@
 package com.mafoaka.store.config;
 
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -13,13 +17,14 @@ import org.springframework.context.annotation.Import;
 import org.springframework.test.web.servlet.MockMvc;
 
 @WebMvcTest(controllers = com.mafoaka.store.endpoint.rest.controller.RestProbe.class)
-@Import({SecurityConfig.class, LoginRedirect.class, NextPageSuccessHandler.class, SecurityConfigTest.EnableSecurity.class})
+@Import({SecurityConfig.class, LoginRedirect.class, NextPageSuccessHandler.class, BearerKeyFilter.class, SecurityConfigTest.EnableSecurity.class})
 class SecurityConfigTest {
     @org.springframework.context.annotation.Configuration
     @org.springframework.security.config.annotation.web.configuration.EnableWebSecurity
     static class EnableSecurity { }
 
     @Autowired MockMvc mvc;
+    @org.springframework.test.context.bean.override.mockito.MockitoBean com.mafoaka.store.service.apikey.ApiKeyService apiKeys;
 
     @Test void protectedPagesRedirectAGuestToTheLogin() throws Exception {
         mvc.perform(get("/profile")).andExpect(status().isFound()).andExpect(redirectedUrl("/login?next=%2Fprofile"));
@@ -72,5 +77,26 @@ class SecurityConfigTest {
         org.junit.jupiter.api.Assertions.assertTrue(cookie.startsWith("XSRF-TOKEN="), cookie);
         org.junit.jupiter.api.Assertions.assertTrue(cookie.contains("HttpOnly"), cookie);
         org.junit.jupiter.api.Assertions.assertEquals("Lax", response.getCookie("XSRF-TOKEN").getAttribute("SameSite"));
+    }
+
+    @Test void aValidBearerKeyActsAsItsUserWithoutASessionOrACsrfToken() throws Exception {
+        when(apiKeys.authenticate("good-key")).thenReturn(java.util.Optional.of(com.mafoaka.store.model.user.AppUser.builder().id(java.util.UUID.randomUUID()).email("hery@x.io").build()));
+        mvc.perform(get("/v1/whoami").header("Authorization", "Bearer good-key")).andExpect(status().isOk()).andExpect(content().string("hery@x.io"))
+                .andExpect(header().doesNotExist("Set-Cookie"));
+        mvc.perform(post("/v1/echo").header("Authorization", "bearer good-key")).andExpect(status().isOk()).andExpect(content().string("echo"));
+    }
+
+    @Test void aWrongOrRevokedBearerKeyIsA401InTheErrorModelAndNothingRuns() throws Exception {
+        when(apiKeys.authenticate("bad-key")).thenReturn(java.util.Optional.empty());
+        mvc.perform(post("/v1/echo").header("Authorization", "Bearer bad-key")).andExpect(status().isUnauthorized())
+                .andExpect(content().json("{\"status\":401,\"message\":\"The API key is wrong or revoked.\"}"));
+        mvc.perform(get("/v1/whoami").header("Authorization", "Bearer bad-key")).andExpect(status().isUnauthorized());
+    }
+
+    @Test void withoutAKeyAWriteStillNeedsACsrfTokenAndABearerOutsideV1IsIgnored() throws Exception {
+        mvc.perform(post("/v1/echo")).andExpect(status().isForbidden());
+        mvc.perform(post("/checkout").header("Authorization", "Bearer good-key")).andExpect(status().isForbidden());
+        mvc.perform(get("/v1/whoami")).andExpect(content().string("anonymous"));
+        verify(apiKeys, never()).authenticate("good-key");
     }
 }

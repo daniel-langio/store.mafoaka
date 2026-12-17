@@ -2,6 +2,7 @@ package com.mafoaka.store.config;
 
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -11,6 +12,8 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.authentication.rememberme.TokenBasedRememberMeServices;
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
+import org.springframework.security.web.csrf.CsrfFilter;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 
 @Configuration
 class SecurityConfig {
@@ -23,11 +26,20 @@ class SecurityConfig {
         return repository;
     }
 
+    /** The filter runs inside the security chain only, not a second time as a servlet filter. */
+    @Bean FilterRegistrationBean<BearerKeyFilter> bearerKeyFilterRegistration(BearerKeyFilter filter) {
+        FilterRegistrationBean<BearerKeyFilter> registration = new FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
     @Bean SecurityFilterChain chain(HttpSecurity http, NextPageSuccessHandler successHandler, LoginRedirect loginRedirect,
-                                   CookieCsrfTokenRepository csrfTokenRepository, ObjectProvider<TokenBasedRememberMeServices> rememberMe, @Value("${app.remember-me-key:}") String rememberMeKey) throws Exception {
+                                   CookieCsrfTokenRepository csrfTokenRepository, BearerKeyFilter bearerKeyFilter, ObjectProvider<TokenBasedRememberMeServices> rememberMe, @Value("${app.remember-me-key:}") String rememberMeKey) throws Exception {
         TokenBasedRememberMeServices services = rememberMe.getIfAvailable();
         if (services != null) http.rememberMe(r -> r.key(rememberMeKey).rememberMeServices(services)); // logout clears its cookie
-        http.csrf(c -> c.csrfTokenRepository(csrfTokenRepository).ignoringRequestMatchers("/papi/notify", "/v1/payment-notifications")) // server-to-server, authenticated by HMAC signature
+        http.addFilterBefore(bearerKeyFilter, CsrfFilter.class)
+            .csrf(c -> c.csrfTokenRepository(csrfTokenRepository).ignoringRequestMatchers("/papi/notify", "/v1/payment-notifications") // server-to-server, authenticated by HMAC signature
+                .ignoringRequestMatchers((RequestMatcher) bearerKeyFilter::carriesBearerKey)) // a bearer key that is wrong is answered 401 by the filter before anything runs
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/admin/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.GET, "/profile", "/products/new", "/articles/new", "/articles/*/edit").authenticated()
