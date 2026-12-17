@@ -23,6 +23,7 @@ class SecurityConfig {
     @Bean CookieCsrfTokenRepository csrfTokenRepository() {
         CookieCsrfTokenRepository repository = new CookieCsrfTokenRepository();
         repository.setCookieCustomizer(cookie -> cookie.httpOnly(true).sameSite("Lax"));
+        repository.setHeaderName("X-CSRF-TOKEN"); // the header site.js sends with every htmx request
         return repository;
     }
 

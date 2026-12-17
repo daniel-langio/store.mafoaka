@@ -86,6 +86,11 @@ class SecurityConfigTest {
         org.junit.jupiter.api.Assertions.assertEquals("Lax", response.getCookie("XSRF-TOKEN").getAttribute("SameSite"));
     }
 
+    @Test void theCsrfTokenIsReadFromTheHeaderThatHtmxSends() {
+        var repository = new SecurityConfig().csrfTokenRepository();
+        org.junit.jupiter.api.Assertions.assertEquals("X-CSRF-TOKEN", repository.generateToken(new org.springframework.mock.web.MockHttpServletRequest()).getHeaderName());
+    }
+
     @Test void aValidBearerKeyActsAsItsUserWithoutASessionOrACsrfToken() throws Exception {
         when(apiKeys.authenticate("good-key")).thenReturn(java.util.Optional.of(com.mafoaka.store.model.user.AppUser.builder().id(java.util.UUID.randomUUID()).email("hery@x.io").build()));
         mvc.perform(get("/v1/whoami").header("Authorization", "Bearer good-key")).andExpect(status().isOk()).andExpect(content().string("hery@x.io"))
