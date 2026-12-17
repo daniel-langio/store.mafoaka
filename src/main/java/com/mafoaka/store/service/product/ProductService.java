@@ -138,7 +138,7 @@ public class ProductService {
         return name.length() > MAX_FILE_NAME_LENGTH ? name.substring(name.length() - MAX_FILE_NAME_LENGTH) : name;
     }
 
-    public Product unlist(UUID productId, AppUser actor) { return change(productId, actor, "unlist", product -> product.listed() ? product : product.toBuilder().listed(false).build()); }
+    public Product unlist(UUID productId, AppUser actor) { return change(productId, actor, "unlist", product -> product.listed() ? product.toBuilder().listed(false).build() : product); }
 
     /** Lists the product again; an archived product leaves the archive. */
     public Product relist(UUID productId, AppUser actor) {
