@@ -52,7 +52,7 @@ class ProductActionsControllerTest extends RestTestSupport {
         mvc.perform(post("/v1/product-actions").contentType(MediaType.APPLICATION_JSON).content(body("unlist", randomUUID()))).andExpect(status().isUnauthorized());
         signIn(seller);
         mvc.perform(post("/v1/product-actions").contentType(MediaType.APPLICATION_JSON).content(body("explode", randomUUID())).principal(principal))
-                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Action must be unlist, relist or delete."));
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Action must be unlist, relist, archive, restore or delete."));
         mvc.perform(post("/v1/product-actions").contentType(MediaType.APPLICATION_JSON).content(body("delete")).principal(principal)).andExpect(status().isBadRequest());
         mvc.perform(post("/v1/product-actions").contentType(MediaType.APPLICATION_JSON).content("{}").principal(principal)).andExpect(status().isBadRequest());
         mvc.perform(post("/v1/product-actions").contentType(MediaType.APPLICATION_JSON).content("{\"action\":\"delete\",\"productIds\":[\"nope\"]}").principal(principal)).andExpect(status().isBadRequest());

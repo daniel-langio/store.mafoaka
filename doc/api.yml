@@ -118,8 +118,8 @@ paths:
     post:
       tags: [Products]
       operationId: createProductActions
-      summary: Unlist, relist or delete several products at once.
-      description: One result per distinct product id, in the order sent. A product that does not exist or is not the caller's is reported in its own result, with its cause, and never stops the others. Unlisting hides a product from the public pages and the searches and keeps everything; the seller or an admin can relist it. Deleting is final. Only the seller or an admin may act on a product.
+      summary: Unlist, relist, archive, restore or delete several products at once.
+      description: One result per distinct product id, in the order sent. A product that does not exist or is not the caller's is reported in its own result, with its cause, and never stops the others. Unlisting hides a product from the public pages and the searches and keeps everything; the seller or an admin can relist it. Archiving hides it too and deletes it once it has been archived for the archive days, unless it is restored before. Deleting is final. Only the seller or an admin may act on a product.
       security: [{ session: [] }]
       requestBody:
         required: true
@@ -133,7 +133,7 @@ paths:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/ProductActionResult' } }
         '400':
-          description: The action is not unlist, relist or delete, or the list holds no id, more than 100 ids or an id that is not a UUID.
+          description: The action is not unlist, relist, archive, restore or delete, or the list holds no id, more than 100 ids or an id that is not a UUID.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -152,6 +152,25 @@ paths:
           content:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/ProductActionResult' } }
+  /v1/product-purges:
+    post:
+      tags: [Products]
+      operationId: createProductPurge
+      summary: Delete the products that have been archived for more than the archive days.
+      description: Admin only. The server also purges at startup and every night, but Cloud Run scales to zero, so an instance may be asleep at night and that schedule cannot be trusted alone; an external scheduler should call this endpoint, for example once a day, with an admin API key.
+      security: [{ session: [] }, { bearer: [] }]
+      responses:
+        '201':
+          description: The purge, with the ids of the deleted products.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/ProductPurge' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: The user is not an admin.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /v1/favorites:
     get:
       tags: [Favorites]
@@ -767,6 +786,7 @@ components:
           items: { $ref: '#/components/schemas/Photo' }
         fileName: { type: string, nullable: true, description: Name of the downloadable file of a digital product., example: patterns.zip }
         listed: { type: boolean, description: A product that is not listed is hidden from the public pages and kept for its seller., example: true }
+        archivedAt: { type: string, format: date-time, nullable: true, description: Date of the archiving. An archived product is unlisted and is deleted after the archive days., example: null }
     Photo:
       type: object
       required: [imageKey, thumbUrl, fullUrl]
@@ -827,14 +847,22 @@ components:
             removeCover: { type: boolean, default: false, description: Remove the current cover when no new one is sent., example: false }
     ProductAction:
       type: string
-      enum: [UNLIST, RELIST, DELETE]
-      description: What to do to a product. The request accepts it in any case.
+      enum: [UNLIST, RELIST, ARCHIVE, RESTORE, DELETE]
+      description: What to do to a product. The request accepts it in any case. `UNLIST` hides the product, `RELIST` shows it again and takes it out of the archive, `ARCHIVE` hides it and deletes it after the archive days (30 by default), `RESTORE` takes it out of the archive, still unlisted, and `DELETE` deletes it now.
       example: UNLIST
+    ProductPurge:
+      type: object
+      required: [archivedBefore, productIds]
+      properties:
+        archivedBefore: { type: string, format: date-time, description: The products archived before this moment were deleted., example: '2026-11-17T03:00:00Z' }
+        productIds:
+          type: array
+          items: { type: string, format: uuid, example: 3f0f8f4a-2d6e-4b7b-8a0c-9e1d5c6b7a21 }
     CreateProductActions:
       type: object
       required: [action, productIds]
       properties:
-        action: { type: string, description: One of unlist, relist or delete, in any case., example: unlist }
+        action: { type: string, description: One of unlist, relist, archive, restore or delete, in any case., example: archive }
         productIds:
           type: array
           minItems: 1

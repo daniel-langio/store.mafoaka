@@ -24,7 +24,7 @@ public class ProductMapper {
 
     public Product toRest(com.mafoaka.store.model.product.Product product, List<ProductImage> photos) {
         return new Product(product.id(), product.name(), product.category(), product.description(), product.price().setScale(0, RoundingMode.HALF_UP).longValue(),
-                product.digital(), product.color(), product.ownerId(), photos.stream().map(this::toRest).toList(), product.fileName(), product.listed());
+                product.digital(), product.color(), product.ownerId(), photos.stream().map(this::toRest).toList(), product.fileName(), product.listed(), product.archivedAt());
     }
 
     private Photo toRest(ProductImage image) {

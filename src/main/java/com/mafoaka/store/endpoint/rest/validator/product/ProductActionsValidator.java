@@ -14,7 +14,7 @@ public class ProductActionsValidator {
     public void validate(CreateProductActions request) {
         if (request == null) throw new BadRequestException("The actions are required.");
         if (Arrays.stream(ProductAction.values()).noneMatch(action -> action.name().equalsIgnoreCase(request.action() == null ? "" : request.action().trim())))
-            throw new BadRequestException("Action must be unlist, relist or delete.");
+            throw new BadRequestException("Action must be unlist, relist, archive, restore or delete.");
         if (request.productIds() == null || request.productIds().isEmpty() || request.productIds().size() > MAX_PRODUCTS || request.productIds().stream().anyMatch(Objects::isNull))
             throw new BadRequestException("Send between 1 and " + MAX_PRODUCTS + " product ids.");
     }

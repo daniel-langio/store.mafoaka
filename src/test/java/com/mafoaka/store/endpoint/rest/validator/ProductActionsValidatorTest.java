@@ -24,8 +24,8 @@ class ProductActionsValidatorTest {
 
     @Test void rejectsAMissingRequestAnUnknownActionAndABadIdList() {
         assertEquals("The actions are required.", message(null));
-        assertEquals("Action must be unlist, relist or delete.", message(new CreateProductActions(null, List.of(randomUUID()))));
-        assertEquals("Action must be unlist, relist or delete.", message(new CreateProductActions("hide", List.of(randomUUID()))));
+        assertEquals("Action must be unlist, relist, archive, restore or delete.", message(new CreateProductActions(null, List.of(randomUUID()))));
+        assertEquals("Action must be unlist, relist, archive, restore or delete.", message(new CreateProductActions("hide", List.of(randomUUID()))));
         String ids = "Send between 1 and 100 product ids.";
         assertEquals(ids, message(new CreateProductActions("delete", null)));
         assertEquals(ids, message(new CreateProductActions("delete", List.of())));
