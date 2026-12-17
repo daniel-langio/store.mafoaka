@@ -51,7 +51,6 @@ public class ProductsController {
         return products.list(category, ownerId, q, currentUser.find(principal).orElse(null), page, pageSize).stream().map(this::toRest).toList(); // ponytail: one gallery query per product, join them if pages get large
     }
 
-    @ResponseStatus(HttpStatus.CREATED)
     /** A product without a file is a physical one; photos are added with the images resource. */
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
