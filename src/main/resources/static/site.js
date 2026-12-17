@@ -259,17 +259,44 @@ document.body.addEventListener("htmx:afterSwap", e => {
   });
 });
 
-// article editor: the Markdown preview toggle (needs htmx, so it appears with JavaScript only) and the unsaved-changes confirmation
-const previewButton = document.querySelector("[data-preview]");
-if (previewButton) {
-  const panel = $("preview");
-  previewButton.hidden = false;
-  previewButton.addEventListener("click", () => {
-    const on = previewButton.getAttribute("aria-pressed") !== "true";
-    previewButton.setAttribute("aria-pressed", on);
-    panel.hidden = !on;
-    if (on) htmx.trigger(previewButton, "preview");
+// article editor: EDIT, LIVE and READING modes (the preview is fetched by htmx, so everything here needs JavaScript only), toolbar, scroll sync
+const editorBox = document.querySelector("[data-editor]");
+if (editorBox) {
+  const MODES = ["edit", "live", "reading"];
+  const body = $("body"), preview = $("preview");
+  const modeButtons = [...editorBox.querySelectorAll("[data-mode-button]")];
+  const setMode = mode => {
+    editorBox.dataset.mode = mode;
+    modeButtons.forEach(b => b.setAttribute("aria-pressed", b.dataset.modeButton === mode));
+    try { localStorage.setItem("editor-mode", mode); } catch (_) { /* private mode: the mode is not remembered */ }
+  };
+  let savedMode = null;
+  try { savedMode = localStorage.getItem("editor-mode"); } catch (_) { /* private mode */ }
+  setMode(MODES.includes(savedMode) ? savedMode : "live");
+  modeButtons.forEach(b => b.addEventListener("click", () => setMode(b.dataset.modeButton)));
+  document.addEventListener("keydown", e => {
+    if (!(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== "e" || !editorBox.closest("form").contains(e.target)) return;
+    e.preventDefault();
+    setMode(MODES[(MODES.indexOf(editorBox.dataset.mode) + 1) % MODES.length]);
   });
+  const followEditor = () => {
+    const ratio = body.scrollTop / Math.max(1, body.scrollHeight - body.clientHeight);
+    preview.scrollTop = ratio * (preview.scrollHeight - preview.clientHeight);
+  };
+  body.addEventListener("scroll", followEditor);
+  preview.addEventListener("htmx:afterSwap", followEditor);
+  editorBox.querySelectorAll("[data-wrap]").forEach(b => b.addEventListener("click", () => {
+    const [before, after] = b.dataset.wrap.split("|");
+    const { selectionStart: start, selectionEnd: end, value } = body;
+    if (after === undefined) {
+      const lineStart = value.lastIndexOf("\n", start - 1) + 1;
+      body.setRangeText(before, lineStart, lineStart, "preserve");
+    } else {
+      body.setRangeText(before + value.slice(start, end) + after, start, end, "end");
+    }
+    body.focus();
+    body.dispatchEvent(new Event("input", { bubbles: true }));
+  }));
 }
 const editor = document.querySelector("form[data-unsaved]");
 if (editor) {

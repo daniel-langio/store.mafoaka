@@ -78,6 +78,16 @@ pre.delivery{white-space:pre-wrap}
 .form input:not([type=checkbox],[type=radio]),.form select,.form textarea,#drawer input,.search input{min-height:var(--target);padding:var(--space-3);border:var(--border-w) solid var(--border-strong);font:inherit;font-size:var(--fs-form)}
 .form input[type=checkbox],.form input[type=radio]{width:var(--space-5);height:var(--space-5)}
 .form textarea{resize:vertical}
+.editor-page{max-width:var(--w-page)}.editor-page .form>:not(.field-body){max-width:var(--w-wide)}
+.modes,.toolbar{display:none;flex-wrap:wrap;gap:var(--space-2)}.js .modes,.js .toolbar{display:flex}
+.modes .btn,.toolbar .btn{width:auto;padding:var(--space-2) var(--space-4)}
+[data-editor][data-mode=reading] .toolbar{display:none}
+.panes{--editor-h:32rem;position:relative;display:grid;grid-template-columns:minmax(0,1fr);grid-auto-rows:minmax(0,1fr);gap:var(--space-4);height:var(--editor-h)}
+.panes textarea{height:100%;resize:none}
+.panes .prose{display:none;height:100%;padding:var(--space-3);border:var(--border-w) solid var(--border);overflow:auto}
+[data-mode=live] .panes .prose,[data-mode=reading] .panes .prose{display:block}
+[data-mode=reading] .panes textarea{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+@media(min-width:701px){[data-mode=live] .panes{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .section{border:var(--border-w) solid var(--border);padding:var(--space-4);display:grid;gap:var(--space-3)}
 .section legend{padding:0 var(--space-2);letter-spacing:var(--track-4);font-size:var(--fs-3)}
 .swatches{border:0;display:flex;gap:var(--space-2);flex-wrap:wrap}

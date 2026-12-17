@@ -1,6 +1,7 @@
 package com.mafoaka.store.endpoint.web;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import java.io.IOException;
@@ -46,8 +47,26 @@ class ArticleTemplatesTest {
         assertTrue(form.contains("SAVE DRAFT"));
         assertTrue(form.contains("name=\"publish\" value=\"true\""));
         assertTrue(form.contains("hx-post=\"/articles/preview\""));
+        assertTrue(form.contains("hx-trigger=\"input changed delay:300ms from:#body, load\""));
+        assertTrue(form.contains("hx-sync=\"this:replace\""));
+        for (String mode : new String[]{"edit", "live", "reading"}) assertTrue(form.contains("data-mode-button=\"" + mode + "\""), mode);
+        assertTrue(form.contains("aria-label=\"Editor mode\""));
+        assertTrue(form.contains("id=\"preview\" class=\"prose\""));
+        assertFalse(form.contains("aria-live"));
         assertTrue(form.contains("data-unsaved"));
         assertTrue(form.contains("role=\"alert\""));
+    }
+
+    @Test void theEditorScriptSwitchesModesRemembersThemAndWrapsTheSelection() throws IOException {
+        String script = resource("static/site.js");
+        assertTrue(script.contains("const MODES = [\"edit\", \"live\", \"reading\"];"));
+        assertTrue(script.contains("localStorage.setItem(\"editor-mode\", mode)"));
+        assertTrue(script.contains("(e.ctrlKey || e.metaKey) || e.key.toLowerCase() !== \"e\""));
+        assertTrue(script.contains("preview.addEventListener(\"htmx:afterSwap\", followEditor)"));
+        assertTrue(script.contains("body.setRangeText("));
+        String styles = resource("static/site.css");
+        assertTrue(styles.contains("[data-mode=live] .panes{grid-template-columns:repeat(2,minmax(0,1fr))}"));
+        assertTrue(styles.contains(".panes{--editor-h:32rem;"));
     }
 
     @Test void theNavigationLinksToTheArticlesAndMarksTheCurrentSection() throws IOException {

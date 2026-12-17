@@ -3,7 +3,7 @@
 <head th:replace="~{layout :: head(${article == null ? 'Write an article — MAFOAKA' : 'Edit article — MAFOAKA'})}"></head>
 <body>
 <div th:replace="~{layout :: header}"></div>
-<main id="main" class="page wide">
+<main id="main" class="page editor-page">
   <h1 th:text="${article == null} ? 'Write an article' : 'Edit article'">Write an article</h1>
   <p class="muted" th:if="${article != null}">Status: <b th:text="${article.status.name()}">DRAFT</b>. A draft is visible to you only.</p>
   <p class="err" role="alert" th:if="${error}" th:text="${error}"></p>
@@ -14,13 +14,27 @@
     <datalist id="cats"><option th:each="f : ${featuredFilters}" th:value="${f.category}"></option></datalist>
     <div class="field"><label for="cover">Cover image (optional)</label><input id="cover" type="file" name="cover" accept="image/jpeg,image/png" aria-describedby="cover-hint"><small class="hint" id="cover-hint">JPEG or PNG, 5 MB at most. Shown at 16/9.</small></div>
     <label class="row" th:if="${article != null and article.coverKey != null}"><input type="checkbox" name="removeCover" value="true"> Remove the current cover</label>
-    <div class="field">
+    <div class="field field-body" data-editor>
       <label for="body">Body</label>
-      <textarea id="body" name="body" rows="16" maxlength="50000" aria-describedby="body-hint" required th:text="${body}"></textarea>
-      <small class="hint" id="body-hint">Markdown: ## heading, **bold**, *italic*, [link](https://example.com), &gt; quote. Up to 50 000 characters. HTML is shown as text.</small>
-      <div id="preview" class="prose" hidden aria-live="polite"></div>
-      <button type="button" class="btn" data-preview aria-pressed="false" aria-controls="preview" hidden
-              hx-post="/articles/preview" hx-trigger="preview" hx-include="#body" hx-target="#preview" hx-swap="innerHTML">PREVIEW</button>
+      <div class="modes" role="group" aria-label="Editor mode">
+        <button type="button" class="btn" data-mode-button="edit" aria-pressed="false">EDIT</button>
+        <button type="button" class="btn" data-mode-button="live" aria-pressed="true">LIVE</button>
+        <button type="button" class="btn" data-mode-button="reading" aria-pressed="false">READING</button>
+      </div>
+      <div class="toolbar" role="group" aria-label="Formatting">
+        <button type="button" class="btn" data-wrap="**|**" aria-label="Bold"><b>B</b></button>
+        <button type="button" class="btn" data-wrap="*|*" aria-label="Italic"><i>I</i></button>
+        <button type="button" class="btn" data-wrap="## " aria-label="Heading">H</button>
+        <button type="button" class="btn" data-wrap="[|](https://)" aria-label="Link">LINK</button>
+        <button type="button" class="btn" data-wrap="- " aria-label="List">LIST</button>
+        <button type="button" class="btn" data-wrap="> " aria-label="Quote">QUOTE</button>
+      </div>
+      <div class="panes">
+        <textarea id="body" name="body" maxlength="50000" aria-describedby="body-hint" required th:text="${body}"></textarea>
+        <div id="preview" class="prose" role="region" aria-label="Preview"
+             hx-post="/articles/preview" hx-trigger="input changed delay:300ms from:#body, load" hx-sync="this:replace" hx-include="#body" hx-target="this" hx-swap="innerHTML"></div>
+      </div>
+      <small class="hint" id="body-hint">Markdown: ## heading, **bold**, *italic*, [link](https://example.com), &gt; quote. Up to 50 000 characters. HTML is shown as text. Ctrl+E (Cmd+E) switches the mode.</small>
     </div>
     <button class="btn" name="publish" value="false" th:unless="${article != null and article.status.name() == 'PUBLISHED'}">SAVE DRAFT</button>
     <button class="btn solid" name="publish" value="true" th:text="${article != null and article.status.name() == 'PUBLISHED'} ? 'SAVE CHANGES' : 'PUBLISH'">PUBLISH</button>
