@@ -35,6 +35,7 @@ import com.mafoaka.store.service.product.ProductService;
 import com.mafoaka.store.service.user.UserService;
 import java.io.ByteArrayInputStream;
 import java.util.List;
+import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.MockMvc;
@@ -71,8 +72,20 @@ class MiscControllersTest extends WebTestSupport {
     private final ProductService products = mock(ProductService.class);
     private final MockMvc admin = mvc(new AdminController(siteService, products, new SiteSettingsValidator(), new SiteSettingsMapper(), currentUser, layout));
 
-    @Test void adminSeesTheEditorWithTheProducts() throws Exception {
-        admin.perform(get("/admin/site")).andExpect(content().string("view:admin")).andExpect(model().attributeExists("products"));
+    @Test void adminSeesTheEditorWithTheChosenHeroProductOnly() throws Exception {
+        admin.perform(get("/admin/site")).andExpect(content().string("view:admin")).andExpect(model().attributeDoesNotExist("heroProduct", "products"));
+        UUID heroId = randomUUID();
+        com.mafoaka.store.model.product.Product hero = com.mafoaka.store.model.product.Product.builder().id(heroId).name("Zine").build();
+        when(site.get()).thenReturn(com.mafoaka.store.model.site.SiteSettings.builder().heroProductId(heroId).build());
+        when(products.findById(heroId)).thenReturn(Optional.of(hero));
+        admin.perform(get("/admin/site")).andExpect(model().attribute("heroProduct", hero));
+    }
+
+    @Test void theProductPickerAnswersTheFirstListedProductsMatchingTheSearch() throws Exception {
+        List<com.mafoaka.store.model.product.Product> found = List.of(com.mafoaka.store.model.product.Product.builder().id(randomUUID()).name("Zine").build());
+        when(products.list(List.of(), "zin", null, 1, 20)).thenReturn(found);
+        admin.perform(get("/admin/products").header("HX-Request", "true").param("q", "zin"))
+                .andExpect(content().string("view:fragments :: productPicks")).andExpect(model().attribute("items", found)).andExpect(model().attribute("pickSize", 20));
     }
 
     @Test void adminSavesTheSettings() throws Exception {

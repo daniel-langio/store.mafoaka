@@ -45,17 +45,6 @@ class ProductServiceTest {
 
     private Product product(String category) { return Product.builder().id(randomUUID()).category(category).build(); }
 
-    @Test void listsEverythingADigitalCategoryOrACategory() {
-        List<Product> all = List.of(product("Home")), digital = List.of(product("Zine")), fashion = List.of(product("Fashion"));
-        when(products.findAll()).thenReturn(all);
-        when(products.findDigital()).thenReturn(digital);
-        when(products.findByCategory("Fashion")).thenReturn(fashion);
-        assertEquals(all, service.list(null));
-        assertEquals(all, service.list(" "));
-        assertEquals(digital, service.list("DIGITAL"));
-        assertEquals(fashion, service.list("Fashion"));
-    }
-
     @Test void getsAProductOrFailsWithNotFound() {
         Product product = product("Home");
         when(products.findById(product.id())).thenReturn(Optional.of(product));
@@ -212,12 +201,6 @@ class ProductServiceTest {
 
     @Test void publicListsKeepOnlyListedProducts() {
         Product shown = product("Home"), hidden = product("Home").toBuilder().listed(false).build();
-        when(products.findAll()).thenReturn(List.of(shown, hidden));
-        when(products.findByCategory("Home")).thenReturn(List.of(shown, hidden));
-        when(products.findDigital()).thenReturn(List.of(hidden));
-        assertEquals(List.of(shown), service.list(null));
-        assertEquals(List.of(shown), service.list("Home"));
-        assertEquals(List.of(), service.list("digital"));
         when(products.findAllById(List.of(shown.id(), hidden.id()))).thenReturn(List.of(shown, hidden));
         assertEquals(List.of(shown), service.findAllById(List.of(shown.id(), hidden.id())));
         Product current = product("Home");

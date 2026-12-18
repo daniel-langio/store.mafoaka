@@ -10,6 +10,7 @@ import com.mafoaka.store.service.product.ProductService;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.servlet.http.HttpSession;
 import java.security.Principal;
+import java.util.List;
 import java.util.UUID;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -31,11 +32,25 @@ class AdminController {
         this.site = site; this.products = products; this.validator = validator; this.mapper = mapper; this.currentUser = currentUser; this.layout = layout;
     }
 
+    private static final int PICK_SIZE = 20;
+
+    private void heroModel(UUID heroProductId, Model m) {
+        if (heroProductId != null) products.findById(heroProductId).ifPresent(product -> m.addAttribute("heroProduct", product));
+    }
+
     @GetMapping("/admin/site")
     String form(Model m, HttpSession s, Principal p) {
         layout.fill(m, s, p);
-        m.addAttribute("products", products.list(null));
+        heroModel(((com.mafoaka.store.model.site.SiteSettings) m.getAttribute("site")).heroProductId(), m);
         return "admin";
+    }
+
+    /** htmx: the listed products matching the search of the product picker, the first ones by name. */
+    @GetMapping(value = "/admin/products", headers = "HX-Request")
+    String productPicks(@RequestParam(required = false) String q, Model m, Principal p) {
+        m.addAttribute("items", products.list(List.of(), q, currentUser.find(p).orElse(null), 1, PICK_SIZE));
+        m.addAttribute("pickSize", PICK_SIZE);
+        return "fragments :: productPicks";
     }
 
     @PostMapping("/admin/site")
@@ -50,7 +65,7 @@ class AdminController {
         } catch (BadRequestException e) {
             response.setStatus(e.status().value());
             layout.fill(m, s, p);
-            m.addAttribute("products", products.list(null));
+            heroModel(heroProductId, m);
             m.addAttribute("error", e.getMessage());
             return "admin";
         }

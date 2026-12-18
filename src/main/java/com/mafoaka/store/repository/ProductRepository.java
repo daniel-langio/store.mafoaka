@@ -22,8 +22,6 @@ public interface ProductRepository {
 
     List<Product> findByCategory(String category);
 
-    List<Product> findDigital();
-
     List<Product> findByOwnerId(UUID ownerId);
 
     List<Product> findByOwnerIdAndNameOrCategoryContaining(UUID ownerId, String text);

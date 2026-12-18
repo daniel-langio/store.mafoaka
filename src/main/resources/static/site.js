@@ -305,3 +305,24 @@ if (editor) {
   editor.addEventListener("submit", () => { dirty = false; });
   window.addEventListener("beforeunload", e => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
 }
+
+// product picker (admin hero product): a native dialog with a search; choosing fills the hidden field and its visible name
+document.addEventListener("click", e => {
+  const opener = e.target.closest("[data-pick-open]");
+  if (opener) {
+    const dialog = $(opener.dataset.pickOpen);
+    dialog.showModal();
+    dialog.querySelector("input[type=search]").focus();
+    return;
+  }
+  const dialog = e.target.closest("dialog.pick");
+  if (!dialog) return;
+  const choice = e.target.closest("[data-pick]");
+  if (!choice && !e.target.closest("[data-pick-close]")) return;
+  if (choice) {
+    $(dialog.dataset.input).value = choice.dataset.pick;
+    $(dialog.dataset.label).textContent = choice.dataset.pickName;
+  }
+  dialog.close();
+});
+document.querySelectorAll("dialog.pick").forEach(dialog => dialog.addEventListener("close", () => $(dialog.dataset.opener)?.focus()));

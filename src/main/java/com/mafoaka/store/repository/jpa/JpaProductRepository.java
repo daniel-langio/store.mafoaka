@@ -11,8 +11,6 @@ import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 public interface JpaProductRepository extends JpaRepository<Product, UUID>, JpaSpecificationExecutor<Product> {
     List<Product> findByCategoryIgnoreCase(String category);
 
-    List<Product> findByDigitalTrue();
-
     List<Product> findByOwnerIdOrderByIdDesc(UUID ownerId);
 
     List<Product> findByArchivedAtBefore(Instant cutoff);

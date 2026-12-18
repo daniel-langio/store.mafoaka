@@ -43,7 +43,6 @@ class RepositoryImplTest {
         when(jpa.findAll()).thenReturn(List.of(product));
         when(jpa.findAllById(List.of(id))).thenReturn(List.of(product));
         when(jpa.findByCategoryIgnoreCase("a")).thenReturn(List.of(product));
-        when(jpa.findByDigitalTrue()).thenReturn(List.of(product));
         when(jpa.findByOwnerIdOrderByIdDesc(id)).thenReturn(List.of(product));
         when(jpa.save(product)).thenReturn(product);
         assertEquals(Optional.of(product), repo.findById(id));
@@ -51,7 +50,6 @@ class RepositoryImplTest {
         assertEquals(List.of(product), repo.findAll());
         assertEquals(List.of(product), repo.findAllById(List.of(id)));
         assertEquals(List.of(product), repo.findByCategory("a"));
-        assertEquals(List.of(product), repo.findDigital());
         assertEquals(List.of(product), repo.findByOwnerId(id));
         assertSame(product, repo.save(product));
         repo.delete(product);

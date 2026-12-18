@@ -59,11 +59,6 @@ public class ProductService {
     /** How many days an archived product is kept before it is deleted. */
     public int archiveDays() { return archiveDays; }
 
-    /** The products of a category; the "digital" category means the digital flag, whatever category the seller typed. */
-    public List<Product> list(String category) {
-        List<Product> found = category == null || category.isBlank() ? products.findAll() : category.equalsIgnoreCase("digital") ? products.findDigital() : products.findByCategory(category);
-        return found.stream().filter(Product::listed).toList();
-    }
 
     /**
      * A page of products ordered by name matching every criterion; the query matches the name or the category.

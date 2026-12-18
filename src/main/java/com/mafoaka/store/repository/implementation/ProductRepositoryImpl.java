@@ -43,8 +43,6 @@ class ProductRepositoryImpl implements ProductRepository {
 
     @Override public List<Product> findByCategory(String category) { return jpa.findByCategoryIgnoreCase(category); }
 
-    @Override public List<Product> findDigital() { return jpa.findByDigitalTrue(); }
-
     @Override public List<Product> findByOwnerId(UUID ownerId) { return jpa.findByOwnerIdOrderByIdDesc(ownerId); }
 
     @Override

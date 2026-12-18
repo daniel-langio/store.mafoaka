@@ -87,4 +87,25 @@ class TemplateRenderTest {
         assertTrue(html.contains("<input type=\"hidden\" name=\"f\" value=\"-seller:zed\">"), html);
         assertTrue(html.contains("href=\"/u/mafoaka/voiture-teleguidee\""), html);
     }
+
+    @Test void theProductPicksAreChoiceButtonsAndSayWhenThereAreMore() {
+        String html = render("fragments", Set.of("productPicks"), Map.of("items", List.of(product), "pickSize", 1));
+        assertTrue(html.contains("data-pick=\"" + product.id() + "\""), html);
+        assertTrue(html.contains("data-pick-name=\"Voiture téléguidée\""), html);
+        assertTrue(html.contains("Showing the first 1: refine the search to find others."), html);
+        assertTrue(render("fragments", Set.of("productPicks"), Map.of("items", List.of(), "pickSize", 20)).contains("No product matches."));
+    }
+
+    @Test void theSiteEditorShowsTheChosenProductAndThePickerDialog() {
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("site", SiteSettings.builder().heroProduct(true).heroProductId(product.id()).build());
+        variables.put("heroProduct", product);
+        variables.put("cartCount", 0);
+        variables.put("featuredFilters", List.of());
+        variables.put("currentPath", "/admin/site");
+        String html = render("admin", Set.of(), variables);
+        assertTrue(html.contains("<input type=\"hidden\" id=\"heroProductId\" name=\"heroProductId\" value=\"" + product.id() + "\">"), html);
+        assertTrue(html.contains("<span id=\"heroProduct-name\">Voiture téléguidée</span>"), html);
+        assertTrue(html.contains("<dialog class=\"pick\" id=\"heroProduct-pick\""), html);
+    }
 }

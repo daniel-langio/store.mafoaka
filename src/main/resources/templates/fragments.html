@@ -1,6 +1,14 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
+<th:block th:fragment="productPicks">
+<p class="muted" th:if="${items.isEmpty()}">No product matches.</p>
+<ul class="picks" th:unless="${items.isEmpty()}">
+  <li th:each="p : ${items}"><button type="button" class="link" th:attr="data-pick=${p.id},data-pick-name=${p.name}" th:text="${p.name}">Zine</button>
+    <small class="muted" th:text="${p.category} + ' · ' + ${#numbers.formatInteger(p.price,1,'WHITESPACE')} + ' Ar'">Print · 1 500 Ar</small></li>
+</ul>
+<p class="hint" th:if="${items.size() == pickSize}" th:text="'Showing the first ' + ${pickSize} + ': refine the search to find others.'">Showing the first 20.</p>
+</th:block>
 <th:block th:fragment="homeResults">
 <div class="filters">
   <ul class="chips" th:if="${!chips.isEmpty()}" aria-label="Active filters">
