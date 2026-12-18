@@ -10,7 +10,7 @@ import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 
-/** The readable URLs of the pages, `${@paths.product(p)}` in the templates. A handle never changes, so it is cached by user id. */
+/** The readable URLs of the pages, `${paths.product(p)}` in the templates (see PathsAdvice). A handle never changes, so it is cached by user id. */
 @Component("paths")
 public class Paths {
     private final UserService users;

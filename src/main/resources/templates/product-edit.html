@@ -5,7 +5,7 @@
 <div th:replace="~{layout :: header}"></div>
 <main id="main" class="page narrow">
   <h1>Edit product</h1>
-  <p><a th:href="${@paths.product(product)}" th:text="'Back to ' + ${product.name}">Back to the product</a></p>
+  <p><a th:href="${paths.product(product)}" th:text="'Back to ' + ${product.name}">Back to the product</a></p>
   <p class="err" role="alert" th:if="${error}" th:text="${error}"></p>
   <p class="err" role="alert" th:if="${param.toolarge}">Upload too large (photos max 5 MB each, 32 MB in total).</p>
   <section class="section" aria-labelledby="photos-heading">
