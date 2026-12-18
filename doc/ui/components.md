@@ -95,3 +95,11 @@ A sentence that says what is missing and the action that fixes it ("Nothing publ
 ## Error pages
 
 404, 403 and 500 use the site layout, a title, one sentence and a link back to the store.
+
+## Picker
+
+A choice among a list that grows (products, users, shops) is never a `<select>`: the field shows the current choice and a CHOOSE… button that opens a native `<dialog class="pick">`.
+
+- The dialog has a title, a search field (labelled, `type="search"`) and the results below it, fetched by htmx as you type (`delay:300ms`, `hx-sync` replace) and on the first focus; at most 20 results, with "Showing the first 20: refine the search to find others." when there may be more.
+- Each result is a button; choosing fills the hidden input of the form and the visible name, and closes the dialog. "NO PRODUCT" clears the choice and CANCEL closes without change; Escape closes too, and the focus goes back to CHOOSE….
+- The admin hero product uses it (`/admin/products?q=` answers the listed products matching the name or the category).
