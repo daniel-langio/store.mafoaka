@@ -34,7 +34,8 @@ States: hover, `:focus-visible`, `:active`, `:disabled`, and `.htmx-request` (di
 ## Card (product)
 
 - The image and the name link to the product; only the name is in the tab order, the image link has `tabindex="-1"` and `aria-hidden="true"`, and its `img` has `alt=""`.
-- Price on the right of the name, in Ariary with a space as thousands separator.
+- All cards of a row have the same size: the image keeps its 4:5 ratio whatever the photo, the name is cut at two lines (it always takes two lines of height), and the actions sit at the bottom of the card.
+- The price is on its own line under the name, in Ariary with a space as thousands separator.
 - "DIGITAL" tag top left; favorite button top right, `aria-pressed` reflects its state, 44px.
 - One "ADD TO CART" per card (not on an unlisted product). The owner and the admin see UNLIST (RELIST on an unlisted product, which also carries the text label "UNLISTED"; RESTORE on an archived one, labelled "ARCHIVED, deleted on <date>") and a MORE menu with ARCHIVE and DELETE; DELETE is one click further, inside it. An archived product is hidden like an unlisted one and deleted once its archive time (30 days by default) is over.
 
