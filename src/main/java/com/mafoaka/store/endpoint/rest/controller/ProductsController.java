@@ -3,7 +3,10 @@ package com.mafoaka.store.endpoint.rest.controller;
 import com.mafoaka.store.endpoint.CurrentUser;
 import com.mafoaka.store.endpoint.rest.mapper.ProductMapper;
 import com.mafoaka.store.endpoint.rest.model.product.CreateProduct;
+import com.mafoaka.store.endpoint.rest.model.product.CreateProductImage;
 import com.mafoaka.store.endpoint.rest.model.product.CreateProductJson;
+import com.mafoaka.store.endpoint.rest.model.product.UpdateProduct;
+import com.mafoaka.store.endpoint.rest.validator.product.UpdateProductValidator;
 import com.mafoaka.store.endpoint.rest.model.product.Photo;
 import com.mafoaka.store.exception.BadRequestException;
 import com.mafoaka.store.endpoint.rest.model.product.Product;
@@ -18,6 +21,7 @@ import java.util.UUID;
 import org.springframework.http.MediaType;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -35,10 +39,13 @@ public class ProductsController {
     private final ProductMapper mapper;
     private final CreateProductValidator validator;
     private final PageValidator pageValidator;
+    private final UpdateProductValidator updateValidator;
     private final CurrentUser currentUser;
 
-    public ProductsController(ProductService products, ProductMapper mapper, CreateProductValidator validator, PageValidator pageValidator, CurrentUser currentUser) {
-        this.products = products; this.mapper = mapper; this.validator = validator; this.pageValidator = pageValidator; this.currentUser = currentUser;
+    public ProductsController(ProductService products, ProductMapper mapper, CreateProductValidator validator, UpdateProductValidator updateValidator,
+                              PageValidator pageValidator, CurrentUser currentUser) {
+        this.products = products; this.mapper = mapper; this.validator = validator; this.updateValidator = updateValidator; this.pageValidator = pageValidator;
+        this.currentUser = currentUser;
     }
 
     private Product toRest(com.mafoaka.store.model.product.Product product) { return mapper.toRest(product, products.gallery(product)); }
@@ -58,7 +65,7 @@ public class ProductsController {
         AppUser seller = currentUser.require(principal);
         CreateProduct request = product == null ? null
                 : new CreateProduct(product.name(), product.category(), product.price(), product.color() == null || product.color().isBlank() ? validator.colors().get(0) : product.color(),
-                        product.description(), product.delivery(), null, null, product.sourceUrl());
+                        product.description(), product.delivery(), null, null, product.sourceUrl(), product.photoLinks());
         validator.validate(request);
         return toRest(products.publish(mapper.toDomain(request, seller.id())));
     }
@@ -71,14 +78,35 @@ public class ProductsController {
         return mapper.toRest(products.addPhoto(productId, mapper.toDomain(image), actor));
     }
 
+    /** An image link is stored as is and never fetched: the pages show the image from the link. */
+    @ResponseStatus(HttpStatus.CREATED)
+    @PostMapping(value = "/{productId}/images", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public Photo createProductImageFromLink(@PathVariable UUID productId, @RequestBody(required = false) CreateProductImage image, Principal principal) {
+        AppUser actor = currentUser.require(principal);
+        validator.validateImageLink(image == null ? null : image.url());
+        return mapper.toRest(products.addPhotoLink(productId, image.url().trim(), actor));
+    }
+
+    @DeleteMapping("/{productId}/images/{imageId}")
+    public Photo deleteProductImage(@PathVariable UUID productId, @PathVariable UUID imageId, Principal principal) {
+        return mapper.toRest(products.removePhoto(productId, imageId, currentUser.require(principal)));
+    }
+
+    @PatchMapping(value = "/{productId}", consumes = MediaType.APPLICATION_JSON_VALUE)
+    public Product updateProduct(@PathVariable UUID productId, @RequestBody(required = false) UpdateProduct change, Principal principal) {
+        AppUser actor = currentUser.require(principal);
+        updateValidator.validate(change);
+        return toRest(products.update(productId, mapper.toDomain(change), actor));
+    }
+
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Product createProduct(@RequestParam(required = false) String name, @RequestParam(required = false) String category, @RequestParam(required = false) BigDecimal price,
                                  @RequestParam(required = false) String color, @RequestParam(required = false) String description, @RequestParam(required = false) String delivery,
                                  @RequestParam(required = false) MultipartFile file, @RequestParam(required = false) List<MultipartFile> photos,
-                                 @RequestParam(required = false) String sourceUrl, Principal principal) {
+                                 @RequestParam(required = false) String sourceUrl, @RequestParam(required = false) List<String> photoLinks, Principal principal) {
         AppUser seller = currentUser.require(principal);
-        CreateProduct request = new CreateProduct(name, category, price, color, description, delivery, file, photos, sourceUrl);
+        CreateProduct request = new CreateProduct(name, category, price, color, description, delivery, file, photos, sourceUrl, photoLinks);
         validator.validate(request);
         return toRest(products.publish(mapper.toDomain(request, seller.id())));
     }

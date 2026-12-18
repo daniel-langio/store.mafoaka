@@ -3,6 +3,8 @@ package com.mafoaka.store.endpoint.rest.mapper;
 import com.mafoaka.store.endpoint.rest.model.product.CreateProduct;
 import com.mafoaka.store.endpoint.rest.model.product.Photo;
 import com.mafoaka.store.endpoint.rest.model.product.Product;
+import com.mafoaka.store.endpoint.rest.model.product.UpdateProduct;
+import com.mafoaka.store.model.product.ProductChange;
 import com.mafoaka.store.exception.BadRequestException;
 import com.mafoaka.store.model.product.ProductDraft;
 import com.mafoaka.store.model.product.ProductImage;
@@ -19,7 +21,7 @@ public class ProductMapper {
     public ProductDraft toDomain(CreateProduct product, UUID ownerId) {
         List<Upload> photos = product.photos() == null ? List.of() : product.photos().stream().filter(photo -> !photo.isEmpty()).map(this::toDomain).toList();
         return new ProductDraft(ownerId, product.name().trim(), product.category().trim(), product.price(), product.color(),
-                trim(product.description()), trim(product.delivery()), product.file() == null ? null : toDomain(product.file()), photos, trim(product.sourceUrl()), List.of());
+                trim(product.description()), trim(product.delivery()), product.file() == null ? null : toDomain(product.file()), photos, trim(product.sourceUrl()), links(product.photoLinks()));
     }
 
     public Product toRest(com.mafoaka.store.model.product.Product product, List<ProductImage> photos) {
@@ -27,8 +29,17 @@ public class ProductMapper {
                 product.digital(), product.color(), product.ownerId(), photos.stream().map(this::toRest).toList(), product.fileName(), product.listed(), product.archivedAt(), product.sourceUrl());
     }
 
+    public ProductChange toDomain(UpdateProduct product) {
+        return new ProductChange(trimOrNull(product.name()), trimOrNull(product.category()), product.price(), trimOrNull(product.description()), product.color(), trimOrNull(product.sourceUrl()));
+    }
+
+    private List<String> links(List<String> links) { return links == null ? List.of() : links.stream().map(this::trim).filter(link -> !link.isEmpty()).toList(); }
+
+    private String trimOrNull(String text) { return text == null ? null : text.trim(); }
+
     public Photo toRest(ProductImage image) {
-        return new Photo(image.imageKey(), "/v1/images/" + image.imageKey() + "/thumb", "/v1/images/" + image.imageKey() + "/full");
+        return image.external() ? new Photo(image.id(), null, image.externalUrl(), image.externalUrl(), image.externalUrl())
+                : new Photo(image.id(), image.imageKey(), null, "/v1/images/" + image.imageKey() + "/thumb", "/v1/images/" + image.imageKey() + "/full");
     }
 
     public Upload toDomain(MultipartFile file) {

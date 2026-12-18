@@ -93,7 +93,7 @@ paths:
       tags: [Products]
       operationId: createProductImage
       summary: Add a photo to a product.
-      description: The photo goes at the end of the gallery and becomes the cover when the product has none. A product has up to 6 photos. Only the seller or an admin may add one. The server does not fetch images from a URL, the client sends the file.
+      description: The photo goes at the end of the gallery and becomes the cover when the product has none. A product has up to 6 photos, uploads and links together. Only the seller or an admin may add one. A photo is either an uploaded file (multipart) or an image link (JSON). The server never fetches a link; the pages show the image from it, so a link that expires stops showing (Facebook CDN links carry an `oe=` expiry and die after some weeks) and the page falls back to the color swatch. An upload is the durable option.
       security: [{ session: [] }, { bearer: [] }]
       requestBody:
         required: true
@@ -104,6 +104,8 @@ paths:
               required: [image]
               properties:
                 image: { type: string, format: binary, description: JPEG or PNG of at most 5 MB, at most 16 megapixels. }
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateProductImage' }
       responses:
         '201':
           description: The photo.
@@ -111,7 +113,7 @@ paths:
             application/json:
               schema: { $ref: '#/components/schemas/Photo' }
         '400':
-          description: The part named image is missing or empty, it is not a JPEG or PNG of at most 5 MB, or the product already has 6 photos.
+          description: The part named image is missing or empty, it is not a JPEG or PNG of at most 5 MB, the link is not an absolute https URL of at most 2048 characters, or the product already has 6 photos.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -136,6 +138,36 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /v1/products/{productId}/images/{imageId}:
+    parameters:
+      - $ref: '#/components/parameters/ProductId'
+      - name: imageId
+        in: path
+        required: true
+        schema: { type: string, format: uuid, example: 2c7d9e41-5a3b-4f86-9d10-7e2b4c6a8f05 }
+    delete:
+      tags: [Products]
+      operationId: deleteProductImage
+      summary: Remove a photo of a product.
+      description: The uploaded file is deleted too; a link is only forgotten. The next photo moves up, and the first one is the cover. Only the seller or an admin may remove a photo.
+      security: [{ session: [] }, { bearer: [] }]
+      responses:
+        '200':
+          description: The removed photo.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Photo' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: The user is neither the seller of the product nor an admin.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: The product does not exist, or the photo is not one of its photos.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /v1/products/{productId}:
     parameters:
       - $ref: '#/components/parameters/ProductId'
@@ -152,6 +184,39 @@ paths:
               schema: { $ref: '#/components/schemas/Product' }
         '404':
           description: The product does not exist, or it is unlisted and the caller is neither its seller nor an admin.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    patch:
+      tags: [Products]
+      operationId: updateProduct
+      summary: Change the fields of a product that are sent.
+      description: A field that is absent or null stays as it is; an empty description or sourceUrl removes it. The limits are those of the creation. Only the seller or an admin may change a product. Photos have their own operations.
+      security: [{ session: [] }, { bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/UpdateProduct' }
+      responses:
+        '200':
+          description: The changed product.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Product' }
+        '400':
+          description: The body is missing, or a field that is sent is out of its limits (name 1-120, category 1-40, price 300 to 100 000 000 Ar, description 2000, one of the colors, sourceUrl an absolute http or https URL).
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: The user is neither the seller of the product nor an admin.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: The product does not exist.
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
@@ -846,11 +911,29 @@ components:
         sourceUrl: { type: string, format: uri, maxLength: 2048, nullable: true, description: Where the product comes from, an absolute http or https URL. Null when the product has none., example: 'https://www.facebook.com/ateliervola/posts/1001' }
     Photo:
       type: object
-      required: [imageKey, thumbUrl, fullUrl]
+      required: [thumbUrl, fullUrl]
+      description: An uploaded photo (imageKey) or an image link (externalUrl). For a link, thumbUrl and fullUrl are the link itself.
       properties:
-        imageKey: { type: string, format: uuid, example: 0b9c2f0e-8c1d-4a52-9d3e-5b7a6f1e2c34 }
+        id: { type: string, format: uuid, nullable: true, description: Id used to remove the photo; null only for the cover of a product saved before galleries existed., example: 2c7d9e41-5a3b-4f86-9d10-7e2b4c6a8f05 }
+        imageKey: { type: string, format: uuid, nullable: true, example: 0b9c2f0e-8c1d-4a52-9d3e-5b7a6f1e2c34 }
+        externalUrl: { type: string, format: uri, nullable: true, description: The image link, shown as is; it may expire., example: null }
         thumbUrl: { type: string, example: /v1/images/0b9c2f0e-8c1d-4a52-9d3e-5b7a6f1e2c34/thumb }
         fullUrl: { type: string, example: /v1/images/0b9c2f0e-8c1d-4a52-9d3e-5b7a6f1e2c34/full }
+    CreateProductImage:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string, format: uri, maxLength: 2048, description: An absolute https image link, never fetched by the server., example: 'https://scontent.example.net/v/t39/chair.jpg?oe=6789ABCD' }
+    UpdateProduct:
+      type: object
+      description: Only the fields that are sent change.
+      properties:
+        name: { type: string, maxLength: 120, example: Oak stool }
+        category: { type: string, maxLength: 40, example: Home }
+        price: { type: integer, format: int64, minimum: 300, maximum: 100000000, description: Price in Ariary., example: 25000 }
+        description: { type: string, maxLength: 2000, description: An empty text removes it., example: Solid oak, oiled. }
+        color: { type: string, enum: ['#89b2c4', '#8cbfb5', '#ded9cb', '#e1d1d2', '#de6137', '#284c60', '#af272f', '#24292a'] }
+        sourceUrl: { type: string, format: uri, maxLength: 2048, description: An empty text removes it., example: 'https://www.facebook.com/ateliervola/posts/1001' }
     CreateProductJson:
       type: object
       required: [name, category, price]
@@ -862,6 +945,10 @@ components:
         description: { type: string, maxLength: 2000, example: Washed linen, relaxed fit. }
         delivery: { type: string, maxLength: 2000, description: Message emailed to the buyer once the payment succeeds. }
         sourceUrl: { type: string, format: uri, maxLength: 2048, nullable: true, description: Where the product comes from, an absolute http or https URL. Absent or empty means none., example: 'https://www.facebook.com/ateliervola/posts/1001' }
+        photoLinks:
+          type: array
+          description: Image links, absolute https URLs shown as is after the uploaded photos; at most 6 photos in all. A link may expire.
+          items: { type: string, format: uri, maxLength: 2048, example: 'https://scontent.example.net/v/t39/chair.jpg' }
     CreateProduct:
       type: object
       required: [name, category, price, color]
@@ -874,6 +961,10 @@ components:
         delivery: { type: string, maxLength: 2000, description: Message emailed to the buyer once the payment succeeds. }
         file: { type: string, format: binary, description: The downloadable file, at most 25 MB. }
         sourceUrl: { type: string, format: uri, maxLength: 2048, nullable: true, description: Where the product comes from, an absolute http or https URL. Absent or empty means none., example: 'https://www.facebook.com/ateliervola/posts/1001' }
+        photoLinks:
+          type: array
+          description: Image links, absolute https URLs shown as is after the uploaded photos; at most 6 photos in all. A link may expire.
+          items: { type: string, format: uri, maxLength: 2048, example: 'https://scontent.example.net/v/t39/chair.jpg' }
         photos:
           type: array
           maxItems: 6

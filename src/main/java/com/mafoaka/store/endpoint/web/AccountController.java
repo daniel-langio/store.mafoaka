@@ -152,7 +152,7 @@ class AccountController {
                    @RequestParam(defaultValue = "") String description, @RequestParam(required = false) List<MultipartFile> photos,
                    @RequestParam(defaultValue = "") String sourceUrl, Model m, HttpSession s, Principal p, HttpServletResponse response) {
         AppUser me = layout.fill(m, s, p);
-        CreateProduct request = new CreateProduct(name, category, price, color, description, delivery, file, photos, sourceUrl);
+        CreateProduct request = new CreateProduct(name, category, price, color, description, delivery, file, photos, sourceUrl, null);
         try {
             validator.validate(request);
             return "redirect:/products/" + products.publish(mapper.toDomain(request, me.id())).id();

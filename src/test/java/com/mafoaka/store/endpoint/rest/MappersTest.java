@@ -37,7 +37,7 @@ class MappersTest {
     @Test void mapsAProductRequestToADraftWithTrimmedTextAndNonEmptyPhotos() throws Exception {
         UUID ownerId = randomUUID();
         var request = new CreateProduct(" Zine ", " Print ", new BigDecimal("500"), "#89b2c4", " d ", null, file("z.zip", new byte[]{9}, false),
-                List.of(file("a.png", new byte[]{1}, false), file("b.png", new byte[0], true)), null);
+                List.of(file("a.png", new byte[]{1}, false), file("b.png", new byte[0], true)), null, null);
         ProductDraft draft = productMapper.toDomain(request, ownerId);
         assertEquals(ownerId, draft.ownerId());
         assertEquals("Zine", draft.name());
@@ -50,7 +50,7 @@ class MappersTest {
     }
 
     @Test void mapsAMissingFileAndMissingPhotos() {
-        ProductDraft draft = productMapper.toDomain(new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, null, null, null), randomUUID());
+        ProductDraft draft = productMapper.toDomain(new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, null, null, null, null), randomUUID());
         assertNull(draft.file());
         assertTrue(draft.photos().isEmpty());
     }
@@ -58,7 +58,7 @@ class MappersTest {
     @Test void reportsAnUnreadableUploadAsBadRequest() throws Exception {
         MultipartFile broken = mock(MultipartFile.class);
         when(broken.getBytes()).thenThrow(new IOException("x"));
-        var request = new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, broken, null, null);
+        var request = new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, broken, null, null, null);
         assertThrows(BadRequestException.class, () -> productMapper.toDomain(request, randomUUID()));
     }
 
@@ -173,10 +173,20 @@ class MappersTest {
 
     @Test void theSourceUrlGoesFromTheRequestToTheDraftAndFromTheProductToItsRestModel() {
         String source = "https://www.facebook.com/ateliervola/posts/1001";
-        assertEquals(source, productMapper.toDomain(new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, null, null, " " + source + " "), randomUUID()).sourceUrl());
-        assertEquals("", productMapper.toDomain(new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, null, null, null), randomUUID()).sourceUrl());
+        assertEquals(source, productMapper.toDomain(new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, null, null, " " + source + " ", null), randomUUID()).sourceUrl());
+        assertEquals("", productMapper.toDomain(new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, null, null, null, null), randomUUID()).sourceUrl());
         var product = com.mafoaka.store.model.product.Product.builder().id(randomUUID()).price(BigDecimal.TEN).sourceUrl(source).build();
         assertEquals(source, productMapper.toRest(product, List.of()).sourceUrl());
         assertNull(productMapper.toRest(product.toBuilder().sourceUrl(null).build(), List.of()).sourceUrl());
+    }
+
+    @Test void anUpdateRequestIsTrimmedAndAPhotoShowsItsLinkOrItsRoutes() {
+        assertEquals(new com.mafoaka.store.model.product.ProductChange("Stool", null, BigDecimal.TEN, "", null, "https://a.example"),
+                productMapper.toDomain(new com.mafoaka.store.endpoint.rest.model.product.UpdateProduct(" Stool ", null, BigDecimal.TEN, " ", null, " https://a.example ")));
+        UUID id = randomUUID();
+        assertEquals(new com.mafoaka.store.endpoint.rest.model.product.Photo(id, null, "https://x.example/a.jpg", "https://x.example/a.jpg", "https://x.example/a.jpg"),
+                productMapper.toRest(com.mafoaka.store.model.product.ProductImage.builder().id(id).externalUrl("https://x.example/a.jpg").build()));
+        assertEquals(new com.mafoaka.store.endpoint.rest.model.product.Photo(id, "k", null, "/v1/images/k/thumb", "/v1/images/k/full"),
+                productMapper.toRest(com.mafoaka.store.model.product.ProductImage.builder().id(id).imageKey("k").build()));
     }
 }
