@@ -72,3 +72,13 @@ Delete asks "Delete NAME? This cannot be undone." with a native `confirm` or a d
 ## Navigation state
 
 The header marks the current section with `aria-current="page"`; filtering by category updates the marker with the grid.
+
+## Readable URLs
+
+A user page is `/u/{handle}` and a product page is `/u/{handle}/{slug}` (for example `/u/mafoaka/voiture-telecommandee-rechargeable`).
+
+- The handle is made from the display name at signup: lowercase, accents turned into plain letters, anything else into dashes, 3 to 30 characters; a handle that is taken or is a path of the site (`admin`, `login`, `products`, `v1`...) gets `-2`, `-3`.
+- The slug is made from the product name the same way (up to 80 characters, `product` when nothing is left), unique among the products of its seller.
+- Both are set once: renaming a user or a product keeps its URL, so a shared link never breaks.
+- The old `/users/{id}` and `/products/{id}` pages answer 301 to the readable URL, keeping the query. Download links, image URLs, the actions under `/products/...` and the `/v1` API keep their ids.
+- The product and user pages declare their readable URL as `<link rel="canonical">`.
