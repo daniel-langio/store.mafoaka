@@ -31,6 +31,7 @@
         <li th:if="${product.digital}">Digital product — instant download, nothing is shipped.</li>
         <li th:unless="${product.digital}">Physical product — shipped to your address.</li>
         <li>Category: <a th:href="@{/(category=${product.category})}" th:text="${product.category}"></a></li>
+        <li th:if="${product.sourceUrl != null}"><a th:href="${product.sourceUrl}" rel="nofollow noopener noreferrer">Source</a></li>
         <li>Sold by:
           <a th:if="${seller != null}" th:href="@{/users/{id}(id=${seller.id})}" th:text="${seller.displayName}"></a>
           <span th:if="${seller == null}">MAFOAKA</span>

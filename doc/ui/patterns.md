@@ -26,6 +26,10 @@ Route: `/users/{id}` and `/profile` (the signed-in user's own page).
 - **The query is cleared on a switch**: the new tab shows its whole list and an empty field, so the field never disagrees with the grid; a pending instant filter dies with the replaced form. Focus stays on the activated tab link, only its `aria-current` moves (`site.js`, after the panel swap). A failed request shows the request failure toast. A history restore request gets the full page, and without JavaScript the links are plain GETs of `?tab=`.
 - **Back to the store:** `ALL` in the navigation.
 
+## Product source
+
+A product may keep the URL it comes from (`sourceUrl`). The product page then shows a plain "Source" link in its facts list, with `rel="nofollow noopener noreferrer"`, opening in the same tab like every other link; nothing is shown when there is none. The sell form has an optional "Source" field (`type="url"`, hint below).
+
 ## Unlisting
 
 Unlisting is the default way to take a product down: it disappears from the home page, the searches, the favorites, the carts and the product page of everyone but its seller and the admins, who keep it with the label "UNLISTED" and a RELIST button. Nothing is lost. DELETE is final and sits in the card menu, one click further (see [components.md](components.md)). Several products can be unlisted, relisted or deleted at once in select mode.

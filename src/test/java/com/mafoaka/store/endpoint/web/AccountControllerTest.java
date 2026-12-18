@@ -1,6 +1,7 @@
 package com.mafoaka.store.endpoint.web;
 
 import static java.util.UUID.randomUUID;
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -23,6 +24,7 @@ import com.mafoaka.store.model.user.AppUser;
 import com.mafoaka.store.service.FavoriteService;
 import com.mafoaka.store.service.product.ProductService;
 import com.mafoaka.store.service.user.UserService;
+import org.mockito.ArgumentCaptor;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -166,6 +168,20 @@ class AccountControllerTest extends WebTestSupport {
         mvc.perform(multipart("/products").file(new MockMultipartFile("file", "z.zip", "application/zip", new byte[]{1}))
                 .param("name", "Zine").param("category", "Print").param("price", "500").param("color", "#89b2c4").principal(principal))
                 .andExpect(redirectedUrl("/products/" + id));
+    }
+
+    @Test void theSellFormSendsTheSourceAndKeepsItWhenTheFormComesBack() throws Exception {
+        signIn(me);
+        String source = "https://www.facebook.com/ateliervola/posts/1001";
+        when(products.publish(any(ProductDraft.class))).thenReturn(Product.builder().id(randomUUID()).build());
+        mvc.perform(multipart("/products").file(new MockMultipartFile("file", "z.zip", "application/zip", new byte[]{1}))
+                .param("name", "Zine").param("category", "Print").param("price", "500").param("color", "#89b2c4").param("sourceUrl", source).principal(principal));
+        ArgumentCaptor<ProductDraft> draft = ArgumentCaptor.forClass(ProductDraft.class);
+        verify(products).publish(draft.capture());
+        assertEquals(source, draft.getValue().sourceUrl());
+        mvc.perform(multipart("/products").param("name", "Zine").param("category", "Print").param("price", "500").param("color", "#89b2c4").param("sourceUrl", " ftp://x ").principal(principal))
+                .andExpect(status().isBadRequest()).andExpect(model().attribute("error", "Source URL must be an absolute http or https URL of at most 2048 characters."))
+                .andExpect(model().attribute("sourceUrl", "ftp://x"));
     }
 
     @Test void publishRendersTheFormAgainWithTheError() throws Exception {

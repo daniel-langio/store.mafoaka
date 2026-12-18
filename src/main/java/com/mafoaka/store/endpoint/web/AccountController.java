@@ -150,9 +150,9 @@ class AccountController {
     String publish(@RequestParam String name, @RequestParam String category, @RequestParam BigDecimal price,
                    @RequestParam(defaultValue = "") String delivery, @RequestParam(required = false) MultipartFile file, @RequestParam String color,
                    @RequestParam(defaultValue = "") String description, @RequestParam(required = false) List<MultipartFile> photos,
-                   Model m, HttpSession s, Principal p, HttpServletResponse response) {
+                   @RequestParam(defaultValue = "") String sourceUrl, Model m, HttpSession s, Principal p, HttpServletResponse response) {
         AppUser me = layout.fill(m, s, p);
-        CreateProduct request = new CreateProduct(name, category, price, color, description, delivery, file, photos, null);
+        CreateProduct request = new CreateProduct(name, category, price, color, description, delivery, file, photos, sourceUrl);
         try {
             validator.validate(request);
             return "redirect:/products/" + products.publish(mapper.toDomain(request, me.id())).id();
@@ -161,7 +161,7 @@ class AccountController {
             m.addAttribute("error", e.getMessage());
             m.addAttribute("colors", validator.colors());
             m.addAttribute("name", name.trim()); m.addAttribute("category", category.trim()); m.addAttribute("price", price);
-            m.addAttribute("delivery", delivery.trim()); m.addAttribute("description", description.trim());
+            m.addAttribute("delivery", delivery.trim()); m.addAttribute("description", description.trim()); m.addAttribute("sourceUrl", sourceUrl.trim());
             return "sell";
         }
     }
