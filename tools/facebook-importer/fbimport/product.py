@@ -6,8 +6,6 @@ from .price import find_price
 MAX_NAME = 120
 MAX_DESCRIPTION = 2000
 MAX_IMAGES = 6
-SOURCE_PREFIX = "Source: "
-SOURCE_PATTERN = re.compile(r"^Source: (\S+)\s*$", re.MULTILINE)
 
 
 @dataclass(frozen=True)
@@ -20,7 +18,7 @@ class Draft:
     image_urls: tuple
 
     def payload(self):
-        return {"name": self.name, "category": self.category, "price": self.price, "description": self.description}
+        return {"name": self.name, "category": self.category, "price": self.price, "description": self.description, "sourceUrl": self.source_url}
 
 
 @dataclass(frozen=True)
@@ -45,12 +43,4 @@ def build_product(post, category):
     name = _name(post.text, post.title)
     if not name:
         return Skipped(post.url, "no title or text")
-    source = SOURCE_PREFIX + post.url
-    body = post.text[: MAX_DESCRIPTION - len(source) - 2].rstrip()
-    return Draft(post.url, name, category, price, body + "\n\n" + source, post.image_urls[:MAX_IMAGES])
-
-
-def source_of(description):
-    """The post URL kept at the end of the description of an imported product."""
-    match = SOURCE_PATTERN.search(description or "")
-    return match.group(1) if match else None
+    return Draft(post.url, name, category, price, post.text[:MAX_DESCRIPTION].rstrip(), post.image_urls[:MAX_IMAGES])

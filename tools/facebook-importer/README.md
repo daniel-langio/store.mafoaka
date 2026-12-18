@@ -28,7 +28,7 @@ python3 -m fbimport https://www.facebook.com/<page>/posts/<id>
 
 `--dry-run` prints the JSON it would send and creates nothing. Exit codes: 0 done, 1 store or usage error, 2 Facebook blocked (login wall, 401, 403, 429).
 
-For each post: the text is read from the page (Open Graph tags and JSON-LD), the first price in Ariary is found (`Ar 25 000`, `25000 Ar`, `25k Ar`, `MGA 25.000`), the first line becomes the name, the text plus a final `Source: <post URL>` line becomes the description, and the images (JPEG or PNG, 5 MB, 6 at most) are downloaded and uploaded to the product. A post without a price of at least 300 Ar is skipped and reported.
+For each post: the text is read from the page (Open Graph tags and JSON-LD), the first price in Ariary is found (`Ar 25 000`, `25000 Ar`, `25k Ar`, `MGA 25.000`), the first line becomes the name, the text becomes the description, the post URL is sent as `sourceUrl` (and used to skip posts already imported), and the images (JPEG or PNG, 5 MB, 6 at most) are downloaded and uploaded to the product. A post without a price of at least 300 Ar is skipped and reported.
 
 De-duplication: the post URL is kept in the description. The tool reads the store's products to find the URLs already imported (`--no-remote-dedupe` to skip) and remembers its own in `imported.json` (`--state`).
 

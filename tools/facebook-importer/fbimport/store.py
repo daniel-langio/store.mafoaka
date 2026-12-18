@@ -3,8 +3,6 @@ import urllib.error
 import urllib.request
 import uuid
 
-from .product import source_of
-
 PAGE_SIZE = 500
 
 
@@ -35,11 +33,11 @@ class Store:
             raise StoreError(error.code, message) from error
 
     def imported_sources(self):
-        """The post URLs of the products already in the store, read from the end of their descriptions."""
+        """The post URLs of the products already in the store."""
         sources, page = set(), 1
         while True:
             products = self._call("GET", "/v1/products?page=%d&pageSize=%d" % (page, PAGE_SIZE))
-            sources.update(filter(None, (source_of(product.get("description")) for product in products)))
+            sources.update(filter(None, (product.get("sourceUrl") for product in products)))
             if len(products) < PAGE_SIZE:
                 return sources
             page += 1
