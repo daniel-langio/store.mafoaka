@@ -70,7 +70,11 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Product' }
-        '400': { $ref: '#/components/responses/BadRequest' }
+        '400':
+          description: A field is missing or out of its limits (name 1-120, category 1-40, price 300 to 100 000 000 Ar, description and message 2000, 6 photos, one of the colors), or sourceUrl is not an absolute http or https URL of at most 2048 characters.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
         '401': { $ref: '#/components/responses/Unauthorized' }
         '500':
           description: The uploads are not configured on this server.
@@ -839,6 +843,7 @@ components:
         fileName: { type: string, nullable: true, description: Name of the downloadable file of a digital product., example: patterns.zip }
         listed: { type: boolean, description: A product that is not listed is hidden from the public pages and kept for its seller., example: true }
         archivedAt: { type: string, format: date-time, nullable: true, description: Date of the archiving. An archived product is unlisted and is deleted after the archive days., example: null }
+        sourceUrl: { type: string, format: uri, maxLength: 2048, nullable: true, description: Where the product comes from, an absolute http or https URL. Null when the product has none., example: 'https://www.facebook.com/ateliervola/posts/1001' }
     Photo:
       type: object
       required: [imageKey, thumbUrl, fullUrl]
@@ -856,6 +861,7 @@ components:
         color: { type: string, description: Swatch shown while the product has no photo. The first color of the list of `CreateProduct` when absent., example: '#89b2c4' }
         description: { type: string, maxLength: 2000, example: Washed linen, relaxed fit. }
         delivery: { type: string, maxLength: 2000, description: Message emailed to the buyer once the payment succeeds. }
+        sourceUrl: { type: string, format: uri, maxLength: 2048, nullable: true, description: Where the product comes from, an absolute http or https URL. Absent or empty means none., example: 'https://www.facebook.com/ateliervola/posts/1001' }
     CreateProduct:
       type: object
       required: [name, category, price, color]
@@ -867,6 +873,7 @@ components:
         description: { type: string, maxLength: 2000 }
         delivery: { type: string, maxLength: 2000, description: Message emailed to the buyer once the payment succeeds. }
         file: { type: string, format: binary, description: The downloadable file, at most 25 MB. }
+        sourceUrl: { type: string, format: uri, maxLength: 2048, nullable: true, description: Where the product comes from, an absolute http or https URL. Absent or empty means none., example: 'https://www.facebook.com/ateliervola/posts/1001' }
         photos:
           type: array
           maxItems: 6

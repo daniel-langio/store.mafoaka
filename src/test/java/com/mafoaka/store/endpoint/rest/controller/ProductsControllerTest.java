@@ -163,4 +163,27 @@ class ProductsControllerTest extends RestTestSupport {
         mvc.perform(multipart("/v1/products/" + id + "/images").file(new MockMultipartFile("image", "a.png", "image/png", new byte[]{1})).principal(principal))
                 .andExpect(status().isForbidden()).andExpect(jsonPath("$.message").value("Only the seller or an admin can add photos to this product."));
     }
+
+    @Test void theSourceUrlIsTakenFromJsonAndFromMultipartAndReturned() throws Exception {
+        String source = "https://www.facebook.com/ateliervola/posts/1001";
+        signIn(seller);
+        when(products.publish(any(ProductDraft.class))).thenReturn(product(randomUUID()).toBuilder().sourceUrl(source).build());
+        when(products.gallery(any(Product.class))).thenReturn(List.of());
+        mvc.perform(post("/v1/products").contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Chair\",\"category\":\"Home\",\"price\":45000,\"sourceUrl\":\"" + source + "\"}").principal(principal))
+                .andExpect(status().isCreated()).andExpect(jsonPath("$.sourceUrl").value(source));
+        mvc.perform(multipart("/v1/products").param("name", "Chair").param("category", "Home").param("price", "45000").param("color", "#89b2c4").param("sourceUrl", source).principal(principal))
+                .andExpect(status().isCreated());
+        ArgumentCaptor<ProductDraft> drafts = ArgumentCaptor.forClass(ProductDraft.class);
+        verify(products, times(2)).publish(drafts.capture());
+        org.junit.jupiter.api.Assertions.assertEquals(List.of(source, source), drafts.getAllValues().stream().map(ProductDraft::sourceUrl).toList());
+    }
+
+    @Test void aSourceUrlThatIsNotAWebAddressIsA400() throws Exception {
+        signIn(seller);
+        mvc.perform(post("/v1/products").contentType(org.springframework.http.MediaType.APPLICATION_JSON)
+                .content("{\"name\":\"Chair\",\"category\":\"Home\",\"price\":45000,\"sourceUrl\":\"javascript:alert(1)\"}").principal(principal))
+                .andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("Source URL must be an absolute http or https URL of at most 2048 characters."));
+        verify(products, never()).publish(any());
+    }
 }

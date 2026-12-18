@@ -26,7 +26,7 @@ class ValidatorsTest {
     private final CreateProductValidator product = new CreateProductValidator();
 
     private CreateProduct validProduct() {
-        return new CreateProduct("Zine", "Print", new BigDecimal("300"), "#89b2c4", "d", "m", null, null);
+        return new CreateProduct("Zine", "Print", new BigDecimal("300"), "#89b2c4", "d", "m", null, null, null);
     }
 
     private String message(Runnable validation) { return assertThrows(BadRequestException.class, validation::run).getMessage(); }
@@ -39,15 +39,15 @@ class ValidatorsTest {
     @Test void rejectsEachInvalidProductField() {
         var valid = validProduct();
         assertEquals("The product is required.", message(() -> product.validate(null)));
-        assertEquals("Name must be 1-120 characters.", message(() -> product.validate(new CreateProduct(" ", "Print", valid.price(), valid.color(), null, null, null, null))));
-        assertEquals("Name must be 1-120 characters.", message(() -> product.validate(new CreateProduct("n".repeat(121), "Print", valid.price(), valid.color(), null, null, null, null))));
-        assertEquals("Category must be 1-40 characters.", message(() -> product.validate(new CreateProduct("Zine", null, valid.price(), valid.color(), null, null, null, null))));
-        assertEquals("Price must be between 300 and 100 000 000 Ar.", message(() -> product.validate(new CreateProduct("Zine", "Print", null, valid.color(), null, null, null, null))));
-        assertEquals("Price must be between 300 and 100 000 000 Ar.", message(() -> product.validate(new CreateProduct("Zine", "Print", new BigDecimal("299"), valid.color(), null, null, null, null))));
-        assertEquals("Price must be between 300 and 100 000 000 Ar.", message(() -> product.validate(new CreateProduct("Zine", "Print", new BigDecimal("100000001"), valid.color(), null, null, null, null))));
-        assertEquals("The message to the buyer is limited to 2000 characters.", message(() -> product.validate(new CreateProduct("Zine", "Print", valid.price(), valid.color(), null, "d".repeat(2001), null, null))));
-        assertEquals("Description is limited to 2000 characters.", message(() -> product.validate(new CreateProduct("Zine", "Print", valid.price(), valid.color(), "d".repeat(2001), null, null, null))));
-        assertEquals("Pick one of the colors.", message(() -> product.validate(new CreateProduct("Zine", "Print", valid.price(), "red", null, null, null, null))));
+        assertEquals("Name must be 1-120 characters.", message(() -> product.validate(new CreateProduct(" ", "Print", valid.price(), valid.color(), null, null, null, null, null))));
+        assertEquals("Name must be 1-120 characters.", message(() -> product.validate(new CreateProduct("n".repeat(121), "Print", valid.price(), valid.color(), null, null, null, null, null))));
+        assertEquals("Category must be 1-40 characters.", message(() -> product.validate(new CreateProduct("Zine", null, valid.price(), valid.color(), null, null, null, null, null))));
+        assertEquals("Price must be between 300 and 100 000 000 Ar.", message(() -> product.validate(new CreateProduct("Zine", "Print", null, valid.color(), null, null, null, null, null))));
+        assertEquals("Price must be between 300 and 100 000 000 Ar.", message(() -> product.validate(new CreateProduct("Zine", "Print", new BigDecimal("299"), valid.color(), null, null, null, null, null))));
+        assertEquals("Price must be between 300 and 100 000 000 Ar.", message(() -> product.validate(new CreateProduct("Zine", "Print", new BigDecimal("100000001"), valid.color(), null, null, null, null, null))));
+        assertEquals("The message to the buyer is limited to 2000 characters.", message(() -> product.validate(new CreateProduct("Zine", "Print", valid.price(), valid.color(), null, "d".repeat(2001), null, null, null))));
+        assertEquals("Description is limited to 2000 characters.", message(() -> product.validate(new CreateProduct("Zine", "Print", valid.price(), valid.color(), "d".repeat(2001), null, null, null, null))));
+        assertEquals("Pick one of the colors.", message(() -> product.validate(new CreateProduct("Zine", "Print", valid.price(), "red", null, null, null, null, null))));
     }
 
     @Test void limitsThePhotosToSixIgnoringEmptyOnes() {
@@ -55,8 +55,8 @@ class ValidatorsTest {
         when(empty.isEmpty()).thenReturn(true);
         var valid = validProduct();
         List<MultipartFile> six = Collections.nCopies(6, photo);
-        assertDoesNotThrow(() -> product.validate(new CreateProduct("Zine", "Print", valid.price(), valid.color(), null, null, null, java.util.stream.Stream.concat(six.stream(), java.util.stream.Stream.of(empty)).toList())));
-        assertEquals("You can add up to 6 photos.", message(() -> product.validate(new CreateProduct("Zine", "Print", valid.price(), valid.color(), null, null, null, Collections.nCopies(7, photo)))));
+        assertDoesNotThrow(() -> product.validate(new CreateProduct("Zine", "Print", valid.price(), valid.color(), null, null, null, java.util.stream.Stream.concat(six.stream(), java.util.stream.Stream.of(empty)).toList(), null)));
+        assertEquals("You can add up to 6 photos.", message(() -> product.validate(new CreateProduct("Zine", "Print", valid.price(), valid.color(), null, null, null, Collections.nCopies(7, photo), null))));
     }
 
     @Test void validatesSiteSettings() {
@@ -132,5 +132,13 @@ class ValidatorsTest {
         assertThrows(BadRequestException.class, () -> validator.validate(new com.mafoaka.store.endpoint.rest.model.order.PaymentNotification(null, "tok", status)));
         assertThrows(BadRequestException.class, () -> validator.validate(new com.mafoaka.store.endpoint.rest.model.order.PaymentNotification(randomUUID(), null, status)));
         assertThrows(BadRequestException.class, () -> validator.validate(new com.mafoaka.store.endpoint.rest.model.order.PaymentNotification(randomUUID(), "tok", null)));
+    }
+
+    @Test void aSourceUrlIsOptionalAndMustBeAnAbsoluteWebAddress() {
+        for (String url : new String[]{null, "", " ", "https://www.facebook.com/ateliervola/posts/1001", "http://example.com/a?b=c"})
+            assertDoesNotThrow(() -> product.validate(new CreateProduct("Zine", "Print", new BigDecimal("300"), "#89b2c4", "d", "m", null, null, url)), url);
+        String expected = "Source URL must be an absolute http or https URL of at most 2048 characters.";
+        for (String url : new String[]{"ftp://example.com/a", "javascript:alert(1)", "/posts/1", "not a url", "http://", "https://example.com/" + "a".repeat(2040), "mailto:a@b.c"})
+            assertEquals(expected, message(() -> product.validate(new CreateProduct("Zine", "Print", new BigDecimal("300"), "#89b2c4", "d", "m", null, null, url))), url);
     }
 }

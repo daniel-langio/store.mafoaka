@@ -5,4 +5,4 @@ import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
 
 public record CreateProduct(String name, String category, BigDecimal price, String color, String description, String delivery,
-                            MultipartFile file, List<MultipartFile> photos) { }
+                            MultipartFile file, List<MultipartFile> photos, String sourceUrl) { }

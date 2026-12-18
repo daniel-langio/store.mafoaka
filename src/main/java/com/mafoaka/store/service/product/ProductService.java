@@ -138,7 +138,7 @@ public class ProductService {
         }
         Product saved = products.save(Product.builder().name(draft.name()).category(draft.category()).digital(draft.file() != null).color(draft.color())
                 .price(draft.price().setScale(0, RoundingMode.HALF_UP)).ownerId(draft.ownerId()).delivery(emptyToNull(draft.delivery()))
-                .description(emptyToNull(draft.description())).fileKey(fileKey).fileName(draft.file() == null ? null : fileName(draft.file()))
+                .description(emptyToNull(draft.description())).sourceUrl(emptyToNull(draft.sourceUrl())).fileKey(fileKey).fileName(draft.file() == null ? null : fileName(draft.file()))
                 .imageKey(imageKeys.isEmpty() ? null : imageKeys.get(0)).build());
         for (int position = 0; position < imageKeys.size(); position++)
             images.save(ProductImage.builder().productId(saved.id()).imageKey(imageKeys.get(position)).position(position).build());

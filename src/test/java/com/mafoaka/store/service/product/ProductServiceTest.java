@@ -93,7 +93,7 @@ class ProductServiceTest {
     }
 
     private ProductDraft draft(UUID ownerId, List<Upload> photos) {
-        return new ProductDraft(ownerId, "Zine", "Print", new BigDecimal("1500.4"), "#89b2c4", "", "Thanks", new Upload("C:\\docs\\my zine!.pdf", new byte[]{1}), photos);
+        return new ProductDraft(ownerId, "Zine", "Print", new BigDecimal("1500.4"), "#89b2c4", "", "Thanks", new Upload("C:\\docs\\my zine!.pdf", new byte[]{1}), photos, null);
     }
 
     @Test void publishStoresThePhotosTheFileAndTheProduct() {
@@ -122,7 +122,7 @@ class ProductServiceTest {
     @Test void publishWithoutPhotosKeepsTheCoverEmptyAndShortensALongFileName() {
         when(fileStore.save(any(Upload.class))).thenReturn("fileKey");
         when(products.save(any(Product.class))).thenAnswer(i -> i.getArgument(0));
-        ProductDraft longName = new ProductDraft(randomUUID(), "Zine", "Print", BigDecimal.TEN, "#89b2c4", "text", null, new Upload("x".repeat(200) + ".zip", new byte[]{1}), List.of());
+        ProductDraft longName = new ProductDraft(randomUUID(), "Zine", "Print", BigDecimal.TEN, "#89b2c4", "text", null, new Upload("x".repeat(200) + ".zip", new byte[]{1}), List.of(), null);
         Product saved = service.publish(longName);
         assertNull(saved.imageKey());
         assertEquals("text", saved.description());
@@ -378,7 +378,7 @@ class ProductServiceTest {
 
     @Test void aProductPublishedWithoutAFileIsAPhysicalOne() {
         when(products.save(any(Product.class))).thenAnswer(call -> ((Product) call.getArgument(0)).toBuilder().id(randomUUID()).build());
-        Product saved = service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of()));
+        Product saved = service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(), null));
         assertFalse(saved.digital());
         assertNull(saved.fileKey());
         assertNull(saved.fileName());
@@ -430,5 +430,12 @@ class ProductServiceTest {
         assertEquals("Only the seller or an admin can add photos to this product.",
                 assertThrows(ForbiddenException.class, () -> service.addPhoto(full.id(), upload, AppUser.builder().id(randomUUID()).build())).getMessage());
         verify(imageStore, never()).save(any(Upload.class));
+    }
+
+    @Test void aProductKeepsItsSourceUrlAndABlankOneIsNone() {
+        when(products.save(any(Product.class))).thenAnswer(call -> ((Product) call.getArgument(0)).toBuilder().id(randomUUID()).build());
+        String source = "https://www.facebook.com/ateliervola/posts/1001";
+        assertEquals(source, service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(), source)).sourceUrl());
+        assertNull(service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(), "")).sourceUrl());
     }
 }

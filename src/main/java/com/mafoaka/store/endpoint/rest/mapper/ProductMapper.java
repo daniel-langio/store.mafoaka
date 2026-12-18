@@ -19,12 +19,12 @@ public class ProductMapper {
     public ProductDraft toDomain(CreateProduct product, UUID ownerId) {
         List<Upload> photos = product.photos() == null ? List.of() : product.photos().stream().filter(photo -> !photo.isEmpty()).map(this::toDomain).toList();
         return new ProductDraft(ownerId, product.name().trim(), product.category().trim(), product.price(), product.color(),
-                trim(product.description()), trim(product.delivery()), product.file() == null ? null : toDomain(product.file()), photos);
+                trim(product.description()), trim(product.delivery()), product.file() == null ? null : toDomain(product.file()), photos, trim(product.sourceUrl()));
     }
 
     public Product toRest(com.mafoaka.store.model.product.Product product, List<ProductImage> photos) {
         return new Product(product.id(), product.name(), product.category(), product.description(), product.price().setScale(0, RoundingMode.HALF_UP).longValue(),
-                product.digital(), product.color(), product.ownerId(), photos.stream().map(this::toRest).toList(), product.fileName(), product.listed(), product.archivedAt());
+                product.digital(), product.color(), product.ownerId(), photos.stream().map(this::toRest).toList(), product.fileName(), product.listed(), product.archivedAt(), product.sourceUrl());
     }
 
     public Photo toRest(ProductImage image) {

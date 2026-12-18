@@ -23,6 +23,7 @@ public class Product {
     private final BigDecimal price;
     private final boolean listed;
     private final Instant archivedAt;
+    @Column(length = 2048) private final String sourceUrl;
 
     protected Product() {
         this.id = null;
@@ -39,6 +40,7 @@ public class Product {
         this.price = null;
         this.listed = false;
         this.archivedAt = null;
+        this.sourceUrl = null;
     }
 
     private Product(Builder b) {
@@ -56,6 +58,7 @@ public class Product {
         this.price = b.price;
         this.listed = b.listed;
         this.archivedAt = b.archivedAt;
+        this.sourceUrl = b.sourceUrl;
     }
 
     public static Builder builder() { return new Builder(); }
@@ -76,6 +79,7 @@ public class Product {
     public BigDecimal price() { return price; }
     public boolean listed() { return listed; }
     public Instant archivedAt() { return archivedAt; }
+    public String sourceUrl() { return sourceUrl; }
 
     /** An archived product is hidden like an unlisted one and deleted once its archive time is over. */
     public boolean archived() { return archivedAt != null; }
@@ -104,6 +108,7 @@ public class Product {
         private BigDecimal price;
         private boolean listed = true;
         private Instant archivedAt;
+        private String sourceUrl;
 
         private Builder() { }
 
@@ -122,6 +127,7 @@ public class Product {
             this.price = s.price;
             this.listed = s.listed;
             this.archivedAt = s.archivedAt;
+            this.sourceUrl = s.sourceUrl;
         }
 
         public Builder id(UUID id) { this.id = id; return this; }
@@ -138,6 +144,7 @@ public class Product {
         public Builder price(BigDecimal price) { this.price = price; return this; }
         public Builder listed(boolean listed) { this.listed = listed; return this; }
         public Builder archivedAt(Instant archivedAt) { this.archivedAt = archivedAt; return this; }
+        public Builder sourceUrl(String sourceUrl) { this.sourceUrl = sourceUrl; return this; }
 
         public Product build() { return new Product(this); }
     }

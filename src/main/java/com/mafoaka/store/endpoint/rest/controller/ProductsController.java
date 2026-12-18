@@ -58,7 +58,7 @@ public class ProductsController {
         AppUser seller = currentUser.require(principal);
         CreateProduct request = product == null ? null
                 : new CreateProduct(product.name(), product.category(), product.price(), product.color() == null || product.color().isBlank() ? validator.colors().get(0) : product.color(),
-                        product.description(), product.delivery(), null, null);
+                        product.description(), product.delivery(), null, null, product.sourceUrl());
         validator.validate(request);
         return toRest(products.publish(mapper.toDomain(request, seller.id())));
     }
@@ -75,9 +75,10 @@ public class ProductsController {
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     public Product createProduct(@RequestParam(required = false) String name, @RequestParam(required = false) String category, @RequestParam(required = false) BigDecimal price,
                                  @RequestParam(required = false) String color, @RequestParam(required = false) String description, @RequestParam(required = false) String delivery,
-                                 @RequestParam(required = false) MultipartFile file, @RequestParam(required = false) List<MultipartFile> photos, Principal principal) {
+                                 @RequestParam(required = false) MultipartFile file, @RequestParam(required = false) List<MultipartFile> photos,
+                                 @RequestParam(required = false) String sourceUrl, Principal principal) {
         AppUser seller = currentUser.require(principal);
-        CreateProduct request = new CreateProduct(name, category, price, color, description, delivery, file, photos);
+        CreateProduct request = new CreateProduct(name, category, price, color, description, delivery, file, photos, sourceUrl);
         validator.validate(request);
         return toRest(products.publish(mapper.toDomain(request, seller.id())));
     }
