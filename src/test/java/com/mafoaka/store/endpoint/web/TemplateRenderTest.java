@@ -106,6 +106,6 @@ class TemplateRenderTest {
         String html = render("admin", Set.of(), variables);
         assertTrue(html.contains("<input type=\"hidden\" id=\"heroProductId\" name=\"heroProductId\" value=\"" + product.id() + "\">"), html);
         assertTrue(html.contains("<span id=\"heroProduct-name\">Voiture téléguidée</span>"), html);
-        assertTrue(html.contains("<dialog class=\"pick\" id=\"heroProduct-pick\""), html);
+        assertTrue(html.contains("<dialog class=\"picker\" id=\"heroProduct-pick\""), html);
     }
 }

@@ -315,7 +315,7 @@ document.addEventListener("click", e => {
     dialog.querySelector("input[type=search]").focus();
     return;
   }
-  const dialog = e.target.closest("dialog.pick");
+  const dialog = e.target.closest("dialog.picker");
   if (!dialog) return;
   const choice = e.target.closest("[data-pick]");
   if (!choice && !e.target.closest("[data-pick-close]")) return;
@@ -325,4 +325,4 @@ document.addEventListener("click", e => {
   }
   dialog.close();
 });
-document.querySelectorAll("dialog.pick").forEach(dialog => dialog.addEventListener("close", () => $(dialog.dataset.opener)?.focus()));
+document.querySelectorAll("dialog.picker").forEach(dialog => dialog.addEventListener("close", () => $(dialog.dataset.opener)?.focus()));

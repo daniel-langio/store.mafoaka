@@ -47,9 +47,9 @@ h2{margin:var(--space-7) var(--gutter) var(--space-4);font-weight:var(--fw-regul
 .page .grid{padding:0}
 .page.wide{max-width:var(--w-wide)}.page.narrow{max-width:var(--w-narrow)}
 .page h1{font-weight:var(--fw-light);font-size:var(--fs-8)}
-dialog.pick{width:min(560px,calc(100% - 2 * var(--gutter)));max-height:80vh;padding:var(--space-6);border:var(--border-w-strong) solid var(--border-strong);background:var(--bg);color:var(--fg)}
-dialog.pick::backdrop{background:var(--scrim)}
-dialog.pick input[type=search]{width:100%;margin:var(--space-4) 0}
+dialog.picker{margin:auto;width:min(560px,calc(100% - 2 * var(--gutter)));max-height:80vh;padding:var(--space-6);border:var(--border-w-strong) solid var(--border-strong);background:var(--bg);color:var(--fg)}
+dialog.picker::backdrop{background:var(--scrim)}
+dialog.picker input[type=search]{width:100%;margin:var(--space-4) 0}
 .picks{list-style:none;padding:0;max-height:50vh;overflow:auto}.picks li{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--space-2);border-bottom:var(--border-w) solid var(--border)}
 .picks .link{min-height:var(--target);text-align:left}
 .picked{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-4);margin:var(--space-2) 0 0}
