@@ -28,7 +28,7 @@ Route: `/users/{id}` and `/profile` (the signed-in user's own page).
 
 ## Product source
 
-A product may keep the URL it comes from (`sourceUrl`). The product page then shows a plain "Source" link in its facts list, with `rel="nofollow noopener noreferrer"`, opening in the same tab like every other link; nothing is shown when there is none. The sell form has an optional "Source" field (`type="url"`, hint below).
+A product may keep the URL it comes from (`sourceUrl`). The product page then shows a plain "Source" link in its facts list, with `rel="nofollow noopener noreferrer"`, opening in a new tab (`target="_blank"`, announced to screen readers as "opens in a new tab") since it leaves the store; nothing is shown when there is none. The sell form has an optional "Source" field (`type="url"`, hint below).
 
 ## Unlisting
 
