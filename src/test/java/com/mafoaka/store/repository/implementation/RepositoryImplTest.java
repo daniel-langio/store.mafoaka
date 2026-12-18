@@ -256,4 +256,14 @@ class RepositoryImplTest {
         assertEquals(0, pageable.getValue().getPageNumber());
         assertEquals(500, pageable.getValue().getPageSize());
     }
+
+    @Test void productImagesAreFoundByIdAndDeletedOneByOne() {
+        var jpa = mock(JpaProductImageRepository.class);
+        var repo = new ProductImageRepositoryImpl(jpa);
+        ProductImage image = ProductImage.builder().id(id).build();
+        when(jpa.findById(id)).thenReturn(Optional.of(image));
+        assertEquals(Optional.of(image), repo.findById(id));
+        repo.delete(image);
+        verify(jpa).delete(image);
+    }
 }

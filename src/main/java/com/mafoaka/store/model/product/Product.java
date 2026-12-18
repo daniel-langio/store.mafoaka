@@ -24,6 +24,7 @@ public class Product {
     private final boolean listed;
     private final Instant archivedAt;
     @Column(length = 2048) private final String sourceUrl;
+    @Column(length = 2048) private final String coverUrl;
 
     protected Product() {
         this.id = null;
@@ -41,6 +42,7 @@ public class Product {
         this.listed = false;
         this.archivedAt = null;
         this.sourceUrl = null;
+        this.coverUrl = null;
     }
 
     private Product(Builder b) {
@@ -59,6 +61,7 @@ public class Product {
         this.listed = b.listed;
         this.archivedAt = b.archivedAt;
         this.sourceUrl = b.sourceUrl;
+        this.coverUrl = b.coverUrl;
     }
 
     public static Builder builder() { return new Builder(); }
@@ -80,15 +83,17 @@ public class Product {
     public boolean listed() { return listed; }
     public Instant archivedAt() { return archivedAt; }
     public String sourceUrl() { return sourceUrl; }
+    /** The image link of the cover when the first photo is a link rather than an upload. */
+    public String coverUrl() { return coverUrl; }
 
     /** An archived product is hidden like an unlisted one and deleted once its archive time is over. */
     public boolean archived() { return archivedAt != null; }
 
     public LocalDate archivedDate() { return archivedAt == null ? null : archivedAt.atZone(ZoneOffset.UTC).toLocalDate(); }
 
-    public String thumbUrl() { return imageKey == null ? null : "/img/" + imageKey + "/thumb"; }
+    public String thumbUrl() { return imageKey == null ? coverUrl : "/img/" + imageKey + "/thumb"; }
 
-    public String fullUrl() { return imageKey == null ? null : "/img/" + imageKey + "/full"; }
+    public String fullUrl() { return imageKey == null ? coverUrl : "/img/" + imageKey + "/full"; }
 
     @Override public boolean equals(Object o) { return o instanceof Product other && id != null && id.equals(other.id); }
     @Override public int hashCode() { return getClass().hashCode(); }
@@ -109,6 +114,7 @@ public class Product {
         private boolean listed = true;
         private Instant archivedAt;
         private String sourceUrl;
+        private String coverUrl;
 
         private Builder() { }
 
@@ -128,6 +134,7 @@ public class Product {
             this.listed = s.listed;
             this.archivedAt = s.archivedAt;
             this.sourceUrl = s.sourceUrl;
+            this.coverUrl = s.coverUrl;
         }
 
         public Builder id(UUID id) { this.id = id; return this; }
@@ -145,6 +152,7 @@ public class Product {
         public Builder listed(boolean listed) { this.listed = listed; return this; }
         public Builder archivedAt(Instant archivedAt) { this.archivedAt = archivedAt; return this; }
         public Builder sourceUrl(String sourceUrl) { this.sourceUrl = sourceUrl; return this; }
+        public Builder coverUrl(String coverUrl) { this.coverUrl = coverUrl; return this; }
 
         public Product build() { return new Product(this); }
     }

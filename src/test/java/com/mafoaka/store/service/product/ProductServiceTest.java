@@ -10,6 +10,7 @@ import com.mafoaka.store.exception.ForbiddenException;
 import com.mafoaka.store.exception.NotFoundException;
 import com.mafoaka.store.model.product.Product;
 import com.mafoaka.store.model.product.ProductAction;
+import com.mafoaka.store.model.product.ProductChange;
 import com.mafoaka.store.model.product.ProductActionResult;
 import com.mafoaka.store.model.product.ProductDraft;
 import com.mafoaka.store.model.product.ProductImage;
@@ -93,7 +94,7 @@ class ProductServiceTest {
     }
 
     private ProductDraft draft(UUID ownerId, List<Upload> photos) {
-        return new ProductDraft(ownerId, "Zine", "Print", new BigDecimal("1500.4"), "#89b2c4", "", "Thanks", new Upload("C:\\docs\\my zine!.pdf", new byte[]{1}), photos, null);
+        return new ProductDraft(ownerId, "Zine", "Print", new BigDecimal("1500.4"), "#89b2c4", "", "Thanks", new Upload("C:\\docs\\my zine!.pdf", new byte[]{1}), photos, null, List.of());
     }
 
     @Test void publishStoresThePhotosTheFileAndTheProduct() {
@@ -122,7 +123,7 @@ class ProductServiceTest {
     @Test void publishWithoutPhotosKeepsTheCoverEmptyAndShortensALongFileName() {
         when(fileStore.save(any(Upload.class))).thenReturn("fileKey");
         when(products.save(any(Product.class))).thenAnswer(i -> i.getArgument(0));
-        ProductDraft longName = new ProductDraft(randomUUID(), "Zine", "Print", BigDecimal.TEN, "#89b2c4", "text", null, new Upload("x".repeat(200) + ".zip", new byte[]{1}), List.of(), null);
+        ProductDraft longName = new ProductDraft(randomUUID(), "Zine", "Print", BigDecimal.TEN, "#89b2c4", "text", null, new Upload("x".repeat(200) + ".zip", new byte[]{1}), List.of(), null, List.of());
         Product saved = service.publish(longName);
         assertNull(saved.imageKey());
         assertEquals("text", saved.description());
@@ -378,7 +379,7 @@ class ProductServiceTest {
 
     @Test void aProductPublishedWithoutAFileIsAPhysicalOne() {
         when(products.save(any(Product.class))).thenAnswer(call -> ((Product) call.getArgument(0)).toBuilder().id(randomUUID()).build());
-        Product saved = service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(), null));
+        Product saved = service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(), null, List.of()));
         assertFalse(saved.digital());
         assertNull(saved.fileKey());
         assertNull(saved.fileName());
@@ -435,7 +436,150 @@ class ProductServiceTest {
     @Test void aProductKeepsItsSourceUrlAndABlankOneIsNone() {
         when(products.save(any(Product.class))).thenAnswer(call -> ((Product) call.getArgument(0)).toBuilder().id(randomUUID()).build());
         String source = "https://www.facebook.com/ateliervola/posts/1001";
-        assertEquals(source, service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(), source)).sourceUrl());
-        assertNull(service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(), "")).sourceUrl());
+        assertEquals(source, service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(), source, List.of())).sourceUrl());
+        assertNull(service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(), "", List.of())).sourceUrl());
+    }
+
+    private ProductImage photo(UUID productId, int position, String imageKey, String link) {
+        return ProductImage.builder().id(randomUUID()).productId(productId).position(position).imageKey(imageKey).externalUrl(link).build();
+    }
+
+    @Test void anImageLinkIsStoredAsIsAndBecomesTheCoverOfAProductWithoutPhotos() {
+        UUID ownerId = randomUUID();
+        Product bare = owned(ownerId, true);
+        String link = "https://scontent.example.net/v/t39/chaise.jpg?oe=6789ABCD";
+        when(images.findByProductId(bare.id())).thenReturn(List.of());
+        when(images.save(any(ProductImage.class))).thenAnswer(call -> call.getArgument(0));
+        ProductImage saved = service.addPhotoLink(bare.id(), link, AppUser.builder().id(ownerId).build());
+        assertEquals(link, saved.externalUrl());
+        assertNull(saved.imageKey());
+        assertEquals(link, saved.thumbUrl());
+        assertEquals(link, saved.fullUrl());
+        ArgumentCaptor<Product> cover = ArgumentCaptor.forClass(Product.class);
+        verify(products).save(cover.capture());
+        assertEquals(link, cover.getValue().coverUrl());
+        assertNull(cover.getValue().imageKey());
+        assertEquals(link, cover.getValue().thumbUrl());
+        verifyNoInteractions(imageStore);
+    }
+
+    @Test void linksAndUploadsShareTheLimitOfSixPhotos() {
+        UUID ownerId = randomUUID();
+        Product full = owned(ownerId, true);
+        when(images.findByProductId(full.id())).thenReturn(java.util.stream.IntStream.range(0, 6).mapToObj(i -> photo(full.id(), i, null, "https://img.example/" + i + ".jpg")).toList());
+        assertEquals("A product has up to 6 photos.", assertThrows(BadRequestException.class, () -> service.addPhotoLink(full.id(), "https://img.example/7.jpg", AppUser.builder().id(ownerId).build())).getMessage());
+        assertEquals("Only the seller or an admin can add photos to this product.",
+                assertThrows(ForbiddenException.class, () -> service.addPhotoLink(full.id(), "https://img.example/7.jpg", AppUser.builder().id(randomUUID()).build())).getMessage());
+    }
+
+    @Test void removingTheCoverDeletesItsFileMovesTheNextPhotoFirstAndMakesItTheCover() {
+        UUID ownerId = randomUUID();
+        Product product = owned(ownerId, true).toBuilder().imageKey("k0").build();
+        when(products.findById(product.id())).thenReturn(Optional.of(product));
+        ProductImage first = photo(product.id(), 0, "k0", null), second = photo(product.id(), 1, null, "https://img.example/1.jpg");
+        when(images.findByProductId(product.id())).thenReturn(List.of(first, second));
+        when(images.save(any(ProductImage.class))).thenAnswer(call -> call.getArgument(0));
+        when(products.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+        assertSame(first, service.removePhoto(product.id(), first.id(), AppUser.builder().id(ownerId).build()));
+        verify(images).delete(first);
+        verify(imageStore).delete("k0");
+        ArgumentCaptor<ProductImage> moved = ArgumentCaptor.forClass(ProductImage.class);
+        verify(images).save(moved.capture());
+        assertEquals(second.id(), moved.getValue().id());
+        assertEquals(0, moved.getValue().position());
+        ArgumentCaptor<Product> cover = ArgumentCaptor.forClass(Product.class);
+        verify(products).save(cover.capture());
+        assertNull(cover.getValue().imageKey());
+        assertEquals("https://img.example/1.jpg", cover.getValue().coverUrl());
+    }
+
+    @Test void removingTheLastLinkLeavesNoCoverAndDeletesNoFile() {
+        UUID ownerId = randomUUID();
+        Product product = owned(ownerId, true).toBuilder().coverUrl("https://img.example/0.jpg").build();
+        when(products.findById(product.id())).thenReturn(Optional.of(product));
+        ProductImage only = photo(product.id(), 0, null, "https://img.example/0.jpg");
+        when(images.findByProductId(product.id())).thenReturn(List.of(only));
+        when(products.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+        service.removePhoto(product.id(), only.id(), AppUser.builder().id(ownerId).role(Role.ADMIN).build());
+        verifyNoInteractions(imageStore);
+        ArgumentCaptor<Product> cover = ArgumentCaptor.forClass(Product.class);
+        verify(products).save(cover.capture());
+        assertNull(cover.getValue().coverUrl());
+        assertNull(cover.getValue().thumbUrl());
+    }
+
+    @Test void aPhotoOfAnotherProductOrOfNobodyIsNotFoundAndOnlyTheSellerOrAnAdminRemovesOne() {
+        UUID ownerId = randomUUID();
+        Product product = owned(ownerId, true);
+        when(images.findByProductId(product.id())).thenReturn(List.of(photo(product.id(), 0, "k0", null)));
+        UUID missing = randomUUID();
+        assertEquals("Photo " + missing + " of product " + product.id() + " does not exist.",
+                assertThrows(NotFoundException.class, () -> service.removePhoto(product.id(), missing, AppUser.builder().id(ownerId).build())).getMessage());
+        assertThrows(NotFoundException.class, () -> service.setCover(product.id(), missing, AppUser.builder().id(ownerId).build()));
+        assertEquals("Only the seller or an admin can remove photos from this product.",
+                assertThrows(ForbiddenException.class, () -> service.removePhoto(product.id(), missing, AppUser.builder().id(randomUUID()).build())).getMessage());
+        assertEquals("Only the seller or an admin can change the photos of this product.",
+                assertThrows(ForbiddenException.class, () -> service.setCover(product.id(), missing, AppUser.builder().id(randomUUID()).build())).getMessage());
+        verify(images, never()).delete(any());
+    }
+
+    @Test void choosingTheCoverMovesThePhotoFirst() {
+        UUID ownerId = randomUUID();
+        Product product = owned(ownerId, true).toBuilder().imageKey("k0").build();
+        when(products.findById(product.id())).thenReturn(Optional.of(product));
+        ProductImage first = photo(product.id(), 0, "k0", null), second = photo(product.id(), 1, "k1", null);
+        when(images.findByProductId(product.id())).thenReturn(List.of(first, second));
+        when(images.save(any(ProductImage.class))).thenAnswer(call -> call.getArgument(0));
+        when(products.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+        assertEquals("k1", service.setCover(product.id(), second.id(), AppUser.builder().id(ownerId).build()).imageKey());
+        verify(images, times(2)).save(any(ProductImage.class));
+    }
+
+    @Test void anUpdateChangesTheFieldsThatAreSetAndClearsAnEmptyDescriptionOrSource() {
+        UUID ownerId = randomUUID();
+        Product product = owned(ownerId, true).toBuilder().name("Chair").price(new BigDecimal("1000")).description("Oak").color("#89b2c4").sourceUrl("https://a.example/1").build();
+        when(products.findById(product.id())).thenReturn(Optional.of(product));
+        when(products.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+        Product changed = service.update(product.id(), new ProductChange(null, "Garden", new BigDecimal("2500.6"), "", null, ""), AppUser.builder().id(ownerId).build());
+        assertEquals("Chair", changed.name());
+        assertEquals("Garden", changed.category());
+        assertEquals(new BigDecimal("2501"), changed.price());
+        assertNull(changed.description());
+        assertEquals("#89b2c4", changed.color());
+        assertNull(changed.sourceUrl());
+        Product renamed = service.update(product.id(), new ProductChange("Stool", null, null, "Pine", "#284c60", "https://b.example/2"), AppUser.builder().id(randomUUID()).role(Role.ADMIN).build());
+        assertEquals("Stool", renamed.name());
+        assertEquals("Home", renamed.category());
+        assertEquals("Pine", renamed.description());
+        assertEquals("#284c60", renamed.color());
+        assertEquals("https://b.example/2", renamed.sourceUrl());
+        assertEquals("Only the seller or an admin can change this product.",
+                assertThrows(ForbiddenException.class, () -> service.update(product.id(), new ProductChange("X", null, null, null, null, null), AppUser.builder().id(randomUUID()).build())).getMessage());
+    }
+
+    @Test void publishingWithLinksOnlyMakesTheFirstLinkTheCoverAndKeepsTheirOrder() {
+        when(products.save(any(Product.class))).thenAnswer(call -> ((Product) call.getArgument(0)).toBuilder().id(randomUUID()).build());
+        Product saved = service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(), null,
+                List.of("https://img.example/a.jpg", "https://img.example/b.jpg")));
+        assertNull(saved.imageKey());
+        assertEquals("https://img.example/a.jpg", saved.coverUrl());
+        ArgumentCaptor<ProductImage> rows = ArgumentCaptor.forClass(ProductImage.class);
+        verify(images, times(2)).save(rows.capture());
+        assertEquals(List.of("https://img.example/a.jpg", "https://img.example/b.jpg"), rows.getAllValues().stream().map(ProductImage::externalUrl).toList());
+        assertEquals(List.of(0, 1), rows.getAllValues().stream().map(ProductImage::position).toList());
+    }
+
+    @Test void publishingWithUploadsAndLinksPutsTheUploadsFirst() {
+        Upload upload = new Upload("a.png", new byte[]{1});
+        when(imageStore.save(upload)).thenReturn("k1");
+        when(products.save(any(Product.class))).thenAnswer(call -> ((Product) call.getArgument(0)).toBuilder().id(randomUUID()).build());
+        Product saved = service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(upload), null,
+                List.of("https://img.example/a.jpg")));
+        assertEquals("k1", saved.imageKey());
+        assertNull(saved.coverUrl());
+        ArgumentCaptor<ProductImage> rows = ArgumentCaptor.forClass(ProductImage.class);
+        verify(images, times(2)).save(rows.capture());
+        assertEquals(1, rows.getAllValues().get(1).position());
+        assertEquals("https://img.example/a.jpg", rows.getAllValues().get(1).externalUrl());
     }
 }

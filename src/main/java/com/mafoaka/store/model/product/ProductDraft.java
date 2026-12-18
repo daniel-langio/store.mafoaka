@@ -5,4 +5,4 @@ import java.util.List;
 import java.util.UUID;
 
 public record ProductDraft(UUID ownerId, String name, String category, BigDecimal price, String color, String description,
-                           String delivery, Upload file, List<Upload> photos, String sourceUrl) { }
+                           String delivery, Upload file, List<Upload> photos, String sourceUrl, List<String> photoLinks) { }

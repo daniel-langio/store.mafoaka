@@ -6,6 +6,7 @@ import com.mafoaka.store.exception.ForbiddenException;
 import com.mafoaka.store.exception.NotFoundException;
 import com.mafoaka.store.model.product.Product;
 import com.mafoaka.store.model.product.ProductAction;
+import com.mafoaka.store.model.product.ProductChange;
 import com.mafoaka.store.model.product.ProductActionResult;
 import com.mafoaka.store.model.product.ProductDraft;
 import com.mafoaka.store.model.product.ProductPurge;
@@ -25,6 +26,7 @@ import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.function.Supplier;
 import java.util.function.UnaryOperator;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
@@ -112,17 +114,90 @@ public class ProductService {
         return gallery;
     }
 
-    /** Adds a photo at the end of the gallery of a product, which becomes its cover when it has none; the seller or an admin may. */
+    /** Adds an uploaded photo at the end of the gallery; it becomes the cover when the product has none. The seller or an admin may. */
     public ProductImage addPhoto(UUID productId, Upload photo, AppUser actor) {
-        Product product = get(productId);
-        if (!canManage(product.ownerId(), actor)) throw new ForbiddenException("Only the seller or an admin can add photos to this product.");
-        List<ProductImage> gallery = gallery(product);
+        return addImage(productId, actor, () -> ProductImage.builder().imageKey(imageStore.save(photo)));
+    }
+
+    /** Adds an image link at the end of the gallery. Nothing is downloaded: the pages show the image from the link. */
+    public ProductImage addPhotoLink(UUID productId, String url, AppUser actor) {
+        return addImage(productId, actor, () -> ProductImage.builder().externalUrl(url));
+    }
+
+    private ProductImage addImage(UUID productId, AppUser actor, Supplier<ProductImage.Builder> image) {
+        Product product = manageable(productId, actor, "add photos to");
+        List<ProductImage> gallery = storedGallery(product);
         if (gallery.size() >= MAX_PHOTOS) throw new BadRequestException("A product has up to " + MAX_PHOTOS + " photos.");
-        if (images.findByProductId(productId).isEmpty() && product.imageKey() != null) images.save(gallery.get(0));
-        String imageKey = imageStore.save(photo);
-        ProductImage saved = images.save(ProductImage.builder().productId(productId).imageKey(imageKey).position(gallery.size()).build());
-        if (product.imageKey() == null) products.save(product.toBuilder().imageKey(imageKey).build());
+        ProductImage saved = images.save(image.get().productId(productId).position(gallery.size()).build());
+        List<ProductImage> after = new ArrayList<>(gallery);
+        after.add(saved);
+        syncCover(product, after);
         return saved;
+    }
+
+    /** Removes a photo, deletes its file when it was uploaded and closes the gap in the order. */
+    public ProductImage removePhoto(UUID productId, UUID imageId, AppUser actor) {
+        Product product = manageable(productId, actor, "remove photos from");
+        List<ProductImage> gallery = new ArrayList<>(storedGallery(product));
+        ProductImage removed = gallery.stream().filter(image -> imageId.equals(image.id())).findFirst()
+                .orElseThrow(() -> new NotFoundException("Photo " + imageId + " of product " + productId + " does not exist."));
+        gallery.remove(removed);
+        images.delete(removed);
+        if (removed.imageKey() != null) imageStore.delete(removed.imageKey());
+        syncCover(product, renumber(gallery));
+        return removed;
+    }
+
+    /** Makes a photo the first one, which is the cover. */
+    public Product setCover(UUID productId, UUID imageId, AppUser actor) {
+        Product product = manageable(productId, actor, "change the photos of");
+        List<ProductImage> gallery = new ArrayList<>(storedGallery(product));
+        ProductImage cover = gallery.stream().filter(image -> imageId.equals(image.id())).findFirst()
+                .orElseThrow(() -> new NotFoundException("Photo " + imageId + " of product " + productId + " does not exist."));
+        gallery.remove(cover);
+        gallery.add(0, cover);
+        return syncCover(product, renumber(gallery));
+    }
+
+    /** Changes the fields that are set; the seller or an admin may. */
+    public Product update(UUID productId, ProductChange change, AppUser actor) {
+        return change(productId, actor, "change", product -> product.toBuilder()
+                .name(change.name() == null ? product.name() : change.name())
+                .category(change.category() == null ? product.category() : change.category())
+                .price(change.price() == null ? product.price() : change.price().setScale(0, RoundingMode.HALF_UP))
+                .description(change.description() == null ? product.description() : emptyToNull(change.description()))
+                .color(change.color() == null ? product.color() : change.color())
+                .sourceUrl(change.sourceUrl() == null ? product.sourceUrl() : emptyToNull(change.sourceUrl())).build());
+    }
+
+    /** The saved photos; a cover kept on the product only, from before galleries existed, is saved as the first photo first. */
+    private List<ProductImage> storedGallery(Product product) {
+        List<ProductImage> stored = images.findByProductId(product.id());
+        if (stored.isEmpty() && product.imageKey() != null) return List.of(images.save(ProductImage.builder().productId(product.id()).imageKey(product.imageKey()).position(0).build()));
+        return stored;
+    }
+
+    private List<ProductImage> renumber(List<ProductImage> gallery) {
+        List<ProductImage> ordered = new ArrayList<>();
+        for (int position = 0; position < gallery.size(); position++) {
+            ProductImage image = gallery.get(position);
+            ordered.add(image.position() == position ? image : images.save(image.toBuilder().position(position).build()));
+        }
+        return ordered;
+    }
+
+    /** The product with the first photo of the gallery as its cover, an upload or a link. */
+    private Product syncCover(Product product, List<ProductImage> gallery) {
+        ProductImage cover = gallery.isEmpty() ? null : gallery.get(0);
+        String imageKey = cover == null ? null : cover.imageKey(), coverUrl = cover == null ? null : cover.externalUrl();
+        if (Objects.equals(imageKey, product.imageKey()) && Objects.equals(coverUrl, product.coverUrl())) return product;
+        return products.save(product.toBuilder().imageKey(imageKey).coverUrl(coverUrl).build());
+    }
+
+    private Product manageable(UUID productId, AppUser actor, String verb) {
+        Product product = get(productId);
+        if (!canManage(product.ownerId(), actor)) throw new ForbiddenException("Only the seller or an admin can " + verb + " this product.");
+        return product;
     }
 
     /** A product published without a file is a physical one. */
@@ -136,12 +211,15 @@ public class ProductService {
             imageKeys.forEach(imageStore::delete);
             throw e;
         }
+        List<String> photoLinks = draft.photoLinks() == null ? List.of() : draft.photoLinks();
         Product saved = products.save(Product.builder().name(draft.name()).category(draft.category()).digital(draft.file() != null).color(draft.color())
                 .price(draft.price().setScale(0, RoundingMode.HALF_UP)).ownerId(draft.ownerId()).delivery(emptyToNull(draft.delivery()))
                 .description(emptyToNull(draft.description())).sourceUrl(emptyToNull(draft.sourceUrl())).fileKey(fileKey).fileName(draft.file() == null ? null : fileName(draft.file()))
-                .imageKey(imageKeys.isEmpty() ? null : imageKeys.get(0)).build());
+                .imageKey(imageKeys.isEmpty() ? null : imageKeys.get(0)).coverUrl(imageKeys.isEmpty() && !photoLinks.isEmpty() ? photoLinks.get(0) : null).build());
         for (int position = 0; position < imageKeys.size(); position++)
             images.save(ProductImage.builder().productId(saved.id()).imageKey(imageKeys.get(position)).position(position).build());
+        for (int index = 0; index < photoLinks.size(); index++)
+            images.save(ProductImage.builder().productId(saved.id()).externalUrl(photoLinks.get(index)).position(imageKeys.size() + index).build());
         return saved;
     }
 
@@ -169,8 +247,7 @@ public class ProductService {
 
     /** The product saved with the change, which loses nothing; the seller or an admin may. */
     private Product change(UUID productId, AppUser actor, String verb, UnaryOperator<Product> change) {
-        Product product = get(productId);
-        if (!canManage(product.ownerId(), actor)) throw new ForbiddenException("Only the seller or an admin can " + verb + " this product.");
+        Product product = manageable(productId, actor, verb);
         Product changed = change.apply(product);
         return changed == product ? product : products.save(changed);
     }
