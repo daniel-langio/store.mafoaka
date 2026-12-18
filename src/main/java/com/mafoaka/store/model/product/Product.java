@@ -25,6 +25,7 @@ public class Product {
     private final Instant archivedAt;
     @Column(length = 2048) private final String sourceUrl;
     @Column(length = 2048) private final String coverUrl;
+    @Column(length = 80) private final String slug;
 
     protected Product() {
         this.id = null;
@@ -43,6 +44,7 @@ public class Product {
         this.archivedAt = null;
         this.sourceUrl = null;
         this.coverUrl = null;
+        this.slug = null;
     }
 
     private Product(Builder b) {
@@ -62,6 +64,7 @@ public class Product {
         this.archivedAt = b.archivedAt;
         this.sourceUrl = b.sourceUrl;
         this.coverUrl = b.coverUrl;
+        this.slug = b.slug;
     }
 
     public static Builder builder() { return new Builder(); }
@@ -93,6 +96,8 @@ public class Product {
 
     public String thumbUrl() { return imageKey == null ? coverUrl : "/img/" + imageKey + "/thumb"; }
 
+    public String slug() { return slug; }
+
     public String fullUrl() { return imageKey == null ? coverUrl : "/img/" + imageKey + "/full"; }
 
     @Override public boolean equals(Object o) { return o instanceof Product other && id != null && id.equals(other.id); }
@@ -115,6 +120,7 @@ public class Product {
         private Instant archivedAt;
         private String sourceUrl;
         private String coverUrl;
+        private String slug;
 
         private Builder() { }
 
@@ -135,6 +141,7 @@ public class Product {
             this.archivedAt = s.archivedAt;
             this.sourceUrl = s.sourceUrl;
             this.coverUrl = s.coverUrl;
+            this.slug = s.slug;
         }
 
         public Builder id(UUID id) { this.id = id; return this; }
@@ -154,6 +161,7 @@ public class Product {
         public Builder sourceUrl(String sourceUrl) { this.sourceUrl = sourceUrl; return this; }
         public Builder coverUrl(String coverUrl) { this.coverUrl = coverUrl; return this; }
 
+        public Builder slug(String slug) { this.slug = slug; return this; }
         public Product build() { return new Product(this); }
     }
 }

@@ -4,10 +4,10 @@
 <div th:fragment="grid(items)" class="grid">
   <article class="card" th:each="p : ${items}" th:attr="data-search=${#strings.toLowerCase(p.name + '|' + (p.category ?: ''))}">
     <label class="pick" th:if="${manage}"><input type="checkbox" name="ids" th:value="${p.id}" form="bulk"> <span>Select<span class="sr-only" th:text="' ' + ${p.name}"></span></span></label>
-    <a class="img" tabindex="-1" aria-hidden="true" th:href="@{/products/{id}(id=${p.id})}" th:style="${p.imageKey == null} ? ('background:' + ${p.color})"><img th:if="${p.thumbUrl != null}" th:src="${p.thumbUrl}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true"><span th:if="${p.imageKey == null}" aria-hidden="true">M</span></a>
+    <a class="img" tabindex="-1" aria-hidden="true" th:href="${@paths.product(p)}" th:style="${p.imageKey == null} ? ('background:' + ${p.color})"><img th:if="${p.thumbUrl != null}" th:src="${p.thumbUrl}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true"><span th:if="${p.imageKey == null}" aria-hidden="true">M</span></a>
     <small th:if="${p.digital}" class="tag">DIGITAL</small>
     <th:block th:if="${p.listed}"><div th:replace="~{fragments :: heart(${p}, ${favIds.contains(p.id)})}"></div></th:block>
-    <div class="meta"><a th:href="@{/products/{id}(id=${p.id})}" th:text="${#strings.toUpperCase(p.name)}"></a><span th:text="${#numbers.formatInteger(p.price,1,'WHITESPACE')} + ' Ar'"></span></div>
+    <div class="meta"><a th:href="${@paths.product(p)}" th:text="${#strings.toUpperCase(p.name)}"></a><span th:text="${#numbers.formatInteger(p.price,1,'WHITESPACE')} + ' Ar'"></span></div>
     <p th:if="${p.archived}"><span class="badge" th:text="'ARCHIVED, deleted on ' + ${p.archivedDate.plusDays(archiveDays)}">ARCHIVED</span></p>
     <p th:if="${!p.listed and !p.archived}"><span class="badge">UNLISTED</span></p>
     <button class="btn" th:if="${p.listed}" th:attr="hx-post=@{/cart/add/{id}(id=${p.id})},data-id=${p.id},data-name=${p.name},data-price=${p.price}" hx-target="#cart" hx-swap="innerHTML">ADD TO CART</button>
@@ -114,7 +114,7 @@
     <div class="post">
       <p class="cat" th:text="${#strings.toUpperCase(v.article.category)}">CATEGORY</p>
       <h3><a th:href="@{/articles/{id}(id=${v.article.id})}" th:text="${v.article.title}">Title</a></h3>
-      <p class="muted"><a th:href="@{/users/{id}(id=${v.author.id})}" th:text="${v.author.displayName}">Author</a> · <time th:attr="datetime=${v.isoDate}" th:text="${v.date}">13 December 2026</time></p>
+      <p class="muted"><a th:href="${@paths.user(v.author)}" th:text="${v.author.displayName}">Author</a> · <time th:attr="datetime=${v.isoDate}" th:text="${v.date}">13 December 2026</time></p>
       <p class="excerpt" th:text="${v.excerpt}">Excerpt</p>
     </div>
   </article>

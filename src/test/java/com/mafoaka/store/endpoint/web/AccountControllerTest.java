@@ -39,8 +39,17 @@ class AccountControllerTest extends WebTestSupport {
     private final ProductService products = mock(ProductService.class);
     private final UserService users = mock(UserService.class);
     private final FavoriteService favorites = mock(FavoriteService.class);
-    private final MockMvc mvc = mvc(new AccountController(products, users, favorites, currentUser, new CreateProductValidator(), new ProductMapper(), new ProductActionsValidator(), new ProductActionMapper(), new UpdateProductValidator(new CreateProductValidator()), layout));
-    private final AppUser me = AppUser.builder().id(randomUUID()).email("me@x.io").build();
+    private final MockMvc mvc = mvc(new AccountController(products, users, favorites, currentUser, new CreateProductValidator(), new ProductMapper(), new ProductActionsValidator(), new ProductActionMapper(), new UpdateProductValidator(new CreateProductValidator()), layout, new Paths(users, "https://store.test")));
+    private final AppUser me = AppUser.builder().id(randomUUID()).email("me@x.io").handle("me").build();
+
+    /** A seller known by id and by handle; returns the path of their page. */
+    private String seller(UUID ownerId) {
+        String handle = "seller-" + ownerId.toString().substring(0, 8);
+        AppUser owner = AppUser.builder().id(ownerId).handle(handle).build();
+        when(users.findById(ownerId)).thenReturn(Optional.of(owner));
+        when(users.findByHandle(handle)).thenReturn(Optional.of(owner));
+        return "/u/" + handle;
+    }
 
     @Test void profileListsMyProductsAndMyFavorites() throws Exception {
         signIn(me);
@@ -54,31 +63,46 @@ class AccountControllerTest extends WebTestSupport {
 
     @Test void anotherUsersProfileHidesTheirFavorites() throws Exception {
         UUID ownerId = randomUUID();
-        when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
-        mvc.perform(get("/users/" + ownerId)).andExpect(model().attribute("mine", false)).andExpect(model().attribute("favorites", List.of()))
+        String ownerPath = seller(ownerId);
+        mvc.perform(get(ownerPath)).andExpect(model().attribute("mine", false)).andExpect(model().attribute("favorites", List.of()))
                 .andExpect(model().attribute("favIds", Set.of()));
         UUID missing = randomUUID();
         when(users.findById(missing)).thenReturn(Optional.empty());
         mvc.perform(get("/users/" + missing)).andExpect(status().isNotFound());
+        when(users.findByHandle("nobody")).thenReturn(Optional.empty());
+        mvc.perform(get("/u/nobody")).andExpect(status().isNotFound());
+    }
+
+    @Test void theOldUserUrlMovesPermanentlyToTheHandleKeepingTheQuery() throws Exception {
+        UUID ownerId = randomUUID();
+        String ownerPath = seller(ownerId);
+        mvc.perform(get("/users/" + ownerId + "?tab=articles&q=a"))
+                .andExpect(status().isMovedPermanently()).andExpect(header().string("Location", ownerPath + "?tab=articles&q=a"));
+        mvc.perform(get("/users/" + ownerId)).andExpect(header().string("Location", ownerPath));
+    }
+
+    @Test void theUserPageDeclaresItsCanonicalUrl() throws Exception {
+        String ownerPath = seller(randomUUID());
+        mvc.perform(get(ownerPath)).andExpect(model().attribute("canonical", "https://store.test" + ownerPath));
     }
 
     @Test void searchingFiltersTheOwnersProductsAndKeepsTheQuery() throws Exception {
         UUID ownerId = randomUUID();
         List<Product> found = List.of(Product.builder().build());
-        when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
+        String ownerPath = seller(ownerId);
         when(products.findByOwnerId(ownerId, "zine", null)).thenReturn(found);
         when(products.archiveDays()).thenReturn(30);
-        mvc.perform(get("/users/" + ownerId).param("q", " zine ")).andExpect(content().string("view:profile"))
-                .andExpect(model().attribute("items", found)).andExpect(model().attribute("q", "zine")).andExpect(model().attribute("userPath", "/users/" + ownerId))
+        mvc.perform(get(ownerPath).param("q", " zine ")).andExpect(content().string("view:profile"))
+                .andExpect(model().attribute("items", found)).andExpect(model().attribute("q", "zine")).andExpect(model().attribute("userPath", ownerPath))
                 .andExpect(model().attribute("tab", "products")).andExpect(model().attribute("noun", "product")).andExpect(model().attribute("archiveDays", 30));
     }
 
     @Test void theHtmxSearchReturnsOnlyTheGridFragment() throws Exception {
         UUID ownerId = randomUUID();
-        when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
-        mvc.perform(get("/users/" + ownerId).header("HX-Request", "true").param("q", "zine"))
+        String ownerPath = seller(ownerId);
+        mvc.perform(get(ownerPath).header("HX-Request", "true").param("q", "zine"))
                 .andExpect(content().string("view:fragments :: userGrid(items=${items},oob=true)")).andExpect(model().attribute("mine", false));
-        mvc.perform(get("/users/" + ownerId).header("HX-Request", "true").header("HX-History-Restore-Request", "true")).andExpect(content().string("view:profile"));
+        mvc.perform(get(ownerPath).header("HX-Request", "true").header("HX-History-Restore-Request", "true")).andExpect(content().string("view:profile"));
         signIn(me);
         when(products.findByOwnerId(me.id(), "", me)).thenReturn(List.of());
         mvc.perform(get("/profile").header("HX-Request", "true").principal(principal))
@@ -88,13 +112,13 @@ class AccountControllerTest extends WebTestSupport {
 
     @Test void aTabSwitchReturnsThePanelFragmentWithAnHtmxRequestAndTheFullPageWithout() throws Exception {
         UUID ownerId = randomUUID();
-        when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
-        mvc.perform(get("/users/" + ownerId).header("HX-Request", "true").header("HX-Target", "panel"))
+        String ownerPath = seller(ownerId);
+        mvc.perform(get(ownerPath).header("HX-Request", "true").header("HX-Target", "panel"))
                 .andExpect(content().string("view:fragments :: userPanelSwap")).andExpect(model().attribute("tab", "products")).andExpect(model().attribute("favorites", List.of()));
-        mvc.perform(get("/users/" + ownerId)).andExpect(content().string("view:profile"));
-        mvc.perform(get("/users/" + ownerId).header("HX-Request", "true").header("HX-Target", "panel").header("HX-History-Restore-Request", "true"))
+        mvc.perform(get(ownerPath)).andExpect(content().string("view:profile"));
+        mvc.perform(get(ownerPath).header("HX-Request", "true").header("HX-Target", "panel").header("HX-History-Restore-Request", "true"))
                 .andExpect(content().string("view:profile"));
-        mvc.perform(get("/users/" + ownerId).header("HX-Request", "true").header("HX-Target", "grid"))
+        mvc.perform(get(ownerPath).header("HX-Request", "true").header("HX-Target", "grid"))
                 .andExpect(content().string("view:fragments :: userGrid(items=${items},oob=true)"));
         signIn(me);
         when(favorites.productIds(me.id())).thenReturn(Set.of());
@@ -104,13 +128,13 @@ class AccountControllerTest extends WebTestSupport {
 
     @Test void aSellerOrAnAdminManagesTheProductsOfTheListButNobodyElse() throws Exception {
         UUID ownerId = randomUUID();
-        when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
-        mvc.perform(get("/users/" + ownerId)).andExpect(model().attribute("manage", false));
+        String ownerPath = seller(ownerId);
+        mvc.perform(get(ownerPath)).andExpect(model().attribute("manage", false));
         signIn(me);
-        mvc.perform(get("/users/" + ownerId).principal(principal)).andExpect(model().attribute("manage", false));
+        mvc.perform(get(ownerPath).principal(principal)).andExpect(model().attribute("manage", false));
         AppUser admin = AppUser.builder().id(randomUUID()).email("me@x.io").role(com.mafoaka.store.model.user.Role.ADMIN).build();
         signIn(admin);
-        mvc.perform(get("/users/" + ownerId).principal(principal)).andExpect(model().attribute("manage", true));
+        mvc.perform(get(ownerPath).principal(principal)).andExpect(model().attribute("manage", true));
         signIn(me);
         when(products.findByOwnerId(me.id(), "", me)).thenReturn(List.of());
         mvc.perform(get("/profile").principal(principal)).andExpect(model().attribute("manage", true));
@@ -132,10 +156,11 @@ class AccountControllerTest extends WebTestSupport {
     @Test void withoutJavascriptAnActionRedirectsBackToThePageKeepingTheQuery() throws Exception {
         signIn(me);
         UUID id = randomUUID(), ownerId = randomUUID();
+        String ownerPath = seller(ownerId);
         mvc.perform(post("/products/actions").param("action", "relist").param("ids", id.toString()).param("ownerId", me.id().toString()).param("q", "a b").principal(principal))
                 .andExpect(redirectedUrl("/profile?q=a%20b"));
         mvc.perform(post("/products/actions").param("action", "relist").param("ids", id.toString()).param("ownerId", ownerId.toString()).principal(principal))
-                .andExpect(redirectedUrl("/users/" + ownerId));
+                .andExpect(redirectedUrl(ownerPath));
         verify(products, times(2)).apply(ProductAction.RELIST, List.of(id), me);
     }
 
@@ -166,16 +191,18 @@ class AccountControllerTest extends WebTestSupport {
     @Test void publishRedirectsToTheNewProduct() throws Exception {
         UUID id = randomUUID();
         signIn(me);
-        when(products.publish(any(ProductDraft.class))).thenReturn(Product.builder().id(id).build());
+        when(products.publish(any(ProductDraft.class))).thenReturn(Product.builder().id(id).ownerId(me.id()).slug("zine").build());
+        when(users.findById(me.id())).thenReturn(Optional.of(me));
         mvc.perform(multipart("/products").file(new MockMultipartFile("file", "z.zip", "application/zip", new byte[]{1}))
                 .param("name", "Zine").param("category", "Print").param("price", "500").param("color", "#89b2c4").principal(principal))
-                .andExpect(redirectedUrl("/products/" + id));
+                .andExpect(redirectedUrl("/u/me/zine"));
     }
 
     @Test void theSellFormSendsTheSourceAndKeepsItWhenTheFormComesBack() throws Exception {
         signIn(me);
         String source = "https://www.facebook.com/ateliervola/posts/1001";
-        when(products.publish(any(ProductDraft.class))).thenReturn(Product.builder().id(randomUUID()).build());
+        when(products.publish(any(ProductDraft.class))).thenReturn(Product.builder().id(randomUUID()).ownerId(me.id()).slug("zine").build());
+        when(users.findById(me.id())).thenReturn(Optional.of(me));
         mvc.perform(multipart("/products").file(new MockMultipartFile("file", "z.zip", "application/zip", new byte[]{1}))
                 .param("name", "Zine").param("category", "Print").param("price", "500").param("color", "#89b2c4").param("sourceUrl", source).principal(principal));
         ArgumentCaptor<ProductDraft> draft = ArgumentCaptor.forClass(ProductDraft.class);
@@ -229,10 +256,12 @@ class AccountControllerTest extends WebTestSupport {
         signIn(me);
         UUID id = randomUUID();
         when(products.getForChange(id, me)).thenReturn(Product.builder().id(id).ownerId(me.id()).build());
+        when(products.update(eq(id), any(com.mafoaka.store.model.product.ProductChange.class), eq(me))).thenReturn(Product.builder().id(id).ownerId(me.id()).slug("stool").build());
+        when(users.findById(me.id())).thenReturn(Optional.of(me));
         mvc.perform(multipart("/products/" + id + "/edit").file(new MockMultipartFile("photos", "a.png", "image/png", new byte[]{1}))
                 .param("name", " Stool ").param("category", "Home").param("price", "2500").param("color", "#284c60").param("description", "Pine").param("sourceUrl", "")
                 .param("photoLinks", "https://x.example/a.jpg\n\n https://x.example/b.jpg ").principal(principal))
-                .andExpect(redirectedUrl("/products/" + id));
+                .andExpect(redirectedUrl("/u/me/stool"));
         ArgumentCaptor<com.mafoaka.store.model.product.ProductChange> change = ArgumentCaptor.forClass(com.mafoaka.store.model.product.ProductChange.class);
         verify(products).update(eq(id), change.capture(), eq(me));
         assertEquals(new com.mafoaka.store.model.product.ProductChange("Stool", "Home", new BigDecimal("2500"), "Pine", "#284c60", ""), change.getValue());
@@ -271,7 +300,8 @@ class AccountControllerTest extends WebTestSupport {
 
     @Test void theSellFormTakesImageLinksOnePerLine() throws Exception {
         signIn(me);
-        when(products.publish(any(ProductDraft.class))).thenReturn(Product.builder().id(randomUUID()).build());
+        when(products.publish(any(ProductDraft.class))).thenReturn(Product.builder().id(randomUUID()).ownerId(me.id()).slug("zine").build());
+        when(users.findById(me.id())).thenReturn(Optional.of(me));
         mvc.perform(multipart("/products").file(new MockMultipartFile("file", "z.zip", "application/zip", new byte[]{1}))
                 .param("name", "Zine").param("category", "Print").param("price", "500").param("color", "#89b2c4").param("photoLinks", " https://x.example/a.jpg \n").principal(principal));
         ArgumentCaptor<ProductDraft> draft = ArgumentCaptor.forClass(ProductDraft.class);

@@ -149,10 +149,11 @@ class ArticleController {
         return "fragments :: articlePreview(html=${html})";
     }
 
-    @GetMapping(value = "/users/{id}", params = "tab=articles")
-    String userArticles(@PathVariable UUID id, @RequestParam(required = false) String q, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "" + DEFAULT_TAB_PAGE_SIZE) int pageSize, Model m, HttpSession s, Principal p) {
+    @GetMapping(value = "/u/{handle}", params = "tab=articles")
+    String userArticles(@PathVariable String handle, @RequestParam(required = false) String q, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "" + DEFAULT_TAB_PAGE_SIZE) int pageSize, Model m, HttpSession s, Principal p) {
         AppUser me = layout.fill(m, s, p);
-        articlesModel(views.author(id), me, "/users/" + id, q, page, pageSize, m);
+        AppUser author = views.author(handle);
+        articlesModel(author, me, "/u/" + author.handle(), q, page, pageSize, m);
         m.addAttribute("favorites", List.of());
         return "profile";
     }
@@ -166,9 +167,10 @@ class ArticleController {
     }
 
     /** htmx: swaps only the article grid and its count while searching. */
-    @GetMapping(value = "/users/{id}", params = "tab=articles", headers = {"HX-Request", "!HX-History-Restore-Request"})
-    String userArticlesGrid(@PathVariable UUID id, @RequestParam(required = false) String q, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "" + DEFAULT_TAB_PAGE_SIZE) int pageSize, Model m, Principal p) {
-        articlesModel(views.author(id), currentUser.find(p).orElse(null), "/users/" + id, q, page, pageSize, m);
+    @GetMapping(value = "/u/{handle}", params = "tab=articles", headers = {"HX-Request", "!HX-History-Restore-Request"})
+    String userArticlesGrid(@PathVariable String handle, @RequestParam(required = false) String q, @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "" + DEFAULT_TAB_PAGE_SIZE) int pageSize, Model m, Principal p) {
+        AppUser author = views.author(handle);
+        articlesModel(author, currentUser.find(p).orElse(null), "/u/" + author.handle(), q, page, pageSize, m);
         return ARTICLE_GRID;
     }
 
@@ -181,10 +183,11 @@ class ArticleController {
 
     /** Out-of-range pages and sizes are clamped to the nearest valid one. */
     /** htmx: a tab switch swaps the panel, the count and the search form. */
-    @GetMapping(value = "/users/{id}", params = "tab=articles", headers = {"HX-Request", "!HX-History-Restore-Request", "HX-Target=panel"})
-    String userArticlesPanel(@PathVariable UUID id, @RequestParam(required = false) String q, @RequestParam(defaultValue = "1") int page,
+    @GetMapping(value = "/u/{handle}", params = "tab=articles", headers = {"HX-Request", "!HX-History-Restore-Request", "HX-Target=panel"})
+    String userArticlesPanel(@PathVariable String handle, @RequestParam(required = false) String q, @RequestParam(defaultValue = "1") int page,
                              @RequestParam(defaultValue = "" + DEFAULT_TAB_PAGE_SIZE) int pageSize, Model m, Principal p) {
-        articlesModel(views.author(id), currentUser.find(p).orElse(null), "/users/" + id, q, page, pageSize, m);
+        AppUser author = views.author(handle);
+        articlesModel(author, currentUser.find(p).orElse(null), "/u/" + author.handle(), q, page, pageSize, m);
         return PANEL_SWAP;
     }
 

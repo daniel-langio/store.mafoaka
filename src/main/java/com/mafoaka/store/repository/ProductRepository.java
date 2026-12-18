@@ -30,6 +30,10 @@ public interface ProductRepository {
     /** The products archived before the moment. */
     List<Product> findByArchivedAtBefore(Instant cutoff);
 
+    Optional<Product> findByOwnerIdAndSlug(UUID ownerId, String slug);
+
+    boolean existsByOwnerIdAndSlug(UUID ownerId, String slug);
+
     Product save(Product product);
 
     void delete(Product product);

@@ -9,6 +9,7 @@ public class AppUser {
     @Column(unique = true, nullable = false) private final String email;
     @Column(nullable = false) private final String passwordHash;
     @Column(nullable = false) private final String displayName;
+    @Column(unique = true, length = 30) private final String handle;
     @Enumerated(EnumType.STRING) @Column(nullable = false) private final Role role;
 
     protected AppUser() {
@@ -16,6 +17,7 @@ public class AppUser {
         this.email = null;
         this.passwordHash = null;
         this.displayName = null;
+        this.handle = null;
         this.role = null;
     }
 
@@ -24,6 +26,7 @@ public class AppUser {
         this.email = b.email;
         this.passwordHash = b.passwordHash;
         this.displayName = b.displayName;
+        this.handle = b.handle;
         this.role = b.role;
     }
 
@@ -35,6 +38,7 @@ public class AppUser {
     public String email() { return email; }
     public String passwordHash() { return passwordHash; }
     public String displayName() { return displayName; }
+    public String handle() { return handle; }
     public Role role() { return role; }
 
 
@@ -48,6 +52,7 @@ public class AppUser {
         private String email;
         private String passwordHash;
         private String displayName;
+        private String handle;
         private Role role = Role.USER;
 
         private Builder() { }
@@ -57,6 +62,7 @@ public class AppUser {
             this.email = s.email;
             this.passwordHash = s.passwordHash;
             this.displayName = s.displayName;
+            this.handle = s.handle;
             this.role = s.role;
         }
 
@@ -64,6 +70,7 @@ public class AppUser {
         public Builder email(String email) { this.email = email; return this; }
         public Builder passwordHash(String passwordHash) { this.passwordHash = passwordHash; return this; }
         public Builder displayName(String displayName) { this.displayName = displayName; return this; }
+        public Builder handle(String handle) { this.handle = handle; return this; }
         public Builder role(Role role) { this.role = role; return this; }
 
         public AppUser build() { return new AppUser(this); }

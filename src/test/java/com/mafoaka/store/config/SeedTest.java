@@ -77,4 +77,11 @@ class SeedTest {
         verify(filters, times(4)).save(any());
     }
 
+
+    @Test void givesHandlesAndSlugsToTheRowsSavedBeforeReadableUrls() throws Exception {
+        com.mafoaka.store.service.product.ProductService productService = mock(com.mafoaka.store.service.product.ProductService.class);
+        seed.seedReadableUrls(users, productService).run();
+        verify(users).fillMissingHandles();
+        verify(productService).fillMissingSlugs();
+    }
 }

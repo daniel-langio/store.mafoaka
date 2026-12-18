@@ -34,5 +34,7 @@ class ArticleViews {
         return new ArticleView(article, author, articles.excerpt(article), articles.readingMinutes(article), dateFormat.format(when), when.atZone(ZoneOffset.UTC).toLocalDate().toString());
     }
 
+    AppUser author(String handle) { return users.findByHandle(handle).orElseThrow(() -> new NotFoundException("User " + handle + " does not exist.")); }
+
     AppUser author(UUID authorId) { return users.findById(authorId).orElseThrow(() -> new NotFoundException("User " + authorId + " does not exist.")); }
 }

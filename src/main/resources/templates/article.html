@@ -12,7 +12,7 @@
     </p>
     <h1 th:text="${view.article.title}">Title</h1>
     <div class="byline">
-      <a class="who" th:href="@{/users/{id}(id=${view.author.id})}"><span class="tile" aria-hidden="true" th:text="${#strings.toUpperCase(#strings.substring(view.author.displayName, 0, 1))}">H</span><span th:text="${view.author.displayName}">Author</span></a>
+      <a class="who" th:href="${@paths.user(view.author)}"><span class="tile" aria-hidden="true" th:text="${#strings.toUpperCase(#strings.substring(view.author.displayName, 0, 1))}">H</span><span th:text="${view.author.displayName}">Author</span></a>
       <time th:attr="datetime=${view.isoDate}" th:text="${view.date}">13 December 2026</time>
       <span th:text="${view.readingMinutes} + ' min read'">5 min read</span>
     </div>
@@ -31,7 +31,7 @@
       <div>
         <p class="muted">WRITTEN BY</p>
         <h2 id="author-name" th:text="${view.author.displayName}">Author</h2>
-        <p><a th:href="@{/users/{id}(id=${view.author.id},tab=articles)}">ALL THEIR ARTICLES</a> · <a th:href="@{/users/{id}(id=${view.author.id})}">THEIR PRODUCTS</a></p>
+        <p><a th:href="@{${@paths.user(view.author)}(tab=articles)}">ALL THEIR ARTICLES</a> · <a th:href="${@paths.user(view.author)}">THEIR PRODUCTS</a></p>
       </div>
     </section>
   </article>

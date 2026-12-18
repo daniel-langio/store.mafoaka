@@ -1,5 +1,8 @@
 package com.mafoaka.store.endpoint.web;
 
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
+import java.net.URI;
 import com.mafoaka.store.endpoint.CurrentUser;
 import com.mafoaka.store.endpoint.SessionCart;
 import com.mafoaka.store.endpoint.rest.model.order.CreateOrder;
@@ -42,11 +45,12 @@ class ShopController {
     private final SessionCart sessionCart;
     private final CreateOrderValidator orderValidator;
     private final Layout layout;
+    private final Paths paths;
 
     ShopController(ProductService products, CartService cart, OrderService orders, FavoriteService favorites, UserService users,
-                   CurrentUser currentUser, SessionCart sessionCart, CreateOrderValidator orderValidator, Layout layout) {
+                   CurrentUser currentUser, SessionCart sessionCart, CreateOrderValidator orderValidator, Layout layout, Paths paths) {
         this.products = products; this.cart = cart; this.orders = orders; this.favorites = favorites; this.users = users;
-        this.currentUser = currentUser; this.sessionCart = sessionCart; this.orderValidator = orderValidator; this.layout = layout;
+        this.currentUser = currentUser; this.sessionCart = sessionCart; this.orderValidator = orderValidator; this.layout = layout; this.paths = paths;
     }
 
     private UUID idOf(AppUser user) { return user == null ? null : user.id(); }
@@ -73,13 +77,21 @@ class ShopController {
         return "index";
     }
 
+    /** The product pages moved to /u/{handle}/{slug}: the old links answer 301. */
     @GetMapping("/products/{id}")
-    String detail(@PathVariable UUID id, Model m, HttpSession s, Principal p) {
+    ResponseEntity<Void> movedProduct(@PathVariable UUID id) {
+        return ResponseEntity.status(HttpStatus.MOVED_PERMANENTLY).location(URI.create(paths.product(products.get(id)))).build();
+    }
+
+    @GetMapping("/u/{handle}/{slug}")
+    String detail(@PathVariable String handle, @PathVariable String slug, Model m, HttpSession s, Principal p) {
         AppUser me = layout.fill(m, s, p);
-        Product product = products.get(id, me);
+        AppUser seller = users.findByHandle(handle).orElseThrow(() -> new NotFoundException("User " + handle + " does not exist."));
+        Product product = products.getBySlug(seller.id(), slug, me);
         m.addAttribute("images", products.gallery(product));
         m.addAttribute("product", product);
-        m.addAttribute("seller", product.ownerId() == null ? null : users.findById(product.ownerId()).orElse(null));
+        m.addAttribute("seller", seller);
+        m.addAttribute("canonical", paths.absolute(paths.product(product)));
         m.addAttribute("similar", products.similar(product));
         m.addAttribute("favIds", favoriteIds(me));
         m.addAttribute("canEdit", me != null && (me.admin() || me.id().equals(product.ownerId())));

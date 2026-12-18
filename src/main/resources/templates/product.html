@@ -34,7 +34,7 @@
         <li>Category: <a th:href="@{/(category=${product.category})}" th:text="${product.category}"></a></li>
         <li th:if="${product.sourceUrl != null}"><a th:href="${product.sourceUrl}" rel="nofollow noopener noreferrer" target="_blank">Source<span class="sr-only"> (opens in a new tab)</span></a></li>
         <li>Sold by:
-          <a th:if="${seller != null}" th:href="@{/users/{id}(id=${seller.id})}" th:text="${seller.displayName}"></a>
+          <a th:if="${seller != null}" th:href="${@paths.user(seller)}" th:text="${seller.displayName}"></a>
           <span th:if="${seller == null}">MAFOAKA</span>
         </li>
       </ul>

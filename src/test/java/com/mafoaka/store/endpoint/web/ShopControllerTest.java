@@ -36,7 +36,7 @@ class ShopControllerTest extends WebTestSupport {
     private final OrderService orders = mock(OrderService.class);
     private final FavoriteService favorites = mock(FavoriteService.class);
     private final UserService users = mock(UserService.class);
-    private final MockMvc mvc = mvc(new ShopController(products, cart, orders, favorites, users, currentUser, new SessionCart(), new CreateOrderValidator(), layout));
+    private final MockMvc mvc = mvc(new ShopController(products, cart, orders, favorites, users, currentUser, new SessionCart(), new CreateOrderValidator(), layout, new Paths(users, "https://store.test")));
     private final AppUser me = AppUser.builder().id(randomUUID()).email("me@x.io").build();
 
     private Product product(UUID id) { return Product.builder().id(id).name("Zine").price(new BigDecimal("1000")).build(); }
@@ -56,25 +56,37 @@ class ShopControllerTest extends WebTestSupport {
         mvc.perform(get("/")).andExpect(model().attributeDoesNotExist("heroProduct")).andExpect(model().attribute("favIds", Set.of()));
     }
 
-    @Test void detailShowsTheProductItsSellerAndSimilarProducts() throws Exception {
+    @Test void detailShowsTheProductAtItsReadableUrlWithItsSellerAndSimilarProducts() throws Exception {
         UUID id = randomUUID(), ownerId = randomUUID();
-        Product product = product(id).toBuilder().ownerId(ownerId).build();
-        when(products.get(id, null)).thenReturn(product);
-        when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().displayName("Seller").build()));
-        mvc.perform(get("/products/" + id)).andExpect(content().string("view:product")).andExpect(model().attributeExists("seller", "images", "similar"))
-                .andExpect(model().attribute("canEdit", false));
-        AppUser seller = AppUser.builder().id(ownerId).email("me@x.io").build();
+        Product product = product(id).toBuilder().ownerId(ownerId).slug("zine").build();
+        AppUser seller = AppUser.builder().id(ownerId).email("me@x.io").displayName("Seller").handle("seller").build();
+        when(users.findByHandle("seller")).thenReturn(Optional.of(seller));
+        when(users.findById(ownerId)).thenReturn(Optional.of(seller));
+        when(products.getBySlug(ownerId, "zine", null)).thenReturn(product);
+        mvc.perform(get("/u/seller/zine")).andExpect(content().string("view:product")).andExpect(model().attribute("seller", seller))
+                .andExpect(model().attributeExists("images", "similar")).andExpect(model().attribute("canEdit", false))
+                .andExpect(model().attribute("canonical", "https://store.test/u/seller/zine"));
         when(currentUser.find(principal)).thenReturn(Optional.of(seller));
-        when(products.get(id, seller)).thenReturn(product);
-        mvc.perform(get("/products/" + id).principal(principal)).andExpect(model().attribute("canEdit", true));
+        when(products.getBySlug(ownerId, "zine", seller)).thenReturn(product);
+        mvc.perform(get("/u/seller/zine").principal(principal)).andExpect(model().attribute("canEdit", true));
     }
 
-    @Test void detailOfAProductWithoutSellerAndOfAnUnknownProduct() throws Exception {
-        UUID id = randomUUID(), missing = randomUUID();
-        when(products.get(id, null)).thenReturn(product(id));
-        when(products.get(missing, null)).thenThrow(new NotFoundException("none"));
-        mvc.perform(get("/products/" + id)).andExpect(model().attribute("seller", (Object) null));
+    @Test void theOldProductUrlMovesPermanentlyToTheReadableOne() throws Exception {
+        UUID id = randomUUID(), ownerId = randomUUID(), missing = randomUUID();
+        when(products.get(id)).thenReturn(product(id).toBuilder().ownerId(ownerId).slug("zine").build());
+        when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).handle("seller").build()));
+        mvc.perform(get("/products/" + id)).andExpect(status().isMovedPermanently()).andExpect(header().string("Location", "/u/seller/zine"));
+        when(products.get(missing)).thenThrow(new NotFoundException("none"));
         mvc.perform(get("/products/" + missing)).andExpect(status().isNotFound());
+    }
+
+    @Test void anUnknownSellerOrProductIsNotFound() throws Exception {
+        UUID ownerId = randomUUID();
+        when(users.findByHandle("nobody")).thenReturn(Optional.empty());
+        mvc.perform(get("/u/nobody/zine")).andExpect(status().isNotFound());
+        when(users.findByHandle("seller")).thenReturn(Optional.of(AppUser.builder().id(ownerId).handle("seller").build()));
+        when(products.getBySlug(ownerId, "gone", null)).thenThrow(new NotFoundException("Product gone does not exist."));
+        mvc.perform(get("/u/seller/gone")).andExpect(status().isNotFound());
     }
 
     @Test void gridAnswersTheHtmxFragment() throws Exception {

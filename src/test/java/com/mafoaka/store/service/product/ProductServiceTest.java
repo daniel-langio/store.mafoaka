@@ -1,5 +1,6 @@
 package com.mafoaka.store.service.product;
 
+import com.mafoaka.store.service.slug.Slugs;
 import static java.util.UUID.randomUUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -36,7 +37,7 @@ class ProductServiceTest {
     private final FavoriteRepository favorites = mock(FavoriteRepository.class);
     private final ImageStore imageStore = mock(ImageStore.class);
     private final FileStore fileStore = mock(FileStore.class);
-    private final ProductService service = new ProductService(products, images, cartItems, favorites, imageStore, fileStore, 30);
+    private final ProductService service = new ProductService(products, images, cartItems, favorites, imageStore, fileStore, new Slugs(), 30);
 
     private Product product(String category) { return Product.builder().id(randomUUID()).category(category).build(); }
 
@@ -113,6 +114,7 @@ class ProductServiceTest {
         assertEquals("k1", saved.imageKey());
         assertEquals("fileKey", saved.fileKey());
         assertEquals("my zine_.pdf", saved.fileName());
+        assertEquals("zine", saved.slug());
         ArgumentCaptor<ProductImage> photos = ArgumentCaptor.forClass(ProductImage.class);
         verify(images, times(2)).save(photos.capture());
         assertEquals("k2", photos.getAllValues().get(1).imageKey());
@@ -581,5 +583,37 @@ class ProductServiceTest {
         verify(images, times(2)).save(rows.capture());
         assertEquals(1, rows.getAllValues().get(1).position());
         assertEquals("https://img.example/a.jpg", rows.getAllValues().get(1).externalUrl());
+    }
+
+    @Test void aSlugTakenBySameSellerGetsTheNextNumber() {
+        UUID ownerId = randomUUID();
+        when(products.existsByOwnerIdAndSlug(ownerId, "zine")).thenReturn(true);
+        when(fileStore.save(any(Upload.class))).thenReturn("fileKey");
+        when(products.save(any(Product.class))).thenAnswer(i -> i.getArgument(0));
+        assertEquals("zine-2", service.publish(draft(ownerId, List.of())).slug());
+    }
+
+    @Test void aProductIsFoundBySellerAndSlugWithTheVisibilityRulesOfGet() {
+        UUID ownerId = randomUUID(), id = randomUUID();
+        Product hidden = Product.builder().id(id).ownerId(ownerId).slug("zine").listed(false).build();
+        when(products.findByOwnerIdAndSlug(ownerId, "zine")).thenReturn(java.util.Optional.of(hidden));
+        when(products.findById(id)).thenReturn(java.util.Optional.of(hidden));
+        AppUser seller = AppUser.builder().id(ownerId).build();
+        assertEquals(hidden, service.getBySlug(ownerId, "zine", seller));
+        assertThrows(NotFoundException.class, () -> service.getBySlug(ownerId, "zine", null));
+        when(products.findByOwnerIdAndSlug(ownerId, "gone")).thenReturn(java.util.Optional.empty());
+        assertEquals("Product gone does not exist.", assertThrows(NotFoundException.class, () -> service.getBySlug(ownerId, "gone", seller)).getMessage());
+    }
+
+    @Test void productsWithoutSlugGetOneAndTheOthersAreKept() {
+        UUID ownerId = randomUUID();
+        Product old = Product.builder().id(randomUUID()).ownerId(ownerId).name("Ceramic Mug").build();
+        Product done = Product.builder().id(randomUUID()).ownerId(ownerId).name("Zine").slug("zine").build();
+        when(products.findAll()).thenReturn(List.of(old, done));
+        service.fillMissingSlugs();
+        ArgumentCaptor<Product> saved = ArgumentCaptor.forClass(Product.class);
+        verify(products).save(saved.capture());
+        assertEquals(old.id(), saved.getValue().id());
+        assertEquals("ceramic-mug", saved.getValue().slug());
     }
 }

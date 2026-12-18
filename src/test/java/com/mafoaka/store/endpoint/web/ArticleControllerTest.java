@@ -38,6 +38,13 @@ class ArticleControllerTest extends WebTestSupport {
     private final MockMvc mvc = mvc(controller);
     private final AppUser me = AppUser.builder().id(randomUUID()).email("me@x.io").displayName("Hery").build();
 
+    /** An author known by handle; returns the path of their page. */
+    private String author(UUID authorId) {
+        String handle = "author-" + authorId.toString().substring(0, 8);
+        when(users.findByHandle(handle)).thenReturn(Optional.of(AppUser.builder().id(authorId).handle(handle).build()));
+        return "/u/" + handle;
+    }
+
     private Article article(UUID authorId, ArticleStatus status) {
         Article article = Article.builder().id(randomUUID()).authorId(authorId).title("Linen").category("Fashion").body("Soft.").status(status).build();
         when(users.findById(authorId)).thenReturn(Optional.of(AppUser.builder().id(authorId).displayName("Author").build()));
@@ -202,11 +209,12 @@ class ArticleControllerTest extends WebTestSupport {
 
     @Test void theArticlesTabOfAUserPageListsTheirArticlesAndKeepsTheQuery() throws Exception {
         UUID ownerId = randomUUID();
+        String ownerPath = author(ownerId);
         Article first = article(ownerId, ArticleStatus.PUBLISHED);
         when(articles.list(ownerId, "lin", null, 1, 12)).thenReturn(new ArticlePage(List.of(first), false, 0));
-        var result = mvc.perform(get("/users/" + ownerId).param("tab", "articles").param("q", " lin ")).andExpect(content().string("view:profile"))
+        var result = mvc.perform(get(ownerPath).param("tab", "articles").param("q", " lin ")).andExpect(content().string("view:profile"))
                 .andExpect(model().attribute("tab", "articles")).andExpect(model().attribute("noun", "article")).andExpect(model().attribute("mine", false))
-                .andExpect(model().attribute("q", "lin")).andExpect(model().attribute("userPath", "/users/" + ownerId)).andExpect(model().attribute("searchPath", "/users/" + ownerId + "?tab=articles"))
+                .andExpect(model().attribute("q", "lin")).andExpect(model().attribute("userPath", ownerPath)).andExpect(model().attribute("searchPath", ownerPath + "?tab=articles"))
                 .andExpect(model().attribute("favorites", List.of()));
         List<ArticleView> items = modelOf(result, "items");
         assertEquals(first, items.get(0).article());
@@ -214,39 +222,43 @@ class ArticleControllerTest extends WebTestSupport {
 
     @Test void theArticlesTabIsPaginatedWithTheQueryKeptInThePagerLinks() throws Exception {
         UUID ownerId = randomUUID();
+        String ownerPath = author(ownerId);
         Article second = article(ownerId, ArticleStatus.PUBLISHED);
         when(articles.list(ownerId, "lin ea", null, 2, 5)).thenReturn(new ArticlePage(List.of(second), true, 13));
-        mvc.perform(get("/users/" + ownerId).param("tab", "articles").param("q", "lin ea").param("page", "2").param("pageSize", "5"))
+        mvc.perform(get(ownerPath).param("tab", "articles").param("q", "lin ea").param("page", "2").param("pageSize", "5"))
                 .andExpect(model().attribute("total", 13L)).andExpect(model().attribute("page", 2)).andExpect(model().attribute("pages", 3))
-                .andExpect(model().attribute("prevUrl", "/users/" + ownerId + "?tab=articles&q=lin%20ea&pageSize=5&page=1"))
-                .andExpect(model().attribute("nextUrl", "/users/" + ownerId + "?tab=articles&q=lin%20ea&pageSize=5&page=3"));
+                .andExpect(model().attribute("prevUrl", ownerPath + "?tab=articles&q=lin%20ea&pageSize=5&page=1"))
+                .andExpect(model().attribute("nextUrl", ownerPath + "?tab=articles&q=lin%20ea&pageSize=5&page=3"));
     }
 
     @Test void theDefaultPageSizeStaysOutOfThePagerLinks() throws Exception {
         UUID ownerId = randomUUID();
+        String ownerPath = author(ownerId);
         when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
         when(articles.list(ownerId, "", null, 1, 12)).thenReturn(new ArticlePage(List.of(), true, 30));
-        mvc.perform(get("/users/" + ownerId).param("tab", "articles")).andExpect(model().attribute("pages", 3)).andExpect(model().attribute("prevUrl", (Object) null))
-                .andExpect(model().attribute("nextUrl", "/users/" + ownerId + "?tab=articles&page=2"));
+        mvc.perform(get(ownerPath).param("tab", "articles")).andExpect(model().attribute("pages", 3)).andExpect(model().attribute("prevUrl", (Object) null))
+                .andExpect(model().attribute("nextUrl", ownerPath + "?tab=articles&page=2"));
     }
 
     @Test void aPageBeyondTheLastIsClampedToTheLastPage() throws Exception {
         UUID ownerId = randomUUID();
+        String ownerPath = author(ownerId);
         when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
         when(articles.list(ownerId, "", null, 9, 12)).thenReturn(new ArticlePage(List.of(), false, 30));
         when(articles.list(ownerId, "", null, 3, 12)).thenReturn(new ArticlePage(List.of(), false, 30));
-        mvc.perform(get("/users/" + ownerId).param("tab", "articles").param("page", "9")).andExpect(model().attribute("page", 3))
-                .andExpect(model().attribute("nextUrl", (Object) null)).andExpect(model().attribute("prevUrl", "/users/" + ownerId + "?tab=articles&page=2"));
+        mvc.perform(get(ownerPath).param("tab", "articles").param("page", "9")).andExpect(model().attribute("page", 3))
+                .andExpect(model().attribute("nextUrl", (Object) null)).andExpect(model().attribute("prevUrl", ownerPath + "?tab=articles&page=2"));
     }
 
     @Test void aBadPageOrPageSizeIsClampedInsteadOfFailing() throws Exception {
         UUID ownerId = randomUUID();
+        String ownerPath = author(ownerId);
         when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
         when(articles.list(ownerId, "", null, 1, 1)).thenReturn(new ArticlePage(List.of(), true, 2));
         when(articles.list(ownerId, "", null, 1, 500)).thenReturn(new ArticlePage(List.of(), false, 2));
-        mvc.perform(get("/users/" + ownerId).param("tab", "articles").param("page", "-3").param("pageSize", "0")).andExpect(status().isOk()).andExpect(model().attribute("page", 1))
+        mvc.perform(get(ownerPath).param("tab", "articles").param("page", "-3").param("pageSize", "0")).andExpect(status().isOk()).andExpect(model().attribute("page", 1))
                 .andExpect(model().attribute("pages", 2));
-        mvc.perform(get("/users/" + ownerId).param("tab", "articles").param("pageSize", "9999")).andExpect(status().isOk()).andExpect(model().attribute("pages", 1));
+        mvc.perform(get(ownerPath).param("tab", "articles").param("pageSize", "9999")).andExpect(status().isOk()).andExpect(model().attribute("pages", 1));
     }
 
     @Test void theArticlesTabOfMyOwnProfileIncludesMyDrafts() throws Exception {
@@ -259,12 +271,13 @@ class ArticleControllerTest extends WebTestSupport {
 
     @Test void theHtmxSearchOfTheArticlesTabReturnsOnlyTheGridFragment() throws Exception {
         UUID ownerId = randomUUID();
+        String ownerPath = author(ownerId);
         when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
         when(articles.list(ownerId, "lin", null, 1, 12)).thenReturn(new ArticlePage(List.of(), false, 0));
         when(articles.list(ownerId, "", null, 1, 12)).thenReturn(new ArticlePage(List.of(), false, 0));
-        mvc.perform(get("/users/" + ownerId).param("tab", "articles").param("q", "lin").header("HX-Request", "true"))
+        mvc.perform(get(ownerPath).param("tab", "articles").param("q", "lin").header("HX-Request", "true"))
                 .andExpect(content().string("view:fragments :: userArticles(items=${items},oob=true)")).andExpect(model().attribute("noun", "article"));
-        mvc.perform(get("/users/" + ownerId).param("tab", "articles").header("HX-Request", "true").header("HX-History-Restore-Request", "true")).andExpect(content().string("view:profile"));
+        mvc.perform(get(ownerPath).param("tab", "articles").header("HX-Request", "true").header("HX-History-Restore-Request", "true")).andExpect(content().string("view:profile"));
         signIn(me);
         when(users.findById(me.id())).thenReturn(Optional.of(me));
         when(articles.list(me.id(), "", me, 1, 12)).thenReturn(new ArticlePage(List.of(), false, 0));
@@ -274,13 +287,14 @@ class ArticleControllerTest extends WebTestSupport {
 
     @Test void aTabSwitchToArticlesReturnsThePanelFragmentWithAnHtmxRequestAndTheFullPageWithout() throws Exception {
         UUID ownerId = randomUUID();
+        String ownerPath = author(ownerId);
         when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
         when(articles.list(ownerId, "", null, 1, 12)).thenReturn(new ArticlePage(List.of(), false, 0));
-        mvc.perform(get("/users/" + ownerId).param("tab", "articles").header("HX-Request", "true").header("HX-Target", "panel"))
+        mvc.perform(get(ownerPath).param("tab", "articles").header("HX-Request", "true").header("HX-Target", "panel"))
                 .andExpect(content().string("view:fragments :: userPanelSwap")).andExpect(model().attribute("tab", "articles")).andExpect(model().attribute("noun", "article"))
-                .andExpect(model().attribute("searchPath", "/users/" + ownerId + "?tab=articles"));
-        mvc.perform(get("/users/" + ownerId).param("tab", "articles")).andExpect(content().string("view:profile"));
-        mvc.perform(get("/users/" + ownerId).param("tab", "articles").header("HX-Request", "true").header("HX-Target", "panel").header("HX-History-Restore-Request", "true"))
+                .andExpect(model().attribute("searchPath", ownerPath + "?tab=articles"));
+        mvc.perform(get(ownerPath).param("tab", "articles")).andExpect(content().string("view:profile"));
+        mvc.perform(get(ownerPath).param("tab", "articles").header("HX-Request", "true").header("HX-Target", "panel").header("HX-History-Restore-Request", "true"))
                 .andExpect(content().string("view:profile"));
         signIn(me);
         when(users.findById(me.id())).thenReturn(Optional.of(me));

@@ -1,5 +1,6 @@
 package com.mafoaka.store.service.user;
 
+import com.mafoaka.store.service.slug.Slugs;
 import static java.util.UUID.randomUUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -19,7 +20,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 class UserServiceTest {
     private final UserRepository users = mock(UserRepository.class);
     private final PasswordEncoder encoder = mock(PasswordEncoder.class);
-    private final UserService service = new UserService(users, encoder);
+    private final UserService service = new UserService(users, encoder, new Slugs());
 
     @Test void registersANormalizedUserWithAnEncodedPassword() {
         when(encoder.encode("secret123")).thenReturn("hash");
@@ -27,6 +28,7 @@ class UserServiceTest {
         AppUser saved = service.register("  Hery@Example.COM ", " Hery ", "secret123", Role.USER);
         assertEquals("hery@example.com", saved.email());
         assertEquals("Hery", saved.displayName());
+        assertEquals("hery", saved.handle());
         assertEquals("hash", saved.passwordHash());
         assertEquals(Role.USER, saved.role());
     }
@@ -65,6 +67,7 @@ class UserServiceTest {
         verify(users).save(saved.capture());
         assertEquals("admin@x.io", saved.getValue().email());
         assertEquals(Role.ADMIN, saved.getValue().role());
+        assertEquals("admin-2", saved.getValue().handle());
         when(users.existsByEmail("admin@x.io")).thenReturn(true);
         service.bootstrapAdmin("admin@x.io", "pw");
         verify(users, times(1)).save(any());
@@ -77,5 +80,24 @@ class UserServiceTest {
         assertEquals("hash", details.getPassword());
         assertEquals("ROLE_ADMIN", details.getAuthorities().iterator().next().getAuthority());
         assertThrows(UsernameNotFoundException.class, () -> service.loadUserByUsername(null));
+    }
+
+    @Test void aTakenHandleGetsTheNextNumberAndUsersWithoutHandleGetOne() {
+        when(users.existsByHandle("hery")).thenReturn(true);
+        when(users.save(any(AppUser.class))).thenAnswer(i -> i.getArgument(0));
+        assertEquals("hery-2", service.register("b@c.d", "Héry", "secret123", Role.USER).handle());
+        AppUser old = AppUser.builder().id(randomUUID()).displayName("Zed").build();
+        when(users.findByHandleIsNull()).thenReturn(java.util.List.of(old));
+        service.fillMissingHandles();
+        ArgumentCaptor<AppUser> saved = ArgumentCaptor.forClass(AppUser.class);
+        verify(users, times(2)).save(saved.capture());
+        assertEquals("zed", saved.getValue().handle());
+        assertEquals(old.id(), saved.getValue().id());
+    }
+
+    @Test void findsAUserByHandle() {
+        AppUser user = AppUser.builder().id(randomUUID()).handle("zed").build();
+        when(users.findByHandle("zed")).thenReturn(Optional.of(user));
+        assertEquals(Optional.of(user), service.findByHandle("zed"));
     }
 }

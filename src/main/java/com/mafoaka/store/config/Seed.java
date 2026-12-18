@@ -6,6 +6,7 @@ import com.mafoaka.store.repository.FeaturedFilterRepository;
 import com.mafoaka.store.repository.ProductRepository;
 import com.mafoaka.store.repository.SiteSettingsRepository;
 import com.mafoaka.store.service.apikey.ApiKeyService;
+import com.mafoaka.store.service.product.ProductService;
 import com.mafoaka.store.service.user.UserService;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
@@ -26,6 +27,14 @@ class Seed {
     @Bean @Order(4) CommandLineRunner seedHouseApiKey(UserService users, ApiKeyService keys, @Value("${app.house.api-key:}") String key) {
         return args -> {
             if (!key.isBlank()) keys.register(users.house().id(), "house", key.trim());
+        };
+    }
+
+    /** Users and products saved before readable URLs get their handle and slug. */
+    @Bean @Order(3) CommandLineRunner seedReadableUrls(UserService users, ProductService products) {
+        return args -> {
+            users.fillMissingHandles();
+            products.fillMissingSlugs();
         };
     }
 

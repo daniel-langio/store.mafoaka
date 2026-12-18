@@ -10,6 +10,7 @@
 <meta property="og:image" th:if="${meta.imageUrl != null}" th:content="${meta.imageUrl}">
 <link rel="canonical" th:href="${meta.url}">
 </th:block>
+<link rel="canonical" th:if="${meta == null and canonical != null}" th:href="${canonical}">
 <meta name="theme-color" content="#284c60">
 <link rel="icon" type="image/svg+xml" th:href="@{/favicon.svg}" href="/favicon.svg">
 <meta name="_csrf" th:content="${_csrf?.token}">

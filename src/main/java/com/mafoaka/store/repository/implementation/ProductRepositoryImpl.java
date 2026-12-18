@@ -58,6 +58,10 @@ class ProductRepositoryImpl implements ProductRepository {
 
     @Override public List<Product> findByArchivedAtBefore(Instant cutoff) { return jpa.findByArchivedAtBefore(cutoff); }
 
+    @Override public Optional<Product> findByOwnerIdAndSlug(UUID ownerId, String slug) { return jpa.findByOwnerIdAndSlug(ownerId, slug); }
+
+    @Override public boolean existsByOwnerIdAndSlug(UUID ownerId, String slug) { return jpa.existsByOwnerIdAndSlug(ownerId, slug); }
+
     @Override public Product save(Product product) { return jpa.save(product); }
 
     @Override public void delete(Product product) { jpa.delete(product); }

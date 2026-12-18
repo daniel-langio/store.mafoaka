@@ -51,4 +51,12 @@ class ArticleViewsTest {
         when(users.findById(missing)).thenReturn(Optional.empty());
         assertEquals("User " + missing + " does not exist.", assertThrows(NotFoundException.class, () -> views.author(missing)).getMessage());
     }
+
+    @Test void anAuthorIsFoundByHandleAndAnUnknownHandleIsNotFound() {
+        AppUser author = AppUser.builder().id(randomUUID()).handle("ana").build();
+        when(users.findByHandle("ana")).thenReturn(Optional.of(author));
+        assertEquals(author, views.author("ana"));
+        when(users.findByHandle("nobody")).thenReturn(Optional.empty());
+        assertEquals("User nobody does not exist.", assertThrows(NotFoundException.class, () -> views.author("nobody")).getMessage());
+    }
 }

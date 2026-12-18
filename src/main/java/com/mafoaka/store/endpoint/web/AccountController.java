@@ -1,5 +1,9 @@
 package com.mafoaka.store.endpoint.web;
 
+import org.springframework.http.ResponseEntity;
+import org.springframework.http.HttpStatus;
+import jakarta.servlet.http.HttpServletRequest;
+import java.net.URI;
 import com.mafoaka.store.endpoint.CurrentUser;
 import com.mafoaka.store.endpoint.rest.mapper.ProductActionMapper;
 import com.mafoaka.store.endpoint.rest.mapper.ProductMapper;
@@ -50,13 +54,14 @@ class AccountController {
     private final ProductActionMapper actionMapper;
     private final UpdateProductValidator updateValidator;
     private final Layout layout;
+    private final Paths paths;
 
     AccountController(ProductService products, UserService users, FavoriteService favorites, CurrentUser currentUser,
                       CreateProductValidator validator, ProductMapper mapper, ProductActionsValidator actionsValidator, ProductActionMapper actionMapper,
-                      UpdateProductValidator updateValidator, Layout layout) {
+                      UpdateProductValidator updateValidator, Layout layout, Paths paths) {
         this.products = products; this.users = users; this.favorites = favorites; this.currentUser = currentUser;
         this.validator = validator; this.mapper = mapper; this.actionsValidator = actionsValidator; this.actionMapper = actionMapper;
-        this.updateValidator = updateValidator; this.layout = layout;
+        this.updateValidator = updateValidator; this.layout = layout; this.paths = paths;
     }
 
     private static final String PRODUCT_GRID = "fragments :: userGrid(items=${items},oob=true)";
@@ -93,6 +98,15 @@ class AccountController {
 
     private AppUser owner(UUID id) { return users.findById(id).orElseThrow(() -> new NotFoundException("User " + id + " does not exist.")); }
 
+    private AppUser owner(String handle) { return users.findByHandle(handle).orElseThrow(() -> new NotFoundException("User " + handle + " does not exist.")); }
+
+    /** The user pages moved to /u/{handle}: the old links answer 301 with their query. */
+    @GetMapping("/users/{id}")
+    ResponseEntity<Void> movedUser(@PathVariable UUID id, HttpServletRequest request) {
+        String query = request.getQueryString();
+        return ResponseEntity.status(HttpStatus.MOVED_PERMANENTLY).location(URI.create(paths.user(owner(id)) + (query == null ? "" : "?" + query))).build();
+    }
+
     @GetMapping("/profile")
     String profile(@RequestParam(required = false) String q, Model m, HttpSession s, Principal p) {
         AppUser me = layout.fill(m, s, p);
@@ -115,23 +129,27 @@ class AccountController {
         return PANEL_SWAP;
     }
 
-    @GetMapping(value = "/users/{id}", headers = {"HX-Request", "!HX-History-Restore-Request", "HX-Target=panel"})
-    String userPanel(@PathVariable UUID id, @RequestParam(required = false) String q, Model m, Principal p) {
+    @GetMapping(value = "/u/{handle}", headers = {"HX-Request", "!HX-History-Restore-Request", "HX-Target=panel"})
+    String userPanel(@PathVariable String handle, @RequestParam(required = false) String q, Model m, Principal p) {
         AppUser me = currentUser.find(p).orElse(null);
-        favoritesModel(productsModel(owner(id), me, "/users/" + id, q, m), me, m);
+        AppUser owner = owner(handle);
+        favoritesModel(productsModel(owner, me, paths.user(owner), q, m), me, m);
         return PANEL_SWAP;
     }
 
-    @GetMapping("/users/{id}")
-    String user(@PathVariable UUID id, @RequestParam(required = false) String q, Model m, HttpSession s, Principal p) {
+    @GetMapping("/u/{handle}")
+    String user(@PathVariable String handle, @RequestParam(required = false) String q, Model m, HttpSession s, Principal p) {
         AppUser me = layout.fill(m, s, p);
-        return profilePage(owner(id), me, "/users/" + id, q, m);
+        AppUser owner = owner(handle);
+        m.addAttribute("canonical", paths.absolute(paths.user(owner)));
+        return profilePage(owner, me, paths.user(owner), q, m);
     }
 
     /** htmx: swaps only the product grid and its count while searching. */
-    @GetMapping(value = "/users/{id}", headers = {"HX-Request", "!HX-History-Restore-Request"})
-    String userGrid(@PathVariable UUID id, @RequestParam(required = false) String q, Model m, Principal p) {
-        productsModel(owner(id), currentUser.find(p).orElse(null), "/users/" + id, q, m);
+    @GetMapping(value = "/u/{handle}", headers = {"HX-Request", "!HX-History-Restore-Request"})
+    String userGrid(@PathVariable String handle, @RequestParam(required = false) String q, Model m, Principal p) {
+        AppUser owner = owner(handle);
+        productsModel(owner, currentUser.find(p).orElse(null), paths.user(owner), q, m);
         return PRODUCT_GRID;
     }
 
@@ -160,7 +178,7 @@ class AccountController {
         CreateProduct request = new CreateProduct(name, category, price, color, description, delivery, file, photos, sourceUrl, lines(photoLinks));
         try {
             validator.validate(request);
-            return "redirect:/products/" + products.publish(mapper.toDomain(request, me.id())).id();
+            return "redirect:" + paths.product(products.publish(mapper.toDomain(request, me.id())));
         } catch (BadRequestException | BadGatewayException e) {
             response.setStatus(e.status().value());
             m.addAttribute("error", e.getMessage());
@@ -179,7 +197,7 @@ class AccountController {
         CreateProductActions request = new CreateProductActions(action, ids == null ? List.of() : ids);
         actionsValidator.validate(request);
         String error = products.apply(actionMapper.toDomain(request), request.productIds(), me).stream().map(ProductActionResult::error).filter(Objects::nonNull).map(Throwable::getMessage).findFirst().orElse(null);
-        String userPath = me.id().equals(ownerId) ? "/profile" : "/users/" + ownerId;
+        String userPath = me.id().equals(ownerId) ? "/profile" : paths.user(ownerId);
         if (htmx == null) return "redirect:" + UriComponentsBuilder.fromPath(userPath).queryParamIfPresent("q", Optional.ofNullable(q).filter(text -> !text.isBlank())).build().encode().toUriString();
         productsModel(owner(ownerId), me, userPath, q, m);
         m.addAttribute("error", error);
@@ -218,10 +236,10 @@ class AccountController {
             updateValidator.validate(change);
             if (price == null) throw new BadRequestException("Price must be between 300 and 100 000 000 Ar.");
             lines(photoLinks).forEach(validator::validateImageLink);
-            products.update(id, mapper.toDomain(change), me);
+            Product updated = products.update(id, mapper.toDomain(change), me);
             if (photos != null) photos.stream().filter(photo -> !photo.isEmpty()).forEach(photo -> products.addPhoto(id, mapper.toDomain(photo), me));
             lines(photoLinks).forEach(link -> products.addPhotoLink(id, link, me));
-            return "redirect:/products/" + id;
+            return "redirect:" + paths.product(updated);
         } catch (BadRequestException | BadGatewayException e) {
             response.setStatus(e.status().value());
             editModel(products.getForChange(id, me), m);

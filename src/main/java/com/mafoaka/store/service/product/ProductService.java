@@ -17,6 +17,7 @@ import com.mafoaka.store.repository.CartItemRepository;
 import com.mafoaka.store.repository.FavoriteRepository;
 import com.mafoaka.store.repository.ProductImageRepository;
 import com.mafoaka.store.repository.ProductRepository;
+import com.mafoaka.store.service.slug.Slugs;
 import java.math.RoundingMode;
 import java.time.Duration;
 import java.time.Instant;
@@ -41,12 +42,13 @@ public class ProductService {
     private final FavoriteRepository favorites;
     private final ImageStore imageStore;
     private final FileStore fileStore;
+    private final Slugs slugs;
     private final int archiveDays;
 
     ProductService(ProductRepository products, ProductImageRepository images, CartItemRepository cartItems, FavoriteRepository favorites,
-                   ImageStore imageStore, FileStore fileStore, @Value("${app.archive-days:30}") int archiveDays) {
+                   ImageStore imageStore, FileStore fileStore, Slugs slugs, @Value("${app.archive-days:30}") int archiveDays) {
         this.products = products; this.images = images; this.cartItems = cartItems; this.favorites = favorites; this.imageStore = imageStore; this.fileStore = fileStore;
-        this.archiveDays = archiveDays;
+        this.slugs = slugs; this.archiveDays = archiveDays;
     }
 
     /** How many days an archived product is kept before it is deleted. */
@@ -215,7 +217,7 @@ public class ProductService {
             throw e;
         }
         List<String> photoLinks = draft.photoLinks() == null ? List.of() : draft.photoLinks();
-        Product saved = products.save(Product.builder().name(draft.name()).category(draft.category()).digital(draft.file() != null).color(draft.color())
+        Product saved = products.save(Product.builder().name(draft.name()).slug(slugFor(draft.ownerId(), draft.name())).category(draft.category()).digital(draft.file() != null).color(draft.color())
                 .price(draft.price().setScale(0, RoundingMode.HALF_UP)).ownerId(draft.ownerId()).delivery(emptyToNull(draft.delivery()))
                 .description(emptyToNull(draft.description())).sourceUrl(emptyToNull(draft.sourceUrl())).fileKey(fileKey).fileName(draft.file() == null ? null : fileName(draft.file()))
                 .imageKey(imageKeys.isEmpty() ? null : imageKeys.get(0)).coverUrl(imageKeys.isEmpty() && !photoLinks.isEmpty() ? photoLinks.get(0) : null).build());
@@ -224,6 +226,21 @@ public class ProductService {
         for (int index = 0; index < photoLinks.size(); index++)
             images.save(ProductImage.builder().productId(saved.id()).externalUrl(photoLinks.get(index)).position(imageKeys.size() + index).build());
         return saved;
+    }
+
+    /** The slug is set once: renaming a product keeps its URL. */
+    private String slugFor(UUID ownerId, String name) { return slugs.productSlug(name, slug -> products.existsByOwnerIdAndSlug(ownerId, slug)); }
+
+    /** The product at a readable URL: the seller's handle resolves to ownerId, then the slug within that seller; hidden products follow get(id, viewer). */
+    public Product getBySlug(UUID ownerId, String slug, AppUser viewer) {
+        return products.findByOwnerIdAndSlug(ownerId, slug).map(product -> get(product.id(), viewer))
+                .orElseThrow(() -> new NotFoundException("Product " + slug + " does not exist."));
+    }
+
+    /** Gives a slug to the products saved before slugs existed. */
+    public void fillMissingSlugs() {
+        products.findAll().stream().filter(product -> product.slug() == null)
+                .forEach(product -> products.save(product.toBuilder().slug(slugFor(product.ownerId(), product.name())).build()));
     }
 
     private String emptyToNull(String text) { return text == null || text.isEmpty() ? null : text; }
