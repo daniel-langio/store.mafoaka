@@ -59,8 +59,8 @@ class ProductManageTemplatesTest {
         assertTrue(script.contains("document.documentElement.classList.add(\"js\")"));
     }
 
-    @Test void theProductPageLinksItsSourceOnlyWhenItHasOneAndTheSellFormOffersIt() throws IOException {
-        assertTrue(resource("templates/product.html").contains("<li th:if=\"${product.sourceUrl != null}\"><a th:href=\"${product.sourceUrl}\" rel=\"nofollow noopener noreferrer\">Source</a></li>"));
+    @Test void theProductPageLinksItsSourceInANewTabOnlyWhenItHasOneAndTheSellFormOffersIt() throws IOException {
+        assertTrue(resource("templates/product.html").contains("<li th:if=\"${product.sourceUrl != null}\"><a th:href=\"${product.sourceUrl}\" rel=\"nofollow noopener noreferrer\" target=\"_blank\">Source<span class=\"sr-only\"> (opens in a new tab)</span></a></li>"));
         String sell = resource("templates/sell.html");
         assertTrue(sell.contains("<label for=\"sourceUrl\">Source (optional)</label><input id=\"sourceUrl\" name=\"sourceUrl\" type=\"url\""));
         assertTrue(sell.contains("aria-describedby=\"sourceUrl-hint\""));
