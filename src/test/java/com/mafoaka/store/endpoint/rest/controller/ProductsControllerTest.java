@@ -9,6 +9,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.mafoaka.store.endpoint.rest.validator.product.CriteriaValidator;
+import com.mafoaka.store.endpoint.rest.mapper.CriterionMapper;
+import com.mafoaka.store.model.product.ProductAttribute;
+import com.mafoaka.store.model.product.Criterion;
 import com.mafoaka.store.endpoint.rest.mapper.ProductMapper;
 import com.mafoaka.store.endpoint.rest.validator.PageValidator;
 import com.mafoaka.store.endpoint.rest.validator.product.CreateProductValidator;
@@ -30,7 +34,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 class ProductsControllerTest extends RestTestSupport {
     private final ProductService products = mock(ProductService.class);
-    private final MockMvc mvc = mvc(new ProductsController(products, new ProductMapper(), new CreateProductValidator(), new UpdateProductValidator(new CreateProductValidator()), new PageValidator(), currentUser));
+    private final MockMvc mvc = mvc(new ProductsController(products, new ProductMapper(), new CreateProductValidator(), new UpdateProductValidator(new CreateProductValidator()), new PageValidator(), currentUser, new CriteriaValidator(), new CriterionMapper()));
     private final AppUser seller = AppUser.builder().id(randomUUID()).build();
 
     private Product product(UUID id) {
@@ -40,19 +44,22 @@ class ProductsControllerTest extends RestTestSupport {
     @Test void listsAPageOfProductsWithTheirPhotos() throws Exception {
         UUID id = randomUUID(), ownerId = randomUUID();
         Product product = product(id);
-        when(products.list("Print", ownerId, "zin", null, 2, 5)).thenReturn(List.of(product));
+        when(products.list(List.of(new Criterion(ProductAttribute.DIGITAL, "true", true), new Criterion(ProductAttribute.CATEGORY, "Print", false),
+                new Criterion(ProductAttribute.SELLER, ownerId.toString(), false)), "zin", null, 2, 5)).thenReturn(List.of(product));
         when(products.gallery(product)).thenReturn(List.of(ProductImage.builder().imageKey("k1").build()));
-        mvc.perform(get("/v1/products").param("page", "2").param("pageSize", "5").param("category", "Print").param("ownerId", ownerId.toString()).param("q", "zin"))
+        mvc.perform(get("/v1/products").param("page", "2").param("pageSize", "5").param("category", "Print").param("ownerId", ownerId.toString()).param("q", "zin").param("f", "-digital:true"))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[0].id").value(id.toString())).andExpect(jsonPath("$[0].price").value(1500))
                 .andExpect(jsonPath("$[0].photos[0].thumbUrl").value("/v1/images/k1/thumb")).andExpect(jsonPath("$[0].fileName").value("z.zip"));
     }
 
     @Test void listUsesTheDefaultPageAndRefusesAnInvalidOne() throws Exception {
-        when(products.list(null, null, null, null, 1, 20)).thenReturn(List.of());
+        when(products.list(List.of(), null, null, 1, 20)).thenReturn(List.of());
         mvc.perform(get("/v1/products")).andExpect(status().isOk()).andExpect(content().json("[]"));
         mvc.perform(get("/v1/products").param("page", "0")).andExpect(status().isBadRequest()).andExpect(jsonPath("$.message").value("page must be at least 1."));
         mvc.perform(get("/v1/products").param("pageSize", "501")).andExpect(status().isBadRequest());
         mvc.perform(get("/v1/products").param("ownerId", "nope")).andExpect(status().isBadRequest());
+        mvc.perform(get("/v1/products").param("f", "price:3")).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Filter attribute \"price\" is unknown: use category, seller, digital or color."));
     }
 
     @Test void getsAProductOrAnErrorModelWhenItDoesNotExist() throws Exception {

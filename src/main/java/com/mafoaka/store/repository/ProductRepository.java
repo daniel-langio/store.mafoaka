@@ -1,5 +1,6 @@
 package com.mafoaka.store.repository;
 
+import com.mafoaka.store.model.product.Criterion;
 import com.mafoaka.store.model.product.Product;
 import java.time.Instant;
 import java.util.Collection;
@@ -16,8 +17,8 @@ public interface ProductRepository {
 
     List<Product> findAllById(Collection<UUID> ids);
 
-    /** A page of products ordered by name, filtered by the fields that are set; text matches the name or the category, ignoring case; unlisted products only when asked; page starts at 1. */
-    List<Product> findPage(String category, boolean digitalOnly, UUID ownerId, String text, boolean includeUnlisted, int page, int pageSize);
+    /** A page of products ordered by name matching every criterion (the included values of one attribute are alternatives); text matches the name or the category, ignoring case; unlisted products only when asked; page starts at 1. A seller criterion holds the seller id. */
+    List<Product> findPage(List<Criterion> criteria, String text, boolean includeUnlisted, int page, int pageSize);
 
     List<Product> findByCategory(String category);
 

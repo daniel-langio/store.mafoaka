@@ -1,5 +1,12 @@
 package com.mafoaka.store.endpoint.web;
 
+import org.springframework.web.util.UriComponentsBuilder;
+import jakarta.servlet.http.HttpServletRequest;
+import java.util.ArrayList;
+import com.mafoaka.store.model.product.ProductAttribute;
+import com.mafoaka.store.model.product.Criterion;
+import com.mafoaka.store.endpoint.rest.validator.product.CriteriaValidator;
+import com.mafoaka.store.endpoint.rest.mapper.CriterionMapper;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import java.net.URI;
@@ -46,11 +53,15 @@ class ShopController {
     private final CreateOrderValidator orderValidator;
     private final Layout layout;
     private final Paths paths;
+    private final CriteriaValidator criteriaValidator;
+    private final CriterionMapper criterionMapper;
 
     ShopController(ProductService products, CartService cart, OrderService orders, FavoriteService favorites, UserService users,
-                   CurrentUser currentUser, SessionCart sessionCart, CreateOrderValidator orderValidator, Layout layout, Paths paths) {
+                   CurrentUser currentUser, SessionCart sessionCart, CreateOrderValidator orderValidator, Layout layout, Paths paths,
+                   CriteriaValidator criteriaValidator, CriterionMapper criterionMapper) {
         this.products = products; this.cart = cart; this.orders = orders; this.favorites = favorites; this.users = users;
         this.currentUser = currentUser; this.sessionCart = sessionCart; this.orderValidator = orderValidator; this.layout = layout; this.paths = paths;
+        this.criteriaValidator = criteriaValidator; this.criterionMapper = criterionMapper;
     }
 
     private UUID idOf(AppUser user) { return user == null ? null : user.id(); }
@@ -65,15 +76,47 @@ class ShopController {
 
     private Set<UUID> favoriteIds(AppUser me) { return me == null ? Set.of() : favorites.productIds(me.id()); }
 
-    @GetMapping("/")
-    String home(@RequestParam(required = false) String category, Model m, HttpSession s, Principal p) {
-        AppUser me = layout.fill(m, s, p);
-        m.addAttribute("products", products.list(category));
+    private static final int HOME_PAGE_SIZE = 500;
+    private static final String HOME_RESULTS = "fragments :: homeResults";
+
+    /** The criteria of the request: the `f` list, the legacy `category`, and the filter being added by the form (`fa`, `fv`, `fx`). */
+    private List<Criterion> criteria(List<String> filters, String category, String attribute, String value, boolean exclude) {
+        List<String> tokens = new ArrayList<>(filters == null ? List.of() : filters);
+        if (category != null && !category.isBlank()) tokens.add("category:" + category.trim());
+        if (attribute != null && value != null && !value.isBlank()) tokens.add((exclude ? "-" : "") + attribute + ":" + value.trim());
+        criteriaValidator.validate(tokens);
+        return criterionMapper.toDomain(tokens);
+    }
+
+    private String query(List<Criterion> criteria) {
+        return criteria.isEmpty() ? "" : UriComponentsBuilder.newInstance().queryParam("f", criteria.stream().map(Criterion::token).toArray()).build().encode().getQuery();
+    }
+
+    private List<FilterChip> chips(List<Criterion> criteria) {
+        return criteria.stream().map(criterion -> new FilterChip((criterion.exclude() ? "not " : "") + criterion.attribute().key() + ": " + criterion.value(), criterion.exclude(),
+                query(criteria.stream().filter(other -> !other.equals(criterion)).toList()),
+                query(criteria.stream().map(other -> other.equals(criterion) ? other.inverted() : other).toList()))).toList();
+    }
+
+    private void resultsModel(List<Criterion> criteria, AppUser me, Model m) {
+        m.addAttribute("products", products.list(criteria, null, me, 1, HOME_PAGE_SIZE));
         m.addAttribute("favIds", favoriteIds(me));
+        m.addAttribute("criteria", criteria);
+        m.addAttribute("chips", chips(criteria));
+        m.addAttribute("attributes", ProductAttribute.values());
+        if (criteria.size() == 1 && criteria.get(0).attribute() == ProductAttribute.CATEGORY && !criteria.get(0).exclude())
+            m.addAttribute("currentCategory", criteria.get(0).value());
+    }
+
+    @GetMapping("/")
+    String home(@RequestParam(name = "f", required = false) List<String> filters, @RequestParam(required = false) String category,
+                @RequestParam(name = "fa", required = false) String attribute, @RequestParam(name = "fv", required = false) String value,
+                @RequestParam(name = "fx", defaultValue = "false") boolean exclude, Model m, HttpSession s, Principal p) {
+        AppUser me = layout.fill(m, s, p);
+        resultsModel(criteria(filters, category, attribute, value, exclude), me, m);
         SiteSettings site = (SiteSettings) m.getAttribute("site");
         if (site.heroProduct() && site.heroProductId() != null) products.findById(site.heroProductId()).filter(Product::listed).ifPresent(h -> m.addAttribute("heroProduct", h));
         m.addAttribute("ajaxNav", true);
-        if (category != null && !category.isBlank()) m.addAttribute("currentCategory", category);
         return "index";
     }
 
@@ -98,13 +141,21 @@ class ShopController {
         return "product";
     }
 
-    /** htmx: swaps only the product grid when filtering. */
+    /** htmx: swaps the filters and the product grid, and puts the shareable home URL of the result in the address bar. */
     @GetMapping(value = "/products", headers = "HX-Request")
-    String grid(@RequestParam(required = false) String category, Model m, Principal p) {
-        m.addAttribute("products", products.list(category));
-        m.addAttribute("favIds", favoriteIds(currentUser.find(p).orElse(null)));
-        return "fragments :: grid(items=${products})";
+    String grid(@RequestParam(name = "f", required = false) List<String> filters, @RequestParam(required = false) String category,
+                @RequestParam(name = "fa", required = false) String attribute, @RequestParam(name = "fv", required = false) String value,
+                @RequestParam(name = "fx", defaultValue = "false") boolean exclude, Model m, Principal p, HttpServletResponse response) {
+        List<Criterion> criteria = criteria(filters, category, attribute, value, exclude);
+        resultsModel(criteria, currentUser.find(p).orElse(null), m);
+        String query = query(criteria);
+        response.setHeader("HX-Push-Url", query.isEmpty() ? "/" : "/?" + query);
+        return HOME_RESULTS;
     }
+
+    /** A reload of a URL htmx pushed lands on the home page with the same filters. */
+    @GetMapping("/products")
+    String productsPage(HttpServletRequest request) { return "redirect:/" + (request.getQueryString() == null ? "" : "?" + request.getQueryString()); }
 
     @PostMapping("/cart/add/{id}")
     String add(@PathVariable UUID id, HttpSession s, Principal p, Model m) {

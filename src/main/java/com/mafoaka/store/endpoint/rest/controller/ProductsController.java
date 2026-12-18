@@ -1,5 +1,8 @@
 package com.mafoaka.store.endpoint.rest.controller;
 
+import java.util.ArrayList;
+import com.mafoaka.store.endpoint.rest.validator.product.CriteriaValidator;
+import com.mafoaka.store.endpoint.rest.mapper.CriterionMapper;
 import com.mafoaka.store.endpoint.CurrentUser;
 import com.mafoaka.store.endpoint.rest.mapper.ProductMapper;
 import com.mafoaka.store.endpoint.rest.model.product.CreateProduct;
@@ -41,11 +44,13 @@ public class ProductsController {
     private final PageValidator pageValidator;
     private final UpdateProductValidator updateValidator;
     private final CurrentUser currentUser;
+    private final CriteriaValidator criteriaValidator;
+    private final CriterionMapper criterionMapper;
 
     public ProductsController(ProductService products, ProductMapper mapper, CreateProductValidator validator, UpdateProductValidator updateValidator,
-                              PageValidator pageValidator, CurrentUser currentUser) {
+                              PageValidator pageValidator, CurrentUser currentUser, CriteriaValidator criteriaValidator, CriterionMapper criterionMapper) {
         this.products = products; this.mapper = mapper; this.validator = validator; this.updateValidator = updateValidator; this.pageValidator = pageValidator;
-        this.currentUser = currentUser;
+        this.currentUser = currentUser; this.criteriaValidator = criteriaValidator; this.criterionMapper = criterionMapper;
     }
 
     private Product toRest(com.mafoaka.store.model.product.Product product) { return mapper.toRest(product, products.gallery(product)); }
@@ -53,9 +58,13 @@ public class ProductsController {
     @GetMapping
     public List<Product> listProducts(@RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int pageSize,
                                       @RequestParam(required = false) String category, @RequestParam(required = false) UUID ownerId,
-                                      @RequestParam(required = false) String q, Principal principal) {
+                                      @RequestParam(required = false) String q, @RequestParam(name = "f", required = false) List<String> filters, Principal principal) {
         pageValidator.validate(page, pageSize);
-        return products.list(category, ownerId, q, currentUser.find(principal).orElse(null), page, pageSize).stream().map(this::toRest).toList(); // ponytail: one gallery query per product, join them if pages get large
+        List<String> tokens = new ArrayList<>(filters == null ? List.of() : filters);
+        if (category != null && !category.isBlank()) tokens.add("category:" + category.trim());
+        if (ownerId != null) tokens.add("seller:" + ownerId);
+        criteriaValidator.validate(tokens);
+        return products.list(criterionMapper.toDomain(tokens), q, currentUser.find(principal).orElse(null), page, pageSize).stream().map(this::toRest).toList(); // ponytail: one gallery query per product, join them if pages get large
     }
 
     /** A product without a file is a physical one; photos are added with the images resource. */

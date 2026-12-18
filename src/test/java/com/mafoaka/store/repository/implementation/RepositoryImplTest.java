@@ -4,6 +4,8 @@ import static java.util.UUID.randomUUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
+import com.mafoaka.store.model.product.ProductAttribute;
+import com.mafoaka.store.model.product.Criterion;
 import com.mafoaka.store.model.Favorite;
 import com.mafoaka.store.model.cart.CartItem;
 import com.mafoaka.store.model.order.Download;
@@ -165,13 +167,15 @@ class RepositoryImplTest {
         assertSame(user, repo.save(user));
     }
 
-    @Test void productPageFiltersByCategoryDigitalFlagAndOwnerOrderedByName() {
+    @Test void productPageMatchesTheCriteriaOrderedByName() {
         var jpa = mock(JpaProductRepository.class);
         var repo = new ProductRepositoryImpl(jpa);
         Product product = Product.builder().build();
         when(jpa.findAll(any(org.springframework.data.jpa.domain.Specification.class), any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of(product)));
-        assertEquals(List.of(product), repo.findPage("Home", true, id, "50%_", true, 2, 1000));
+        var criteria = List.of(new Criterion(ProductAttribute.CATEGORY, "Home", false), new Criterion(ProductAttribute.CATEGORY, "Toys", false),
+                new Criterion(ProductAttribute.DIGITAL, "true", false), new Criterion(ProductAttribute.SELLER, id.toString(), true), new Criterion(ProductAttribute.COLOR, "#89B2C4", true));
+        assertEquals(List.of(product), repo.findPage(criteria, "50%_", true, 2, 1000));
         var pageable = org.mockito.ArgumentCaptor.forClass(org.springframework.data.domain.Pageable.class);
         var specification = org.mockito.ArgumentCaptor.forClass(org.springframework.data.jpa.domain.Specification.class);
         verify(jpa).findAll(specification.capture(), pageable.capture());
@@ -183,11 +187,18 @@ class RepositoryImplTest {
         var predicate = mock(jakarta.persistence.criteria.Predicate.class);
         when(builder.conjunction()).thenReturn(predicate);
         when(builder.and(any(jakarta.persistence.criteria.Predicate.class), any(jakarta.persistence.criteria.Predicate.class))).thenReturn(predicate);
+        when(builder.or(any(jakarta.persistence.criteria.Predicate.class), any(jakarta.persistence.criteria.Predicate.class))).thenReturn(predicate);
+        when(builder.not(any())).thenReturn(predicate);
+        when(builder.equal(any(jakarta.persistence.criteria.Expression.class), any(Object.class))).thenReturn(predicate);
+        when(builder.lower(any())).thenReturn(mock(jakarta.persistence.criteria.Expression.class));
         when(root.get(any(String.class))).thenReturn(mock(jakarta.persistence.criteria.Path.class));
         specification.getValue().toPredicate(root, mock(jakarta.persistence.criteria.CriteriaQuery.class), builder);
         verify(builder).equal(any(), eq("home"));
-        verify(builder).isTrue(any());
+        verify(builder).equal(any(), eq("toys"));
+        verify(builder).equal(any(), eq(true));
         verify(builder).equal(any(), eq(id));
+        verify(builder).equal(any(), eq("#89b2c4"));
+        verify(builder, times(2)).not(any());
         verify(builder, times(2)).like(any(), eq("%50\\%\\_%"), eq('\\'));
     }
 
@@ -214,14 +225,14 @@ class RepositoryImplTest {
         var jpa = mock(JpaProductRepository.class);
         when(jpa.findAll(any(org.springframework.data.jpa.domain.Specification.class), any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
-        assertEquals(List.of(), new ProductRepositoryImpl(jpa).findPage(null, false, null, null, true, 1, 20));
+        assertEquals(List.of(), new ProductRepositoryImpl(jpa).findPage(List.of(), null, true, 1, 20));
     }
 
     @Test void productPageKeepsOnlyListedProductsUnlessUnlistedOnesAreAsked() {
         var jpa = mock(JpaProductRepository.class);
         when(jpa.findAll(any(org.springframework.data.jpa.domain.Specification.class), any(org.springframework.data.domain.Pageable.class)))
                 .thenReturn(new org.springframework.data.domain.PageImpl<>(List.of()));
-        new ProductRepositoryImpl(jpa).findPage(null, false, null, null, false, 1, 20);
+        new ProductRepositoryImpl(jpa).findPage(List.of(), null, false, 1, 20);
         var specification = org.mockito.ArgumentCaptor.forClass(org.springframework.data.jpa.domain.Specification.class);
         verify(jpa).findAll(specification.capture(), any(org.springframework.data.domain.Pageable.class));
         var root = mock(jakarta.persistence.criteria.Root.class);

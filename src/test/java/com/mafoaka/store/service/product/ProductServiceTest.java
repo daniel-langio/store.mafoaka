@@ -1,5 +1,8 @@
 package com.mafoaka.store.service.product;
 
+import com.mafoaka.store.repository.UserRepository;
+import com.mafoaka.store.model.product.ProductAttribute;
+import com.mafoaka.store.model.product.Criterion;
 import com.mafoaka.store.service.slug.Slugs;
 import static java.util.UUID.randomUUID;
 import static org.junit.jupiter.api.Assertions.*;
@@ -37,7 +40,8 @@ class ProductServiceTest {
     private final FavoriteRepository favorites = mock(FavoriteRepository.class);
     private final ImageStore imageStore = mock(ImageStore.class);
     private final FileStore fileStore = mock(FileStore.class);
-    private final ProductService service = new ProductService(products, images, cartItems, favorites, imageStore, fileStore, new Slugs(), 30);
+    private final UserRepository users = mock(UserRepository.class);
+    private final ProductService service = new ProductService(products, images, cartItems, favorites, imageStore, fileStore, new Slugs(), users, 30);
 
     private Product product(String category) { return Product.builder().id(randomUUID()).category(category).build(); }
 
@@ -173,16 +177,19 @@ class ProductServiceTest {
         verify(products, never()).delete(any());
     }
 
-    @Test void listsAPageFilteringByCategoryOwnerAndTheDigitalFlag() {
+    private Criterion criterion(ProductAttribute attribute, String value, boolean exclude) { return new Criterion(attribute, value, exclude); }
+
+    @Test void listsAPageMatchingTheCriteriaWithTheDigitalCategoryAsTheFlagAndSellersByHandle() {
         UUID ownerId = randomUUID();
+        when(users.findByHandle("zed")).thenReturn(Optional.of(AppUser.builder().id(ownerId).build()));
+        when(users.findByHandle("nobody")).thenReturn(Optional.empty());
         List<Product> page = List.of(product("Home"));
-        when(products.findPage("Home", false, ownerId, "lamp", false, 2, 10)).thenReturn(page);
-        when(products.findPage(null, true, null, null, false, 1, 20)).thenReturn(page);
-        when(products.findPage(null, false, null, null, false, 1, 20)).thenReturn(page);
-        assertEquals(page, service.list("Home", ownerId, " lamp ", null, 2, 10));
-        assertEquals(page, service.list("Digital", null, "", null, 1, 20));
-        assertEquals(page, service.list(" ", null, " ", null, 1, 20));
-        assertEquals(page, service.list(null, null, null, null, 1, 20));
+        when(products.findPage(List.of(criterion(ProductAttribute.CATEGORY, "Home", false), criterion(ProductAttribute.SELLER, ownerId.toString(), true)), "lamp", false, 2, 10)).thenReturn(page);
+        assertEquals(page, service.list(List.of(criterion(ProductAttribute.CATEGORY, "Home", false), criterion(ProductAttribute.SELLER, "zed", true)), " lamp ", null, 2, 10));
+        when(products.findPage(List.of(criterion(ProductAttribute.DIGITAL, "true", true)), null, false, 1, 20)).thenReturn(page);
+        assertEquals(page, service.list(List.of(criterion(ProductAttribute.CATEGORY, "Digital", true)), " ", null, 1, 20));
+        when(products.findPage(List.of(criterion(ProductAttribute.SELLER, new UUID(0, 0).toString(), false)), null, false, 1, 20)).thenReturn(List.of());
+        assertEquals(List.of(), service.list(List.of(criterion(ProductAttribute.SELLER, "nobody", false)), null, null, 1, 20));
     }
 
     @Test void findsASellersProductsByNameOrCategoryWhenTheTextIsNotBlank() {
@@ -221,15 +228,17 @@ class ProductServiceTest {
     @Test void aPageIncludesUnlistedProductsOnlyForTheirSellerOrAnAdmin() {
         UUID ownerId = randomUUID();
         AppUser seller = AppUser.builder().id(ownerId).build();
+        List<Criterion> bySeller = List.of(criterion(ProductAttribute.SELLER, ownerId.toString(), false));
         List<Product> page = List.of(product("Home"));
-        when(products.findPage(null, false, ownerId, null, true, 1, 20)).thenReturn(page);
-        when(products.findPage(null, false, ownerId, null, false, 1, 20)).thenReturn(List.of());
-        assertEquals(page, service.list(null, ownerId, null, seller, 1, 20));
-        assertEquals(page, service.list(null, ownerId, null, admin(), 1, 20));
-        assertEquals(List.of(), service.list(null, ownerId, null, AppUser.builder().id(randomUUID()).build(), 1, 20));
-        assertEquals(List.of(), service.list(null, ownerId, null, null, 1, 20));
-        when(products.findPage(null, false, null, null, false, 1, 20)).thenReturn(List.of());
-        assertEquals(List.of(), service.list(null, null, null, admin(), 1, 20));
+        when(products.findPage(bySeller, null, true, 1, 20)).thenReturn(page);
+        when(products.findPage(bySeller, null, false, 1, 20)).thenReturn(List.of());
+        assertEquals(page, service.list(bySeller, null, seller, 1, 20));
+        assertEquals(page, service.list(bySeller, null, admin(), 1, 20));
+        assertEquals(List.of(), service.list(bySeller, null, AppUser.builder().id(randomUUID()).build(), 1, 20));
+        assertEquals(List.of(), service.list(bySeller, null, null, 1, 20));
+        List<Criterion> twoSellers = List.of(bySeller.get(0), criterion(ProductAttribute.SELLER, randomUUID().toString(), false));
+        when(products.findPage(twoSellers, null, false, 1, 20)).thenReturn(List.of());
+        assertEquals(List.of(), service.list(twoSellers, null, admin(), 1, 20));
     }
 
     @Test void anUnlistedProductDoesNotExistForAnyoneButItsSellerAndAdmins() {

@@ -17,6 +17,9 @@ import com.mafoaka.store.repository.CartItemRepository;
 import com.mafoaka.store.repository.FavoriteRepository;
 import com.mafoaka.store.repository.ProductImageRepository;
 import com.mafoaka.store.repository.ProductRepository;
+import com.mafoaka.store.repository.UserRepository;
+import com.mafoaka.store.model.product.Criterion;
+import com.mafoaka.store.model.product.ProductAttribute;
 import com.mafoaka.store.service.slug.Slugs;
 import java.math.RoundingMode;
 import java.time.Duration;
@@ -43,12 +46,14 @@ public class ProductService {
     private final ImageStore imageStore;
     private final FileStore fileStore;
     private final Slugs slugs;
+    private final UserRepository users;
+    private static final UUID NO_SELLER = new UUID(0, 0);
     private final int archiveDays;
 
     ProductService(ProductRepository products, ProductImageRepository images, CartItemRepository cartItems, FavoriteRepository favorites,
-                   ImageStore imageStore, FileStore fileStore, Slugs slugs, @Value("${app.archive-days:30}") int archiveDays) {
+                   ImageStore imageStore, FileStore fileStore, Slugs slugs, UserRepository users, @Value("${app.archive-days:30}") int archiveDays) {
         this.products = products; this.images = images; this.cartItems = cartItems; this.favorites = favorites; this.imageStore = imageStore; this.fileStore = fileStore;
-        this.slugs = slugs; this.archiveDays = archiveDays;
+        this.slugs = slugs; this.users = users; this.archiveDays = archiveDays;
     }
 
     /** How many days an archived product is kept before it is deleted. */
@@ -60,11 +65,32 @@ public class ProductService {
         return found.stream().filter(Product::listed).toList();
     }
 
-    /** A page of products ordered by name; the "digital" category means the digital flag and the query matches the name or the category. Unlisted products appear only to their seller or an admin, when listing that seller's products. */
-    public List<Product> list(String category, UUID ownerId, String query, AppUser viewer, int page, int pageSize) {
-        boolean digitalOnly = category != null && category.equalsIgnoreCase("digital");
-        return products.findPage(digitalOnly || category == null || category.isBlank() ? null : category, digitalOnly, ownerId, trimmedOrNull(query),
-                ownerId != null && canManage(ownerId, viewer), page, pageSize);
+    /**
+     * A page of products ordered by name matching every criterion; the query matches the name or the category.
+     * The category "digital" means the digital flag, and a seller is given by handle or id. Unlisted products appear only to
+     * their seller or an admin, when the list is that one seller's products.
+     */
+    public List<Product> list(List<Criterion> criteria, String query, AppUser viewer, int page, int pageSize) {
+        List<Criterion> resolved = criteria.stream().map(this::resolved).toList();
+        List<UUID> sellerIds = resolved.stream().filter(criterion -> criterion.attribute() == ProductAttribute.SELLER && !criterion.exclude())
+                .map(criterion -> UUID.fromString(criterion.value())).distinct().toList();
+        return products.findPage(resolved, trimmedOrNull(query), sellerIds.size() == 1 && canManage(sellerIds.get(0), viewer), page, pageSize);
+    }
+
+    private Criterion resolved(Criterion criterion) {
+        if (criterion.attribute() == ProductAttribute.CATEGORY && criterion.value().equalsIgnoreCase("digital"))
+            return new Criterion(ProductAttribute.DIGITAL, "true", criterion.exclude());
+        if (criterion.attribute() != ProductAttribute.SELLER) return criterion;
+        return new Criterion(ProductAttribute.SELLER, sellerId(criterion.value()).toString(), criterion.exclude());
+    }
+
+    /** An unknown seller is an id no product has, so the criterion matches nothing (or excludes nothing). */
+    private UUID sellerId(String handleOrId) {
+        try {
+            return UUID.fromString(handleOrId);
+        } catch (IllegalArgumentException notAnId) {
+            return users.findByHandle(handleOrId).map(AppUser::id).orElse(NO_SELLER);
+        }
     }
 
     private boolean canManage(UUID ownerId, AppUser actor) { return actor != null && (actor.admin() || actor.id().equals(ownerId)); }

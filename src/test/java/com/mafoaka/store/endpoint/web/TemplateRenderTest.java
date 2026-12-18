@@ -73,4 +73,18 @@ class TemplateRenderTest {
         assertTrue(html.contains("href=\"/u/mafoaka\""), html);
         assertTrue(html.contains("<link rel=\"canonical\" href=\"https://store.test/u/mafoaka/voiture-teleguidee\">"), html);
     }
+
+    @Test void theHomeResultsShowTheFiltersAsChipsWithTheirLinksAndTheGrid() {
+        Map<String, Object> variables = new HashMap<>();
+        variables.put("products", List.of(product));
+        variables.put("favIds", Set.of());
+        variables.put("criteria", List.of(new com.mafoaka.store.model.product.Criterion(com.mafoaka.store.model.product.ProductAttribute.SELLER, "zed", true)));
+        variables.put("chips", List.of(new FilterChip("not seller: zed", true, "", "f=seller:zed")));
+        variables.put("attributes", com.mafoaka.store.model.product.ProductAttribute.values());
+        String html = render("fragments", Set.of("homeResults"), variables);
+        assertTrue(html.contains("hx-get=\"/products?f=seller:zed\""), html);
+        assertTrue(html.contains("aria-label=\"Remove the filter not seller: zed\""), html);
+        assertTrue(html.contains("<input type=\"hidden\" name=\"f\" value=\"-seller:zed\">"), html);
+        assertTrue(html.contains("href=\"/u/mafoaka/voiture-teleguidee\""), html);
+    }
 }

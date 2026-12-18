@@ -8,6 +8,10 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
+import com.mafoaka.store.endpoint.rest.validator.product.CriteriaValidator;
+import com.mafoaka.store.endpoint.rest.mapper.CriterionMapper;
+import com.mafoaka.store.model.product.ProductAttribute;
+import com.mafoaka.store.model.product.Criterion;
 import com.mafoaka.store.endpoint.SessionCart;
 import com.mafoaka.store.endpoint.rest.validator.order.CreateOrderValidator;
 import com.mafoaka.store.exception.BadGatewayException;
@@ -36,7 +40,8 @@ class ShopControllerTest extends WebTestSupport {
     private final OrderService orders = mock(OrderService.class);
     private final FavoriteService favorites = mock(FavoriteService.class);
     private final UserService users = mock(UserService.class);
-    private final MockMvc mvc = mvc(new ShopController(products, cart, orders, favorites, users, currentUser, new SessionCart(), new CreateOrderValidator(), layout, new Paths(users, "https://store.test")));
+    private final MockMvc mvc = mvc(new ShopController(products, cart, orders, favorites, users, currentUser, new SessionCart(), new CreateOrderValidator(), layout, new Paths(users, "https://store.test"),
+            new CriteriaValidator(), new CriterionMapper()));
     private final AppUser me = AppUser.builder().id(randomUUID()).email("me@x.io").build();
 
     private Product product(UUID id) { return Product.builder().id(id).name("Zine").price(new BigDecimal("1000")).build(); }
@@ -46,10 +51,13 @@ class ShopControllerTest extends WebTestSupport {
         signIn(me);
         when(site.get()).thenReturn(SiteSettings.builder().heroProduct(true).heroProductId(heroId).build());
         when(products.findById(heroId)).thenReturn(Optional.of(product(heroId)));
-        when(products.list("Home")).thenReturn(List.of(product(randomUUID())));
+        List<Product> found = List.of(product(randomUUID()));
+        when(products.list(List.of(new Criterion(ProductAttribute.CATEGORY, "Home", false)), null, me, 1, 500)).thenReturn(found);
         when(favorites.productIds(me.id())).thenReturn(Set.of());
         mvc.perform(get("/").param("category", "Home").principal(principal)).andExpect(status().isOk()).andExpect(content().string("view:index"))
-                .andExpect(model().attributeExists("heroProduct", "products", "favIds", "site"));
+                .andExpect(model().attributeExists("heroProduct", "favIds", "site")).andExpect(model().attribute("products", found))
+                .andExpect(model().attribute("currentCategory", "Home"))
+                .andExpect(model().attribute("chips", List.of(new FilterChip("category: Home", false, "", "f=-category:Home"))));
     }
 
     @Test void homeForAGuestHasNoFavoritesAndNoHeroProductWhenTheHeroIsText() throws Exception {
@@ -89,10 +97,23 @@ class ShopControllerTest extends WebTestSupport {
         mvc.perform(get("/u/seller/gone")).andExpect(status().isNotFound());
     }
 
-    @Test void gridAnswersTheHtmxFragment() throws Exception {
+    @Test void theHtmxGridAddsTheFilterOfTheFormAndPushesTheShareableHomeUrl() throws Exception {
         signIn(me);
-        mvc.perform(get("/products").header("HX-Request", "true").param("category", "Home").principal(principal)).andExpect(content().string("view:fragments :: grid(items=${products})"));
-        verify(products).list("Home");
+        List<Criterion> criteria = List.of(new Criterion(ProductAttribute.CATEGORY, "Toys", false), new Criterion(ProductAttribute.SELLER, "zed", true));
+        mvc.perform(get("/products").header("HX-Request", "true").param("f", "category:Toys").param("fa", "seller").param("fv", " zed ").param("fx", "true").principal(principal))
+                .andExpect(content().string("view:fragments :: homeResults")).andExpect(header().string("HX-Push-Url", "/?f=category:Toys&f=-seller:zed"))
+                .andExpect(model().attribute("chips", List.of(
+                        new FilterChip("category: Toys", false, "f=-seller:zed", "f=-category:Toys&f=-seller:zed"),
+                        new FilterChip("not seller: zed", true, "f=category:Toys", "f=category:Toys&f=seller:zed"))))
+                .andExpect(model().attributeDoesNotExist("currentCategory"));
+        verify(products).list(criteria, null, me, 1, 500);
+        mvc.perform(get("/products").header("HX-Request", "true")).andExpect(header().string("HX-Push-Url", "/"));
+    }
+
+    @Test void anUnknownFilterIsABadRequestAndAReloadOfAPushedUrlLandsOnTheHomePage() throws Exception {
+        mvc.perform(get("/").param("f", "price:3")).andExpect(status().isBadRequest());
+        mvc.perform(get("/products?f=category:Toys")).andExpect(redirectedUrl("/?f=category:Toys"));
+        mvc.perform(get("/products")).andExpect(redirectedUrl("/"));
     }
 
     @Test void addPutsOneUnitInTheCartAndIgnoresADeletedProduct() throws Exception {

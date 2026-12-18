@@ -1,5 +1,6 @@
 package com.mafoaka.store.repository.implementation;
 
+import com.mafoaka.store.model.product.Criterion;
 import com.mafoaka.store.model.product.Product;
 import com.mafoaka.store.repository.ProductRepository;
 import com.mafoaka.store.repository.jpa.JpaProductRepository;
@@ -8,6 +9,7 @@ import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -29,11 +31,11 @@ class ProductRepositoryImpl implements ProductRepository {
     @Override public List<Product> findAllById(Collection<UUID> ids) { return jpa.findAllById(ids); }
 
     @Override
-    public List<Product> findPage(String category, boolean digitalOnly, UUID ownerId, String text, boolean includeUnlisted, int page, int pageSize) {
+    public List<Product> findPage(List<Criterion> criteria, String text, boolean includeUnlisted, int page, int pageSize) {
         Specification<Product> matching = (root, query, builder) -> builder.conjunction();
-        if (category != null) matching = matching.and((root, query, builder) -> builder.equal(builder.lower(root.get("category")), category.toLowerCase()));
-        if (digitalOnly) matching = matching.and((root, query, builder) -> builder.isTrue(root.get("digital")));
-        if (ownerId != null) matching = matching.and((root, query, builder) -> builder.equal(root.get("ownerId"), ownerId));
+        for (List<Criterion> alternatives : criteria.stream().filter(criterion -> !criterion.exclude()).collect(Collectors.groupingBy(Criterion::attribute)).values())
+            matching = matching.and(Specification.anyOf(alternatives.stream().map(this::equalTo).toList()));
+        for (Criterion excluded : criteria.stream().filter(Criterion::exclude).toList()) matching = matching.and(Specification.not(equalTo(excluded)));
         if (text != null) matching = matching.and(nameOrCategoryContaining(text));
         if (!includeUnlisted) matching = matching.and((root, query, builder) -> builder.isTrue(root.get("listed")));
         return jpa.findAll(matching, PageRequest.of(page - 1, Math.min(pageSize, MAX_PAGE_SIZE), Sort.by("name", "id"))).getContent();
@@ -49,6 +51,16 @@ class ProductRepositoryImpl implements ProductRepository {
     public List<Product> findByOwnerIdAndNameOrCategoryContaining(UUID ownerId, String text) {
         Specification<Product> ownedBy = (root, query, builder) -> builder.equal(root.get("ownerId"), ownerId);
         return jpa.findAll(ownedBy.and(nameOrCategoryContaining(text)), Sort.by(Sort.Direction.DESC, "id"));
+    }
+
+    private Specification<Product> equalTo(Criterion criterion) {
+        String value = criterion.value();
+        return switch (criterion.attribute()) {
+            case CATEGORY -> (root, query, builder) -> builder.equal(builder.lower(root.get("category")), value.toLowerCase());
+            case COLOR -> (root, query, builder) -> builder.equal(builder.lower(root.get("color")), value.toLowerCase());
+            case DIGITAL -> (root, query, builder) -> builder.equal(root.get("digital"), Boolean.parseBoolean(value));
+            case SELLER -> (root, query, builder) -> builder.equal(root.get("ownerId"), UUID.fromString(value));
+        };
     }
 
     private Specification<Product> nameOrCategoryContaining(String text) {
