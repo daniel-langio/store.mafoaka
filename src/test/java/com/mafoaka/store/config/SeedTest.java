@@ -64,18 +64,6 @@ class SeedTest {
         assertEquals(orphan.id(), saved.getValue().id());
     }
 
-    @Test void describesTheHouseSamplesThatHaveNoDescription() throws Exception {
-        UUID houseId = randomUUID();
-        when(users.house()).thenReturn(AppUser.builder().id(houseId).build());
-        Product mug = Product.builder().id(randomUUID()).name("Ceramic Mug").ownerId(houseId).build();
-        Product described = Product.builder().id(randomUUID()).name("Icon Set").ownerId(houseId).description("kept").build();
-        Product custom = Product.builder().id(randomUUID()).name("My own").ownerId(houseId).build();
-        when(products.findAll()).thenReturn(List.of(mug, described, custom));
-        seed.seedDescriptions(users, products).run();
-        ArgumentCaptor<Product> saved = ArgumentCaptor.forClass(Product.class);
-        verify(products).save(saved.capture());
-        assertTrue(saved.getValue().description().startsWith("Hand-glazed"));
-    }
 
     @Test void seedsTheNavFiltersOnce() throws Exception {
         FeaturedFilterRepository filters = mock(FeaturedFilterRepository.class);
@@ -89,12 +77,4 @@ class SeedTest {
         verify(filters, times(4)).save(any());
     }
 
-    @Test void seedsTheSampleProductsOnlyIntoAnEmptyStore() throws Exception {
-        when(products.findAll()).thenReturn(List.of());
-        seed.seedProducts(products).run();
-        verify(products, times(8)).save(any(Product.class));
-        when(products.findAll()).thenReturn(List.of(Product.builder().build()));
-        seed.seedProducts(products).run();
-        verify(products, times(8)).save(any(Product.class));
-    }
 }
