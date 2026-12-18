@@ -44,13 +44,26 @@ paths:
           in: query
           description: Text that the name or the category must contain, ignoring case. A blank text keeps every product.
           schema: { type: string, example: zine }
+        - name: f
+          in: query
+          description: >-
+            A filter, repeated for each one: attribute:value keeps the products whose attribute equals the value, and a leading - excludes them.
+            The attributes are category (ignoring case; Digital means the digital flag), seller (a handle or a user id), digital (true or false) and color.
+            The included values of one attribute are alternatives; everything else must match. At most 20 filters of at most 100 characters each.
+          schema: { type: array, items: { type: string }, maxItems: 20, example: ["category:Toys", "category:Home", "-seller:zed"] }
+          style: form
+          explode: true
       responses:
         '200':
           description: The products of the page.
           content:
             application/json:
               schema: { type: array, items: { $ref: '#/components/schemas/Product' } }
-        '400': { $ref: '#/components/responses/BadRequest' }
+        '400':
+          description: The page or the page size is out of range, ownerId is not a UUID, or a filter is malformed, names an unknown attribute, has an empty or too long value, gives digital another value than true or false, or there are more than 20 filters.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
     post:
       tags: [Products]
       operationId: createProduct
