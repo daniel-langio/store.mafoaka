@@ -5,6 +5,8 @@ import com.mafoaka.store.endpoint.rest.mapper.ProductActionMapper;
 import com.mafoaka.store.endpoint.rest.mapper.ProductMapper;
 import com.mafoaka.store.endpoint.rest.model.product.CreateProductActions;
 import com.mafoaka.store.endpoint.rest.validator.product.ProductActionsValidator;
+import com.mafoaka.store.endpoint.rest.validator.product.UpdateProductValidator;
+import com.mafoaka.store.endpoint.rest.model.product.UpdateProduct;
 import com.mafoaka.store.model.product.ProductActionResult;
 import com.mafoaka.store.endpoint.rest.model.product.CreateProduct;
 import com.mafoaka.store.endpoint.rest.validator.product.CreateProductValidator;
@@ -46,12 +48,15 @@ class AccountController {
     private final ProductMapper mapper;
     private final ProductActionsValidator actionsValidator;
     private final ProductActionMapper actionMapper;
+    private final UpdateProductValidator updateValidator;
     private final Layout layout;
 
     AccountController(ProductService products, UserService users, FavoriteService favorites, CurrentUser currentUser,
-                      CreateProductValidator validator, ProductMapper mapper, ProductActionsValidator actionsValidator, ProductActionMapper actionMapper, Layout layout) {
+                      CreateProductValidator validator, ProductMapper mapper, ProductActionsValidator actionsValidator, ProductActionMapper actionMapper,
+                      UpdateProductValidator updateValidator, Layout layout) {
         this.products = products; this.users = users; this.favorites = favorites; this.currentUser = currentUser;
-        this.validator = validator; this.mapper = mapper; this.actionsValidator = actionsValidator; this.actionMapper = actionMapper; this.layout = layout;
+        this.validator = validator; this.mapper = mapper; this.actionsValidator = actionsValidator; this.actionMapper = actionMapper;
+        this.updateValidator = updateValidator; this.layout = layout;
     }
 
     private static final String PRODUCT_GRID = "fragments :: userGrid(items=${items},oob=true)";
@@ -150,9 +155,9 @@ class AccountController {
     String publish(@RequestParam String name, @RequestParam String category, @RequestParam BigDecimal price,
                    @RequestParam(defaultValue = "") String delivery, @RequestParam(required = false) MultipartFile file, @RequestParam String color,
                    @RequestParam(defaultValue = "") String description, @RequestParam(required = false) List<MultipartFile> photos,
-                   @RequestParam(defaultValue = "") String sourceUrl, Model m, HttpSession s, Principal p, HttpServletResponse response) {
+                   @RequestParam(defaultValue = "") String sourceUrl, @RequestParam(defaultValue = "") String photoLinks, Model m, HttpSession s, Principal p, HttpServletResponse response) {
         AppUser me = layout.fill(m, s, p);
-        CreateProduct request = new CreateProduct(name, category, price, color, description, delivery, file, photos, sourceUrl, null);
+        CreateProduct request = new CreateProduct(name, category, price, color, description, delivery, file, photos, sourceUrl, lines(photoLinks));
         try {
             validator.validate(request);
             return "redirect:/products/" + products.publish(mapper.toDomain(request, me.id())).id();
@@ -161,7 +166,7 @@ class AccountController {
             m.addAttribute("error", e.getMessage());
             m.addAttribute("colors", validator.colors());
             m.addAttribute("name", name.trim()); m.addAttribute("category", category.trim()); m.addAttribute("price", price);
-            m.addAttribute("delivery", delivery.trim()); m.addAttribute("description", description.trim()); m.addAttribute("sourceUrl", sourceUrl.trim());
+            m.addAttribute("delivery", delivery.trim()); m.addAttribute("description", description.trim()); m.addAttribute("sourceUrl", sourceUrl.trim()); m.addAttribute("photoLinks", photoLinks.trim());
             return "sell";
         }
     }
@@ -179,6 +184,65 @@ class AccountController {
         productsModel(owner(ownerId), me, userPath, q, m);
         m.addAttribute("error", error);
         return PRODUCT_GRID;
+    }
+
+    private List<String> lines(String text) { return text.lines().map(String::trim).filter(line -> !line.isEmpty()).toList(); }
+
+    @GetMapping("/products/{id}/edit")
+    String editForm(@PathVariable UUID id, Model m, HttpSession s, Principal p) {
+        layout.fill(m, s, p);
+        Product product = products.getForChange(id, currentUser.require(p));
+        editModel(product, m);
+        m.addAttribute("name", product.name()); m.addAttribute("category", product.category()); m.addAttribute("price", product.price());
+        m.addAttribute("description", product.description()); m.addAttribute("sourceUrl", product.sourceUrl()); m.addAttribute("color", product.color());
+        return "product-edit";
+    }
+
+    private void editModel(Product product, Model m) {
+        m.addAttribute("product", product);
+        m.addAttribute("images", products.gallery(product));
+        m.addAttribute("colors", validator.colors());
+    }
+
+    /** Saves the fields, then adds the new uploads and links; the links are checked before anything changes. */
+    @PostMapping("/products/{id}/edit")
+    String edit(@PathVariable UUID id, @RequestParam(defaultValue = "") String name, @RequestParam(defaultValue = "") String category, @RequestParam(required = false) BigDecimal price,
+                @RequestParam(defaultValue = "") String description, @RequestParam(defaultValue = "") String color, @RequestParam(defaultValue = "") String sourceUrl,
+                @RequestParam(required = false) List<MultipartFile> photos, @RequestParam(defaultValue = "") String photoLinks,
+                Model m, HttpSession s, Principal p, HttpServletResponse response) {
+        layout.fill(m, s, p);
+        AppUser me = currentUser.require(p);
+        Product product = products.getForChange(id, me);
+        UpdateProduct change = new UpdateProduct(name, category, price, description, color, sourceUrl);
+        try {
+            updateValidator.validate(change);
+            if (price == null) throw new BadRequestException("Price must be between 300 and 100 000 000 Ar.");
+            lines(photoLinks).forEach(validator::validateImageLink);
+            products.update(id, mapper.toDomain(change), me);
+            if (photos != null) photos.stream().filter(photo -> !photo.isEmpty()).forEach(photo -> products.addPhoto(id, mapper.toDomain(photo), me));
+            lines(photoLinks).forEach(link -> products.addPhotoLink(id, link, me));
+            return "redirect:/products/" + id;
+        } catch (BadRequestException | BadGatewayException e) {
+            response.setStatus(e.status().value());
+            editModel(products.getForChange(id, me), m);
+            m.addAttribute("error", e.getMessage());
+            m.addAttribute("name", name.trim()); m.addAttribute("category", category.trim()); m.addAttribute("price", price);
+            m.addAttribute("description", description.trim()); m.addAttribute("sourceUrl", sourceUrl.trim()); m.addAttribute("color", color);
+            m.addAttribute("photoLinks", photoLinks.trim());
+            return "product-edit";
+        }
+    }
+
+    @PostMapping("/products/{id}/photos/{imageId}/delete")
+    String removePhoto(@PathVariable UUID id, @PathVariable UUID imageId, Principal p) {
+        products.removePhoto(id, imageId, currentUser.require(p));
+        return "redirect:/products/" + id + "/edit";
+    }
+
+    @PostMapping("/products/{id}/photos/{imageId}/cover")
+    String setCover(@PathVariable UUID id, @PathVariable UUID imageId, Principal p) {
+        products.setCover(id, imageId, currentUser.require(p));
+        return "redirect:/products/" + id + "/edit";
     }
 
     @PostMapping("/products/{id}/delete")

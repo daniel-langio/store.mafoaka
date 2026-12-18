@@ -61,7 +61,12 @@ class ShopControllerTest extends WebTestSupport {
         Product product = product(id).toBuilder().ownerId(ownerId).build();
         when(products.get(id, null)).thenReturn(product);
         when(users.findById(ownerId)).thenReturn(Optional.of(AppUser.builder().displayName("Seller").build()));
-        mvc.perform(get("/products/" + id)).andExpect(content().string("view:product")).andExpect(model().attributeExists("seller", "images", "similar"));
+        mvc.perform(get("/products/" + id)).andExpect(content().string("view:product")).andExpect(model().attributeExists("seller", "images", "similar"))
+                .andExpect(model().attribute("canEdit", false));
+        AppUser seller = AppUser.builder().id(ownerId).email("me@x.io").build();
+        when(currentUser.find(principal)).thenReturn(Optional.of(seller));
+        when(products.get(id, seller)).thenReturn(product);
+        mvc.perform(get("/products/" + id).principal(principal)).andExpect(model().attribute("canEdit", true));
     }
 
     @Test void detailOfAProductWithoutSellerAndOfAnUnknownProduct() throws Exception {

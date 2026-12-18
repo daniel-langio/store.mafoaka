@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{layout :: head('Edit product — MAFOAKA')}"></head>
+<body>
+<div th:replace="~{layout :: header}"></div>
+<main id="main" class="page narrow">
+  <h1>Edit product</h1>
+  <p><a th:href="@{/products/{id}(id=${product.id})}" th:text="'Back to ' + ${product.name}">Back to the product</a></p>
+  <p class="err" role="alert" th:if="${error}" th:text="${error}"></p>
+  <p class="err" role="alert" th:if="${param.toolarge}">Upload too large (photos max 5 MB each, 32 MB in total).</p>
+  <section class="section" aria-labelledby="photos-heading">
+    <h2 id="photos-heading">PHOTOS</h2>
+    <p class="muted" th:if="${images.isEmpty()}">No photo yet: the card shows the color.</p>
+    <ul class="photos" th:unless="${images.isEmpty()}">
+      <li th:each="im, st : ${images}">
+        <div class="frame" th:style="'background:' + ${product.color}"><img th:src="${im.thumbUrl}" th:alt="'Photo ' + ${st.count} + ' of ' + ${product.name}" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true"></div>
+        <p class="hint" th:text="${st.first} ? 'COVER' : (${im.external} ? 'LINK' : 'UPLOAD')">COVER</p>
+        <form th:if="${im.id != null and !st.first}" th:action="@{/products/{id}/photos/{imageId}/cover(id=${product.id},imageId=${im.id})}" method="post"><button class="btn">MAKE COVER</button></form>
+        <form th:if="${im.id != null}" th:action="@{/products/{id}/photos/{imageId}/delete(id=${product.id},imageId=${im.id})}" method="post" th:attr="data-confirm='Remove photo ' + ${st.count} + '? An uploaded photo cannot be recovered.'"><button class="btn danger">REMOVE</button></form>
+      </li>
+    </ul>
+  </section>
+  <form class="form" th:action="@{/products/{id}/edit(id=${product.id})}" method="post" enctype="multipart/form-data" data-unsaved>
+    <div class="field"><label for="name">Name</label><input id="name" name="name" maxlength="120" aria-describedby="name-hint" required th:value="${name}"><small class="hint" id="name-hint">Up to 120 characters.</small></div>
+    <div class="field"><label for="category">Category</label><input id="category" name="category" list="cats" maxlength="40" aria-describedby="category-hint" required th:value="${category}"><small class="hint" id="category-hint">Up to 40 characters.</small></div>
+    <datalist id="cats"><option th:each="f : ${featuredFilters}" th:value="${f.category}"></option></datalist>
+    <div class="field"><label for="price">Price (Ar)</label><input id="price" name="price" type="number" inputmode="numeric" step="1" min="300" max="100000000" aria-describedby="price-hint" required th:value="${price}"><small class="hint" id="price-hint">Between 300 and 100 000 000 Ar.</small></div>
+    <div class="field"><label for="description">Description (optional)</label><textarea id="description" name="description" rows="5" maxlength="2000" aria-describedby="description-hint" th:text="${description}"></textarea><small class="hint" id="description-hint">Up to 2000 characters.</small></div>
+    <div class="field"><label for="sourceUrl">Source (optional)</label><input id="sourceUrl" name="sourceUrl" type="url" inputmode="url" maxlength="2048" aria-describedby="sourceUrl-hint" th:value="${sourceUrl}"><small class="hint" id="sourceUrl-hint">Where the product comes from, starting with https://.</small></div>
+    <div class="field"><label for="photos">Add photos (optional)</label><input id="photos" type="file" name="photos" accept="image/jpeg,image/png" multiple aria-describedby="photos-hint"><small class="hint" id="photos-hint">JPEG or PNG, 5 MB each, 6 photos in all.</small></div>
+    <div class="field"><label for="photoLinks">Add image links (optional)</label><textarea id="photoLinks" name="photoLinks" rows="3" inputmode="url" aria-describedby="photoLinks-hint" th:text="${photoLinks}"></textarea><small class="hint" id="photoLinks-hint">One https link per line. The image is not copied: a link that expires (Facebook links do after some weeks) stops showing, an upload stays.</small></div>
+    <fieldset class="swatches"><legend>Cover color</legend>
+      <label th:each="c, st : ${colors}"><input type="radio" name="color" th:value="${c}" th:attr="aria-label='Color ' + ${st.count}" th:checked="${c == color}"><span th:style="'background:' + ${c}"></span></label>
+    </fieldset>
+    <button class="btn solid">SAVE CHANGES</button>
+  </form>
+</main>
+<aside th:replace="~{layout :: drawer}"></aside>
+<footer th:replace="~{layout :: footer}"></footer>
+</body>
+</html>

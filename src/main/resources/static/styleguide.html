@@ -131,6 +131,15 @@
 <details class="menu"><summary class="btn inline">ACTIONS</summary><div class="menu-list"><button class="btn">UNLIST</button><button class="btn">RELIST</button><button class="btn danger">DELETE</button></div></details></form>
 <p class="hint">An unlisted product shows the text label UNLISTED and RELIST; DELETE is inside the native details menu and asks first. Select mode adds a checkbox with a visible label to each card and this toolbar; the actions apply to the checked products.</p>
 
+<h2>PRODUCT PHOTO FROM A LINK</h2>
+<div class="grid"><article class="card"><a class="img" href="#" tabindex="-1" aria-hidden="true" style="background:var(--c-sage)"><img src="https://invalid.example/expired.jpg" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.hidden=true"><span aria-hidden="true">M</span></a>
+<div class="meta"><a href="#">EXPIRED LINK</a><span>12 000 Ar</span></div></article></div>
+<p class="hint">An image link that fails to load hides itself and leaves the color swatch. Links expire (Facebook <code>oe=</code>); uploads stay.</p>
+
+<h2>PRODUCT EDITOR PHOTOS</h2>
+<div class="demo"><ul class="photos"><li><div class="frame" style="background:var(--c-sky)"></div><p class="hint">COVER</p><form onsubmit="return false"><button class="btn danger">REMOVE</button></form></li>
+<li><div class="frame" style="background:var(--c-sky)"></div><p class="hint">LINK</p><form onsubmit="return false"><button class="btn">MAKE COVER</button></form><form onsubmit="return false"><button class="btn danger">REMOVE</button></form></li></ul></div>
+
 <h2>PRODUCT SOURCE</h2>
 <div class="demo"><ul class="facts"><li>Category: <a href="#">Home</a></li><li><a href="https://www.facebook.com/ateliervola/posts/1001" rel="nofollow noopener noreferrer">Source</a></li><li>Sold by: <a href="#">MAFOAKA</a></li></ul>
 <p class="hint">Only when the product has a source URL; same tab, <code>rel="nofollow noopener noreferrer"</code>.</p></div>

@@ -65,4 +65,17 @@ class ProductManageTemplatesTest {
         assertTrue(sell.contains("<label for=\"sourceUrl\">Source (optional)</label><input id=\"sourceUrl\" name=\"sourceUrl\" type=\"url\""));
         assertTrue(sell.contains("aria-describedby=\"sourceUrl-hint\""));
     }
+
+    @Test void anImageLinkFallsBackToTheColorWhenItFailsAndTheEditorIsReachable() throws IOException {
+        String fragments = resource("templates/fragments.html"), product = resource("templates/product.html"), edit = resource("templates/product-edit.html");
+        assertTrue(fragments.contains("<img th:if=\"${p.thumbUrl != null}\" th:src=\"${p.thumbUrl}\" alt=\"\" loading=\"lazy\" referrerpolicy=\"no-referrer\" onerror=\"this.hidden=true\">"));
+        assertTrue(product.contains("<div class=\"pimg stage\" th:style=\"'background:' + ${product.color}\">"));
+        assertTrue(product.contains("th:alt=\"${product.name}\" referrerpolicy=\"no-referrer\" onerror=\"this.hidden=true\""));
+        assertTrue(product.contains("<p th:if=\"${canEdit}\"><a class=\"btn inline\" th:href=\"@{/products/{id}/edit(id=${product.id})}\">EDIT</a></p>"));
+        assertTrue(fragments.contains("<a class=\"btn\" th:href=\"@{/products/{id}/edit(id=${p.id})}\">EDIT</a>"));
+        assertTrue(edit.contains("<label for=\"photoLinks\">Add image links (optional)</label>"));
+        assertTrue(edit.contains("referrerpolicy=\"no-referrer\" onerror=\"this.hidden=true\""));
+        assertTrue(edit.contains("MAKE COVER") && edit.contains("REMOVE"));
+        assertTrue(resource("templates/sell.html").contains("<label for=\"photoLinks\">Image links (optional)</label>"));
+    }
 }

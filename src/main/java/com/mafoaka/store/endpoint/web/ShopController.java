@@ -82,6 +82,7 @@ class ShopController {
         m.addAttribute("seller", product.ownerId() == null ? null : users.findById(product.ownerId()).orElse(null));
         m.addAttribute("similar", products.similar(product));
         m.addAttribute("favIds", favoriteIds(me));
+        m.addAttribute("canEdit", me != null && (me.admin() || me.id().equals(product.ownerId())));
         return "product";
     }
 

@@ -159,6 +159,9 @@ public class ProductService {
         return syncCover(product, renumber(gallery));
     }
 
+    /** The product its seller or an admin is about to change. */
+    public Product getForChange(UUID productId, AppUser actor) { return manageable(productId, actor, "change"); }
+
     /** Changes the fields that are set; the seller or an admin may. */
     public Product update(UUID productId, ProductChange change, AppUser actor) {
         return change(productId, actor, "change", product -> product.toBuilder()

@@ -37,7 +37,7 @@ States: hover, `:focus-visible`, `:active`, `:disabled`, and `.htmx-request` (di
 - All cards of a row have the same size: the image keeps its 4:5 ratio whatever the photo, the name is cut at two lines (it always takes two lines of height), and the actions sit at the bottom of the card.
 - The price is on its own line under the name, in Ariary with a space as thousands separator.
 - "DIGITAL" tag top left; favorite button top right, `aria-pressed` reflects its state, 44px.
-- One "ADD TO CART" per card (not on an unlisted product). The owner and the admin see UNLIST (RELIST on an unlisted product, which also carries the text label "UNLISTED"; RESTORE on an archived one, labelled "ARCHIVED, deleted on <date>") and a MORE menu with ARCHIVE and DELETE; DELETE is one click further, inside it. An archived product is hidden like an unlisted one and deleted once its archive time (30 days by default) is over.
+- One "ADD TO CART" per card (not on an unlisted product). The owner and the admin see UNLIST (RELIST on an unlisted product, which also carries the text label "UNLISTED"; RESTORE on an archived one, labelled "ARCHIVED, deleted on <date>") and a MORE menu with EDIT, ARCHIVE and DELETE; DELETE is one click further, inside it. An archived product is hidden like an unlisted one and deleted once its archive time (30 days by default) is over.
 
 ## Pager
 
@@ -45,6 +45,12 @@ States: hover, `:focus-visible`, `:active`, `:disabled`, and `.htmx-request` (di
 - PREVIOUS and NEXT are links (`rel="prev"`, `rel="next"`, `.btn.inline`, 44px), absent on the first and the last page. The current page is the text "Page N of M" with `aria-current="page"`.
 - Without JavaScript the links are plain `GET`s of `?page=N` (and `pageSize`), keeping the search `q`. With htmx the same links carry `hx-get`, `hx-target="#grid"` and `hx-push-url="true"` and swap the grid, its count and its pager in place.
 - A new search goes back to page 1. A page below 1 or above the last, and a page size outside 1 to 500, are clamped, never an error. The result count is the total of the result, not of the page.
+
+## Product photo
+
+- A photo is an upload or an image link. A link is shown as is with a plain `<img>`: `loading="lazy"`, `referrerpolicy="no-referrer"`, and `onerror="this.hidden=true"` so that a dead link reveals the product's color swatch behind it (the frame always has the product color as its background) and never breaks the card or the page.
+- `alt` follows the image rules: `""` on a card (the name link names it), the product name on the product page.
+- Links expire: a Facebook CDN link carries an `oe=` expiry and dies after some weeks. An upload is the durable option; the forms say so in the hint.
 
 ## Menu
 

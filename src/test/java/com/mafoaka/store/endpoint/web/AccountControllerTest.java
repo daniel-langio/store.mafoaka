@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.mafoaka.store.endpoint.rest.mapper.ProductActionMapper;
 import com.mafoaka.store.endpoint.rest.mapper.ProductMapper;
 import com.mafoaka.store.endpoint.rest.validator.product.ProductActionsValidator;
+import com.mafoaka.store.endpoint.rest.validator.product.UpdateProductValidator;
 import com.mafoaka.store.endpoint.rest.validator.product.CreateProductValidator;
 import com.mafoaka.store.exception.BadGatewayException;
 import com.mafoaka.store.exception.NotFoundException;
@@ -25,6 +26,7 @@ import com.mafoaka.store.service.FavoriteService;
 import com.mafoaka.store.service.product.ProductService;
 import com.mafoaka.store.service.user.UserService;
 import org.mockito.ArgumentCaptor;
+import java.math.BigDecimal;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -37,7 +39,7 @@ class AccountControllerTest extends WebTestSupport {
     private final ProductService products = mock(ProductService.class);
     private final UserService users = mock(UserService.class);
     private final FavoriteService favorites = mock(FavoriteService.class);
-    private final MockMvc mvc = mvc(new AccountController(products, users, favorites, currentUser, new CreateProductValidator(), new ProductMapper(), new ProductActionsValidator(), new ProductActionMapper(), layout));
+    private final MockMvc mvc = mvc(new AccountController(products, users, favorites, currentUser, new CreateProductValidator(), new ProductMapper(), new ProductActionsValidator(), new ProductActionMapper(), new UpdateProductValidator(new CreateProductValidator()), layout));
     private final AppUser me = AppUser.builder().id(randomUUID()).email("me@x.io").build();
 
     @Test void profileListsMyProductsAndMyFavorites() throws Exception {
@@ -199,5 +201,81 @@ class AccountControllerTest extends WebTestSupport {
         signIn(me);
         mvc.perform(post("/products/" + id + "/delete").principal(principal)).andExpect(redirectedUrl("/profile"));
         verify(products).delete(id, me);
+    }
+
+    @Test void theSellerOpensTheEditorFilledWithTheProductAndItsPhotos() throws Exception {
+        signIn(me);
+        UUID id = randomUUID();
+        Product product = Product.builder().id(id).ownerId(me.id()).name("Chair").category("Home").price(new BigDecimal("45000")).color("#89b2c4").sourceUrl("https://a.example/1").build();
+        List<com.mafoaka.store.model.product.ProductImage> photos = List.of(com.mafoaka.store.model.product.ProductImage.builder().id(randomUUID()).externalUrl("https://x.example/a.jpg").build());
+        when(products.getForChange(id, me)).thenReturn(product);
+        when(products.gallery(product)).thenReturn(photos);
+        mvc.perform(get("/products/" + id + "/edit").principal(principal)).andExpect(status().isOk()).andExpect(content().string("view:product-edit"))
+                .andExpect(model().attribute("images", photos)).andExpect(model().attribute("name", "Chair")).andExpect(model().attribute("color", "#89b2c4"))
+                .andExpect(model().attribute("sourceUrl", "https://a.example/1"));
+    }
+
+    @Test void someoneWhoIsNotTheSellerCannotOpenOrSaveTheEditor() throws Exception {
+        signIn(me);
+        UUID id = randomUUID();
+        when(products.getForChange(id, me)).thenThrow(new ForbiddenException("Only the seller or an admin can change this product."));
+        mvc.perform(get("/products/" + id + "/edit").principal(principal)).andExpect(status().isForbidden());
+        mvc.perform(multipart("/products/" + id + "/edit").param("name", "X").param("category", "Home").param("price", "500").param("color", "#89b2c4").principal(principal))
+                .andExpect(status().isForbidden());
+        verify(products, never()).update(any(), any(), any());
+    }
+
+    @Test void savingTheEditorChangesTheFieldsAndAddsTheUploadsAndTheLinks() throws Exception {
+        signIn(me);
+        UUID id = randomUUID();
+        when(products.getForChange(id, me)).thenReturn(Product.builder().id(id).ownerId(me.id()).build());
+        mvc.perform(multipart("/products/" + id + "/edit").file(new MockMultipartFile("photos", "a.png", "image/png", new byte[]{1}))
+                .param("name", " Stool ").param("category", "Home").param("price", "2500").param("color", "#284c60").param("description", "Pine").param("sourceUrl", "")
+                .param("photoLinks", "https://x.example/a.jpg\n\n https://x.example/b.jpg ").principal(principal))
+                .andExpect(redirectedUrl("/products/" + id));
+        ArgumentCaptor<com.mafoaka.store.model.product.ProductChange> change = ArgumentCaptor.forClass(com.mafoaka.store.model.product.ProductChange.class);
+        verify(products).update(eq(id), change.capture(), eq(me));
+        assertEquals(new com.mafoaka.store.model.product.ProductChange("Stool", "Home", new BigDecimal("2500"), "Pine", "#284c60", ""), change.getValue());
+        verify(products).addPhoto(eq(id), any(com.mafoaka.store.model.product.Upload.class), eq(me));
+        verify(products).addPhotoLink(id, "https://x.example/a.jpg", me);
+        verify(products).addPhotoLink(id, "https://x.example/b.jpg", me);
+    }
+
+    @Test void anInvalidEditKeepsTheValuesAndChangesNothing() throws Exception {
+        signIn(me);
+        UUID id = randomUUID();
+        Product product = Product.builder().id(id).ownerId(me.id()).build();
+        when(products.getForChange(id, me)).thenReturn(product);
+        mvc.perform(multipart("/products/" + id + "/edit").param("name", "Stool").param("category", "Home").param("price", "2500").param("color", "#284c60")
+                .param("photoLinks", "http://x.example/a.jpg").principal(principal))
+                .andExpect(status().isBadRequest()).andExpect(content().string("view:product-edit"))
+                .andExpect(model().attribute("error", "An image link must be an absolute https URL of at most 2048 characters.")).andExpect(model().attribute("photoLinks", "http://x.example/a.jpg"))
+                .andExpect(model().attribute("name", "Stool"));
+        mvc.perform(multipart("/products/" + id + "/edit").param("name", "Stool").param("category", "Home").param("color", "#284c60").principal(principal))
+                .andExpect(status().isBadRequest()).andExpect(model().attribute("error", "Price must be between 300 and 100 000 000 Ar."));
+        verify(products, never()).update(any(), any(), any());
+        verify(products, never()).addPhotoLink(any(), any(), any());
+    }
+
+    @Test void aPhotoIsRemovedOrMadeTheCoverFromTheEditor() throws Exception {
+        signIn(me);
+        UUID id = randomUUID(), imageId = randomUUID();
+        mvc.perform(post("/products/" + id + "/photos/" + imageId + "/delete").principal(principal)).andExpect(redirectedUrl("/products/" + id + "/edit"));
+        verify(products).removePhoto(id, imageId, me);
+        mvc.perform(post("/products/" + id + "/photos/" + imageId + "/cover").principal(principal)).andExpect(redirectedUrl("/products/" + id + "/edit"));
+        verify(products).setCover(id, imageId, me);
+        UUID other = randomUUID();
+        when(products.removePhoto(id, other, me)).thenThrow(new ForbiddenException("Only the seller or an admin can remove photos from this product."));
+        mvc.perform(post("/products/" + id + "/photos/" + other + "/delete").principal(principal)).andExpect(status().isForbidden());
+    }
+
+    @Test void theSellFormTakesImageLinksOnePerLine() throws Exception {
+        signIn(me);
+        when(products.publish(any(ProductDraft.class))).thenReturn(Product.builder().id(randomUUID()).build());
+        mvc.perform(multipart("/products").file(new MockMultipartFile("file", "z.zip", "application/zip", new byte[]{1}))
+                .param("name", "Zine").param("category", "Print").param("price", "500").param("color", "#89b2c4").param("photoLinks", " https://x.example/a.jpg \n").principal(principal));
+        ArgumentCaptor<ProductDraft> draft = ArgumentCaptor.forClass(ProductDraft.class);
+        verify(products).publish(draft.capture());
+        assertEquals(List.of("https://x.example/a.jpg"), draft.getValue().photoLinks());
     }
 }

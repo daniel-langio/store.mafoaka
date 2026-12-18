@@ -43,8 +43,8 @@ class SecurityConfig {
                 .ignoringRequestMatchers((RequestMatcher) bearerKeyFilter::carriesBearerKey)) // a bearer key that is wrong is answered 401 by the filter before anything runs
             .authorizeHttpRequests(a -> a
                 .requestMatchers("/admin/**").hasRole("ADMIN")
-                .requestMatchers(HttpMethod.GET, "/profile", "/products/new", "/articles/new", "/articles/*/edit").authenticated()
-                .requestMatchers(HttpMethod.POST, "/products", "/products/*/delete", "/favorites/*", "/articles", "/articles/*", "/articles/*/unpublish").authenticated()
+                .requestMatchers(HttpMethod.GET, "/profile", "/products/new", "/articles/new", "/articles/*/edit", "/products/*/edit").authenticated()
+                .requestMatchers(HttpMethod.POST, "/products", "/products/*/delete", "/favorites/*", "/articles", "/articles/*", "/articles/*/unpublish", "/products/*/edit", "/products/*/photos/*/delete", "/products/*/photos/*/cover").authenticated()
                 .anyRequest().permitAll())
             .formLogin(f -> f.loginPage("/login").usernameParameter("email").successHandler(successHandler)
                 .failureHandler((req, res, ex) -> res.sendRedirect(loginRedirect.failureUrlFor(req))).permitAll())

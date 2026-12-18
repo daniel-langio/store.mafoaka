@@ -26,6 +26,10 @@ Route: `/users/{id}` and `/profile` (the signed-in user's own page).
 - **The query is cleared on a switch**: the new tab shows its whole list and an empty field, so the field never disagrees with the grid; a pending instant filter dies with the replaced form. Focus stays on the activated tab link, only its `aria-current` moves (`site.js`, after the panel swap). A failed request shows the request failure toast. A history restore request gets the full page, and without JavaScript the links are plain GETs of `?tab=`.
 - **Back to the store:** `ALL` in the navigation.
 
+## Product editor
+
+`/products/{id}/edit`, for the seller and the admin (anyone else gets the 403 page), reached from EDIT in the card menu and on the product page. One narrow column: the photos first (a grid of frames labelled COVER, LINK or UPLOAD, each with MAKE COVER and REMOVE, the removal confirmed), then the form with the fields of the sell form, "Add photos" (uploads) and "Add image links" (one https link per line), 6 photos in all, and SAVE CHANGES. The links are checked before anything changes; an error keeps the values and answers 400.
+
 ## Product source
 
 A product may keep the URL it comes from (`sourceUrl`). The product page then shows a plain "Source" link in its facts list, with `rel="nofollow noopener noreferrer"`, opening in a new tab (`target="_blank"`, announced to screen readers as "opens in a new tab") since it leaves the store; nothing is shown when there is none. The sell form has an optional "Source" field (`type="url"`, hint below).
