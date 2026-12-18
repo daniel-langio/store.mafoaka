@@ -18,6 +18,7 @@ class _Collector(HTMLParser):
         self.images = []
         self.json_ld = []
         self.title = ""
+        self.oembed_title = ""
         self._in_title = False
         self._in_ld = False
         self._ld = []
@@ -31,6 +32,8 @@ class _Collector(HTMLParser):
                 if key == "og:image":
                     self.images.append(content)
                 self.meta.setdefault(key, content)
+        elif tag == "link" and attrs.get("rel") == "alternate" and "oembed" in (attrs.get("href") or ""):
+            self.oembed_title = self.oembed_title or attrs.get("title") or ""
         elif tag == "title":
             self._in_title = True
         elif tag == "script" and attrs.get("type") == "application/ld+json":
@@ -82,7 +85,8 @@ def parse_post(html, source_url):
     for item in _ld_objects(collector.json_ld):
         text = text or item.get("articleBody") or item.get("description") or item.get("text") or ""
         images += _ld_images(item.get("image"))
-    text = (text or collector.meta.get("og:description") or collector.meta.get("description") or "").strip()
+    # a reel cuts og:description to its first line; its oEmbed link carries the whole caption
+    text = (text or max(collector.meta.get("og:description") or "", collector.meta.get("description") or "", collector.oembed_title, key=len)).strip()
     if not text:
         return None
     url = collector.meta.get("og:url") or source_url

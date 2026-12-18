@@ -28,7 +28,7 @@ class FetchTest(unittest.TestCase):
         return Fetcher("test-agent", 5, sleep=(sleeps.append if sleeps is not None else lambda s: None), clock=clock or (lambda: 0.0))
 
     def test_waits_between_two_requests_and_sends_its_user_agent(self):
-        sleeps, times = [], iter([0.0, 0.0, 1.0, 1.0])
+        sleeps, times = [], iter([0.0, 1.0, 1.0])
         fetcher = self.fetcher(sleeps, lambda: next(times))
         with mock.patch("urllib.request.urlopen", side_effect=lambda request, timeout: FakeResponse(b"<html></html>")) as opened:
             fetcher.page("https://www.facebook.com/a")

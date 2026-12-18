@@ -24,6 +24,10 @@ class ParseTest(unittest.TestCase):
         self.assertEqual("Panier en raphia", post.title)
         self.assertEqual(2, len(post.image_urls))
 
+    def test_reads_the_whole_caption_of_a_reel_from_its_oembed_link(self):
+        post = parse_post(fixture("reel_oembed.html"), "https://www.facebook.com/share/r/1")
+        self.assertEqual("VOITURE ACROBATIQUE – RC STUNT CAR\n\nPrix : 48 000 Ar / unité", post.text)
+
     def test_a_page_without_text_gives_nothing(self):
         self.assertIsNone(parse_post(fixture("empty_shell.html"), "https://www.facebook.com/x"))
 
