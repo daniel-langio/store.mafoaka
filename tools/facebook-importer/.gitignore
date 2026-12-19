@@ -1,2 +1,6 @@
 imported.json
 __pycache__/
+data/
+.venv/
+venv/
+*.pyc

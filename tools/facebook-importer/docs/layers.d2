@@ -1,0 +1,21 @@
+direction: right
+
+fb: Facebook {shape: cloud}
+chrome: "Your Chrome\n(logged in, CDP :9222)"
+store: "MAFOAKA store\n/v1 API" {shape: cloud}
+
+scrape: "scrape\nbrowser.py | public.py\nraw text, never cleaned"
+posts: posts.jsonl {shape: page}
+format: "format\nclean, price, name, category\npure, stdlib only"
+products: products.jsonl {shape: page}
+skipped: "skipped.jsonl\n(url, reason)" {shape: page}
+submit: "submit\nde-duplicate, POST product,\nupload or link photos"
+
+chrome -> scrape: "browser source"
+fb -> scrape: "public source (logged out)"
+scrape -> posts: RawPost
+posts -> format
+format -> products: ProductDraft
+format -> skipped: Skipped
+products -> submit
+submit -> store: "POST /v1/products\nPOST /v1/products/{id}/images"

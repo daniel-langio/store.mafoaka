@@ -1,115 +1,110 @@
 import io
 import json
+import os
 import pathlib
+import shutil
 import tempfile
 import unittest
 
-from fbimport.cli import _urls, run
-from fbimport.fetch import Blocked
-from fbimport.store import StoreError
+from fbimport import cli
+from fbimport.errors import Blocked
+from fbimport.scrape.model import RawPost
 
 FIXTURES = pathlib.Path(__file__).parent / "fixtures"
-POST = "https://www.facebook.com/ateliervola/posts/1001"
 
 
-class Args:
-    def __init__(self, urls, state, dry_run=False, no_remote_dedupe=False):
-        self.urls, self.state, self.dry_run, self.no_remote_dedupe = urls, state, dry_run, no_remote_dedupe
-        self.delay, self.category = 5.0, "Imported"
+class FakeScraper:
+    def __init__(self, error=None):
+        self.error = error
 
-
-class FakeFetcher:
-    def __init__(self, pages):
-        self.pages, self.fetched = pages, []
-
-    def page(self, url):
-        self.fetched.append(url)
-        page = self.pages[url]
-        if isinstance(page, Exception):
-            raise page
-        return page
-
-    def image(self, url):
-        return (b"img", "image/jpeg")
+    def scrape(self, sources):
+        if self.error:
+            raise self.error
+        yield RawPost("https://www.facebook.com/g/posts/1", "Chaise en chêne\nPrix 45 000 Ar", ("https://i/1.jpg",), "public", "2026-11-23T10:00:00Z")
 
 
 class FakeStore:
-    def __init__(self, sources=()):
-        self.sources, self.created, self.images = set(sources), [], []
+    def __init__(self):
+        self.created = []
 
     def imported_sources(self):
-        return self.sources
+        return set()
 
-    def create_product(self, draft):
+    def create_product(self, draft, image_links=False):
         self.created.append(draft)
         return "id-1"
 
-    def add_image(self, product_id, data, content_type):
-        self.images.append((product_id, content_type))
+    def add_image(self, *args):
+        pass
+
+
+class FakeDownloader:
+    def download(self, url):
+        return (b"img", "image/jpeg")
 
 
 class CliTest(unittest.TestCase):
     def setUp(self):
-        self.state = str(pathlib.Path(tempfile.mkdtemp()) / "imported.json")
+        self.folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, self.folder)
         self.out = io.StringIO()
-        self.page = (FIXTURES / "post_og.html").read_text(encoding="utf-8")
-        self.env = {"STORE_URL": "https://store.example", "STORE_API_KEY": "key"}
+        self.run_original = cli.run
 
-    def test_a_dry_run_prints_the_product_and_creates_nothing(self):
-        store = FakeStore()
-        code = run(Args([POST], self.state, dry_run=True), {}, FakeFetcher({POST: self.page}), store, self.out)
-        self.assertEqual(0, code)
-        sent = json.loads(self.out.getvalue().split("\ndone")[0])
-        self.assertEqual(145000, sent["product"]["price"])
-        self.assertEqual(2, len(sent["images"]))
-        self.assertEqual([], store.created)
+    def tearDown(self):
+        cli.run = self.run_original
 
-    def test_creates_the_product_with_its_images_and_remembers_the_post(self):
-        store = FakeStore()
-        self.assertEqual(0, run(Args([POST], self.state), self.env, FakeFetcher({POST: self.page}), store, self.out))
-        self.assertEqual(1, len(store.created))
-        self.assertEqual([("id-1", "image/jpeg")] * 2, store.images)
-        self.assertEqual([POST], json.loads(pathlib.Path(self.state).read_text()))
-        again = FakeFetcher({POST: self.page})
-        run(Args([POST], self.state), self.env, again, FakeStore(), self.out)
-        self.assertEqual([], again.fetched)
+    def args(self, argv):
+        captured = {}
+        cli.run = lambda args, environ, **kw: captured.update(args=args) or 0
+        cli.main(argv, {})
+        return captured["args"]
 
-    def test_skips_a_post_the_store_already_has(self):
-        fetcher = FakeFetcher({POST: self.page})
-        run(Args([POST], self.state), self.env, fetcher, FakeStore({POST}), self.out)
-        self.assertEqual([], fetcher.fetched)
-        self.assertIn("already imported", self.out.getvalue())
+    def _run(self, argv, environ, fakes):
+        args = self.args(["--data-dir", self.folder] + argv)
+        cli.run = self.run_original
+        return cli.run(args, environ if environ is not None else {"STORE_URL": "http://s", "STORE_API_KEY": "k"}, out=self.out, **fakes)
 
-    def test_skips_a_post_without_text_or_without_a_price(self):
-        urls = {"https://www.facebook.com/a": (FIXTURES / "empty_shell.html").read_text(encoding="utf-8"),
-                "https://www.facebook.com/b": (FIXTURES / "post_no_price.html").read_text(encoding="utf-8")}
-        store = FakeStore()
-        self.assertEqual(0, run(Args(list(urls), self.state), self.env, FakeFetcher(urls), store, self.out))
-        self.assertEqual([], store.created)
-        self.assertIn("no text found", self.out.getvalue())
-        self.assertIn("no price in Ariary", self.out.getvalue())
+    def test_the_old_usage_is_an_alias_of_run_with_the_public_source(self):
+        args = self.args(["--dry-run", "https://www.facebook.com/a/posts/1"])
+        self.assertEqual(("run", "public", True, ["https://www.facebook.com/a/posts/1"]), (args.command, args.source, args.dry_run, args.sources))
 
-    def test_stops_and_says_so_on_a_login_wall(self):
-        store = FakeStore()
-        fetcher = FakeFetcher({POST: Blocked("login wall at https://www.facebook.com/login"), "https://www.facebook.com/next": self.page})
-        self.assertEqual(2, run(Args([POST, "https://www.facebook.com/next"], self.state), self.env, fetcher, store, self.out))
+    def test_the_new_usage_has_its_defaults(self):
+        args = self.args(["scrape", "chaise bois"])
+        self.assertEqual(("browser", 10, 200, "data"), (args.source, args.scrolls, args.max_items, args.data_dir))
+
+    def test_each_step_runs_alone_through_its_jsonl_file(self):
+        self.assertEqual(0, self._run(["scrape", "--source", "public", "u"], None, {"scraper": FakeScraper()}))
+        self.assertTrue(os.path.exists(os.path.join(self.folder, "posts.jsonl")))
+        self.assertEqual(0, self._run(["format"], None, {}))
+        self.assertEqual(0, self._run(["submit"], None, {"store": FakeStore(), "downloader": FakeDownloader()}))
+        self.assertIn("done: 1 created", self.out.getvalue())
+
+    def test_run_chains_the_steps_and_a_dry_run_needs_no_store_settings(self):
+        self.assertEqual(0, self._run(["run", "--source", "public", "--dry-run", "u"], {}, {"scraper": FakeScraper()}))
+        printed = self.out.getvalue()
+        self.assertIn('"price": 45000', printed)
+        self.assertIn("done: 0 created", printed)
+
+    def test_exit_code_2_when_the_scrape_is_blocked_and_nothing_follows(self):
+        self.assertEqual(2, self._run(["run", "--source", "public", "u"], None, {"scraper": FakeScraper(Blocked("login wall"))}))
         self.assertIn("STOPPED: login wall", self.out.getvalue())
-        self.assertEqual([POST], fetcher.fetched)
+        self.assertFalse(os.path.exists(os.path.join(self.folder, "products.jsonl")))
 
-    def test_reports_an_error_of_the_store(self):
-        class Failing(FakeStore):
-            def create_product(self, draft):
-                raise StoreError(401, "The API key is wrong or revoked.")
-        self.assertEqual(1, run(Args([POST], self.state), self.env, FakeFetcher({POST: self.page}), Failing(), self.out))
-        self.assertIn("STORE ERROR: 401 The API key is wrong or revoked.", self.out.getvalue())
+    def test_exit_code_1_without_source_without_files_and_without_store_settings(self):
+        self.assertEqual(1, self._run(["scrape"], {}, {}))
+        self.assertEqual(1, self._run(["format"], {}, {}))
+        self.assertEqual(1, self._run(["submit"], {}, {}))
+        shutil.copy(FIXTURES / "raw_posts.jsonl", os.path.join(self.folder, "posts.jsonl"))
+        self._run(["format"], {}, {})
+        self.assertEqual(1, self._run(["submit"], {}, {}))
+        self.assertIn("STORE_URL", self.out.getvalue())
 
-    def test_needs_urls_and_the_store_settings(self):
-        self.assertEqual(1, run(Args([], self.state), {}, FakeFetcher({}), FakeStore(), self.out))
-        self.assertEqual(1, run(Args([POST], self.state), {}, FakeFetcher({}), None, self.out))
-
-    def test_reads_the_urls_of_the_environment(self):
-        self.assertEqual(["https://a", "https://b", "https://c"], _urls("https://a, https://b\nhttps://c"))
-        self.assertEqual([], _urls(None))
+    def test_the_category_flag_and_the_rules_file_apply(self):
+        shutil.copy(FIXTURES / "raw_posts.jsonl", os.path.join(self.folder, "posts.jsonl"))
+        self._run(["format", "--category", "Misc", "--categories", str(FIXTURES / "categories.json")], {}, {})
+        with open(os.path.join(self.folder, "products.jsonl"), encoding="utf-8") as handle:
+            self.assertEqual(["Furniture", "Fashion"], [json.loads(line)["category"] for line in handle])
+        self.assertEqual(1, self._run(["format", "--categories", "missing.json"], {}, {}))
 
 
 if __name__ == "__main__":
