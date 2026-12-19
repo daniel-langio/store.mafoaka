@@ -1,16 +1,11 @@
+"""Polite logged-out HTTP GET of public Facebook pages (used by the public scraper)."""
 import time
 import urllib.error
 import urllib.request
 from urllib.parse import urlparse
 
+from ..errors import Blocked
 from .parse import looks_like_login_wall
-
-MAX_IMAGE_BYTES = 5 * 1024 * 1024
-IMAGE_TYPES = ("image/jpeg", "image/png")
-
-
-class Blocked(Exception):
-    """Facebook asks for a login or refuses: the import stops, nothing is worked around."""
 
 
 class Fetcher:
@@ -52,12 +47,3 @@ class Fetcher:
         if looks_like_login_wall(html, final_url):
             raise Blocked("login wall at " + final_url + ": the page is not public for a client without a login")
         return html
-
-    def image(self, url):
-        """The bytes and the content type of a JPEG or PNG of at most 5 MB, or None."""
-        with self._open(url) as response:
-            content_type = response.headers.get_content_type()
-            if content_type not in IMAGE_TYPES:
-                return None
-            data = response.read(MAX_IMAGE_BYTES + 1)
-        return None if len(data) > MAX_IMAGE_BYTES else (data, content_type)

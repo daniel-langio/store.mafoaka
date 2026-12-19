@@ -1,3 +1,4 @@
+"""Open Graph and JSON-LD parser of a public Facebook page (used by the public scraper)."""
 import json
 from dataclasses import dataclass
 from html.parser import HTMLParser

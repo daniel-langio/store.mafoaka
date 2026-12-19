@@ -3,7 +3,8 @@ import unittest
 import urllib.error
 from unittest import mock
 
-from fbimport.fetch import Blocked, Fetcher
+from fbimport.errors import Blocked
+from fbimport.scrape.fetch import Fetcher
 
 
 class FakeResponse(io.BytesIO):
@@ -50,14 +51,6 @@ class FetchTest(unittest.TestCase):
     def test_refuses_a_URL_that_is_not_https(self):
         with self.assertRaises(Blocked):
             self.fetcher().page("http://www.facebook.com/x")
-
-    def test_keeps_only_a_jpeg_or_png_of_at_most_5_MB(self):
-        with mock.patch("urllib.request.urlopen", return_value=FakeResponse(b"abc", content_type="image/png")):
-            self.assertEqual((b"abc", "image/png"), self.fetcher().image("https://img/1.png"))
-        with mock.patch("urllib.request.urlopen", return_value=FakeResponse(b"abc", content_type="text/html")):
-            self.assertIsNone(self.fetcher().image("https://img/1"))
-        with mock.patch("urllib.request.urlopen", return_value=FakeResponse(b"x" * (5 * 1024 * 1024 + 1), content_type="image/jpeg")):
-            self.assertIsNone(self.fetcher().image("https://img/big.jpg"))
 
 
 if __name__ == "__main__":

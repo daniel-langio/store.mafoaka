@@ -1,9 +1,9 @@
 import pathlib
 import unittest
 
-from fbimport.parse import looks_like_login_wall, parse_post
+from fbimport.scrape.parse import looks_like_login_wall, parse_post
 
-FIXTURES = pathlib.Path(__file__).parent / "fixtures"
+FIXTURES = pathlib.Path(__file__).parent.parent / "fixtures"
 
 
 def fixture(name):
