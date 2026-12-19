@@ -1,0 +1,12 @@
+{
+  "Furniture": [
+    "chaise",
+    "table",
+    "armoire"
+  ],
+  "Fashion": [
+    "robe",
+    "sac",
+    "chemise"
+  ]
+}
