@@ -121,6 +121,20 @@
 <p class="excerpt">Linen softens with every wash. Here is how to keep it that way, from the first cold rinse to the last slow dry in the shade.</p></div></article></div>
 <p class="hint">The product card with a 16/9 cover (<code>.img.wide</code>) or the swatch with the first letter of the title; the status label shows on a draft or an unpublished article only; the excerpt is cut at two lines.</p>
 
+<h2>FILTERS</h2>
+<fieldset class="section filters"><legend>FILTERS</legend>
+  <ul class="chips" aria-label="Active filters">
+    <li class="chip"><span>category: Toys</span><a href="#">EXCLUDE</a><a href="#" aria-label="Remove the filter category: Toys">✕</a></li>
+    <li class="chip not"><span>not seller: zed</span><a href="#">INCLUDE</a><a href="#" aria-label="Remove the filter not seller: zed">✕</a></li>
+    <li><a class="clear" href="#">CLEAR ALL</a></li>
+  </ul>
+  <form class="addfilter" action="#"><label for="sg-fa">ATTRIBUTE</label>
+    <select id="sg-fa"><option>CATEGORY</option><option>SELLER</option></select>
+    <label class="sr-only" for="sg-fx">Include or exclude</label><select id="sg-fx"><option>IS</option><option>IS NOT</option></select>
+    <label class="sr-only" for="sg-fv">Value</label><input id="sg-fv" placeholder="VALUE"><button class="btn inline">ADD</button></form>
+</fieldset>
+<p class="hint">A bordered section with the legend FILTERS, like the groups of the site editor: chips (dashed when excluded) with INCLUDE or EXCLUDE and ✕, CLEAR ALL, and the form that adds one criterion. Inputs and selects have the 44px field look of the forms.</p>
+
 <h2>SELLER CARD, MENU AND SELECT MODE</h2>
 <div class="grid"><article class="card"><label class="pick" style="display:flex"><input type="checkbox" form="sg-bulk"> <span>Select<span class="sr-only"> Product name</span></span></label>
 <a class="img" href="#" tabindex="-1" aria-hidden="true" style="background:var(--c-sky)"><span aria-hidden="true">M</span></a>
