@@ -1,15 +1,20 @@
+"""Client of the store's /v1 API with a bearer API key."""
 import json
 import urllib.error
 import urllib.request
 import uuid
 
+from ..errors import StoreError
+
 PAGE_SIZE = 500
 
 
-class StoreError(Exception):
-    def __init__(self, status, message):
-        super().__init__(str(status) + " " + message)
-        self.status = status
+def payload(draft, image_links=False):
+    """The createProduct JSON body of a ProductDraft; imageUrls become photoLinks only with image_links."""
+    body = {"name": draft.name, "category": draft.category, "price": draft.price, "description": draft.description, "sourceUrl": draft.source_url}
+    if image_links and draft.image_urls:
+        body["photoLinks"] = list(draft.image_urls)
+    return body
 
 
 class Store:
@@ -42,10 +47,12 @@ class Store:
                 return sources
             page += 1
 
-    def create_product(self, draft):
-        return self._call("POST", "/v1/products", json.dumps(draft.payload()).encode("utf-8"))["id"]
+    def create_product(self, draft, image_links=False):
+        """POST /v1/products (JSON); returns the product id. With image_links the image URLs go in `photoLinks`."""
+        return self._call("POST", "/v1/products", json.dumps(payload(draft, image_links)).encode("utf-8"))["id"]
 
     def add_image(self, product_id, data, content_type):
+        """POST /v1/products/{id}/images (multipart, field `image`)."""
         boundary = uuid.uuid4().hex
         extension = "png" if content_type == "image/png" else "jpg"
         body = (("--%s\r\nContent-Disposition: form-data; name=\"image\"; filename=\"photo.%s\"\r\nContent-Type: %s\r\n\r\n" % (boundary, extension, content_type)).encode("utf-8")
