@@ -20,18 +20,39 @@ class RawPost:
     image_urls: tuple = ()
     source: str = "browser"
     scraped_at: str = field(default_factory=now_utc)
+    owner: str = ""
 
     def to_json(self):
         """One JSON line (no trailing newline)."""
         return json.dumps({"url": self.url, "text": self.text, "image_urls": list(self.image_urls),
-                           "source": self.source, "scraped_at": self.scraped_at}, ensure_ascii=False)
+                           "source": self.source, "scraped_at": self.scraped_at, "owner": self.owner}, ensure_ascii=False)
 
     @staticmethod
     def from_json(line):
         """The RawPost of a JSON line; extra fields are ignored."""
         data = json.loads(line)
         return RawPost(data.get("url") or "", data["text"], tuple(data.get("image_urls") or ()),
-                       data.get("source", "browser"), data.get("scraped_at", ""))
+                       data.get("source", "browser"), data.get("scraped_at", ""), data.get("owner") or "")
+
+
+@dataclass(frozen=True)
+class Page:
+    """A source to scrape for one store user: `owner` is the handle whose API key creates the products, `depth` how many screens to scroll (0 = the default)."""
+
+    url: str
+    owner: str = ""
+    depth: int = 0
+
+
+def load_pages(path):
+    """The Page list of a JSON file: [{"url": ..., "owner": "langio", "depth": 5}, ...]."""
+    with open(path, encoding="utf-8") as handle:
+        return [Page(item["url"], item.get("owner") or "", int(item.get("depth") or 0)) for item in json.load(handle)]
+
+
+def as_page(source, owner=""):
+    """A Page from a Page or from a plain string source."""
+    return source if isinstance(source, Page) else Page(source, owner)
 
 
 def write_posts(path, posts):

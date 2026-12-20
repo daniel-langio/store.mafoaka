@@ -62,4 +62,4 @@ def format_post(post, rules):
     if name is None:
         return Skipped(post.url, "no meaningful line to use as the name")
     images = tuple(url for url in dict.fromkeys(post.image_urls) if url.startswith("https://") and len(url) <= MAX_URL)[:MAX_IMAGES]
-    return ProductDraft(post.url, name, rules.category(body), price, body[:MAX_DESCRIPTION].rstrip(), images)
+    return ProductDraft(post.url, name, rules.category(body), price, body[:MAX_DESCRIPTION].rstrip(), images, post.owner)

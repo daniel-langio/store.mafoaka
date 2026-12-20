@@ -2,7 +2,7 @@
 import sys
 
 from .fetch import Fetcher
-from .model import RawPost
+from .model import RawPost, as_page
 from .parse import parse_post
 
 
@@ -25,9 +25,10 @@ class PublicScraper:
 
     def scrape(self, sources):
         """Yields one RawPost per source URL that has text."""
-        for url in sources:
+        for page in map(as_page, sources):
+            url = page.url
             post = parse_post(self.fetcher.page(url), url)
             if post is None:
                 print("no text found (the page may need JavaScript): " + url, file=self.log)
                 continue
-            yield RawPost(url=post.url, text=post.text, image_urls=post.image_urls, source="public")
+            yield RawPost(url=post.url, text=post.text, image_urls=post.image_urls, source="public", owner=page.owner)

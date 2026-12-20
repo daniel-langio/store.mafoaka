@@ -10,7 +10,7 @@ import sys
 import urllib.parse
 
 from ..errors import Blocked
-from .model import RawPost
+from .model import RawPost, as_page
 
 # Politeness: the pauses of mitady-trano, in milliseconds. Do not lower them.
 FIRST_LOAD_MS = 5000
@@ -77,14 +77,14 @@ def is_single_post(url):
 class BrowserScraper:
     """Reads feeds and posts through the user's own Chrome. Interface: `scrape(sources)` yields RawPost.
 
-    A source is a search query, a feed URL (group, page, marketplace) or a post URL. Stops with Blocked on a wall,
+    A source is a Page or a string: a search query, a feed URL (group, page, marketplace) or a post URL. Stops with Blocked on a wall,
     a checkpoint, a rate-limit page or an unexpected empty feed.
     """
 
     name = "browser"
 
-    def __init__(self, cdp_url="http://localhost:9222", scrolls=10, max_items=200, log=sys.stderr):
-        self.cdp_url, self.scrolls, self.max_items, self.log = cdp_url, scrolls, max_items, log
+    def __init__(self, cdp_url="http://localhost:9222", scrolls=10, max_items=200, max_depth=20, log=sys.stderr):
+        self.cdp_url, self.scrolls, self.max_items, self.max_depth, self.log = cdp_url, scrolls, max_items, max_depth, log
 
     def scrape(self, sources):
         """Yields RawPost records, at most max_items in all, with the pauses of a human reader."""
@@ -100,7 +100,7 @@ class BrowserScraper:
                 raise SystemExit("Cannot reach Chrome at %s: start it with --remote-debugging-port=9222 (%s)" % (self.cdp_url, error)) from error
             page = browser.contexts[0].new_page()
             try:
-                for source in sources:
+                for source in map(as_page, sources):
                     for post in self._source(page, source, seen, self.max_items - count):
                         count += 1
                         yield post
@@ -121,13 +121,17 @@ class BrowserScraper:
             return page.query_selector_all("div[role=main]")
         return page.query_selector_all("div[role=feed] > div")
 
+    def depth(self, source):
+        """Screens to scroll for a Page: its own depth or the default, never above max_depth."""
+        return min(source.depth or self.scrolls, self.max_depth)
+
     def _source(self, page, source, seen, room):
-        url = source_url(source)
+        url = source_url(source.url)
         page.goto(url, wait_until="domcontentloaded")
         page.wait_for_timeout(FIRST_LOAD_MS)
         self._check(page)
         found = 0
-        for scroll in range(self.scrolls):
+        for scroll in range(self.depth(source)):
             items = self._items(page, url)
             if not items and scroll == 0:
                 self._check(page)
@@ -155,8 +159,8 @@ class BrowserScraper:
                     print("skip item: %s" % error, file=self.log)
                     continue
                 found += 1
-                yield RawPost(url=link or (url if is_single_post(url) else ""), text=text, image_urls=tuple(dict.fromkeys(images)), source="browser")
+                yield RawPost(url=link or (url if is_single_post(url) else ""), text=text, image_urls=tuple(dict.fromkeys(images)), source="browser", owner=source.owner)
             page.mouse.wheel(0, 4000)
             page.wait_for_timeout(SCROLL_MS)
             self._check(page)
-        print("%s: %d posts read" % (source, found), file=self.log)
+        print("%s: %d posts read" % (source.url, found), file=self.log)

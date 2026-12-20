@@ -19,18 +19,19 @@ class ProductDraft:
     price: int
     description: str
     image_urls: tuple = ()
+    owner: str = ""
 
     def to_json(self):
         """One JSON line, with the camelCase field names of the store API."""
         return json.dumps({"sourceUrl": self.source_url, "name": self.name, "category": self.category, "price": self.price,
-                           "description": self.description, "imageUrls": list(self.image_urls)}, ensure_ascii=False)
+                           "description": self.description, "imageUrls": list(self.image_urls), "owner": self.owner}, ensure_ascii=False)
 
     @staticmethod
     def from_json(line):
         """The ProductDraft of a JSON line."""
         data = json.loads(line)
         return ProductDraft(data["sourceUrl"], data["name"], data["category"], int(data["price"]),
-                            data.get("description") or "", tuple(data.get("imageUrls") or ()))
+                            data.get("description") or "", tuple(data.get("imageUrls") or ()), data.get("owner") or "")
 
 
 @dataclass(frozen=True)

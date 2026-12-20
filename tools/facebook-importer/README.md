@@ -55,18 +55,48 @@ The old usage still works: `python3 -m fbimport --dry-run <post url>` is `run --
 
 `--data-dir` (default `data/`, gitignored) holds `posts.jsonl`, `products.jsonl`, `skipped.jsonl` and `imported.json`. `scrape` rewrites `posts.jsonl` and `format` rewrites the two other files on each run. Create the API key for the account that owns the products with `POST /v1/api-keys` while signed in, or set `HOUSE_API_KEY` on the server.
 
+## Pages of several users
+
+Products belong to a store user, so the scraper takes a list of pages, each with its owner and a depth (screens scrolled, `--max-depth`, 20 by default, caps it):
+
+```json
+[{"url": "https://www.facebook.com/somepage", "owner": "langio", "depth": 5},
+ {"url": "https://www.facebook.com/groups/123", "owner": "zed"}]
+```
+
+```
+python3 -m fbimport run --pages pages.json --dry-run
+```
+
+A page without `depth` uses `--depth` (10). Sources given as arguments take `--owner`. `submit` creates each owner's products with that user's key from `STORE_API_KEY_<OWNER>` (`langio` gives `STORE_API_KEY_LANGIO`); drafts without owner use `STORE_API_KEY`. A missing key stops the submit before anything is sent: a product is never created under another user.
+
+## Chrome extension: mark a post
+
+`extension/` adds a MARK button on every post of facebook.com. It reads the post from the page you are already looking at (no extra request to Facebook) and sends its permalink, text and images to a server on your machine.
+
+1. `python3 -m fbimport serve --owner langio` listens on `127.0.0.1:8765` and appends to `data/marked.jsonl`.
+2. In `chrome://extensions` turn on Developer mode, Load unpacked, pick `extension/`. The popup sets the store user (handle) of the marked posts and the port.
+3. Browse Facebook, click MARK (it becomes MARKED, or shows why not: NO LINK, or the server's error).
+4. `python3 -m fbimport run` adds the marked posts to `posts.jsonl` (after the pages it scrapes, if any) and formats and submits them; with no page at all, only the marked posts are processed.
+
+The server accepts `POST /mark` only with the `X-Fbimport: 1` header, which a web page cannot send cross-origin, and only `facebook.com` post URLs. Facebook may change its markup: the button looks for `div[role=article]` and the real link by hover, like the browser scraper.
+
 ## Configuration
 
 | Variable | Flag | Meaning |
 |---|---|---|
 | `STORE_URL` | | store base URL, required to submit without `--dry-run` |
-| `STORE_API_KEY` | | key sent as `Authorization: Bearer` |
+| `STORE_API_KEY` | | key sent as `Authorization: Bearer`, for drafts without owner |
+| `STORE_API_KEY_<OWNER>` | `--owner` | key of that store user (handle in capitals, other characters as `_`) |
 | `SOURCE_URLS` | positional arguments | queries or URLs, comma or newline separated |
 | `CDP_URL` | `--cdp-url` | Chrome debug address, `http://localhost:9222` |
 | `IMPORT_DELAY_SECONDS` | `--delay` | pause between two HTTP requests to Facebook (public fetch, image download), 5 |
 | `DEFAULT_CATEGORY` | `--category` | category when no rule matches, `Imported` |
 | `USER_AGENT` | | `mafoaka-importer/0.1 (+https://store.mafoaka.site)` |
-| | `--scrolls` | browser: scrolls per feed, 10 |
+| | `--depth` (`--scrolls`) | browser: screens per page without own depth, 10 |
+| | `--max-depth` | browser: limit of screens per page, 20 |
+| | `--pages` | JSON file of pages with owner and depth |
+| | `--port` | serve: local port, 8765 |
 | | `--max-items` | browser: stop after this many posts, 200 |
 | | `--categories` | JSON rules file, `categories.json` when it exists |
 | | `--image-links` | photos as `photoLinks` instead of uploads |
@@ -97,6 +127,7 @@ class RawPost:
     image_urls: tuple
     source: str         # "browser" | "public"
     scraped_at: str     # ISO 8601 UTC
+    owner: str          # store user handle, "" for the STORE_API_KEY user
 ```
 
 One line of `posts.jsonl`:

@@ -106,6 +106,26 @@ class CliTest(unittest.TestCase):
             self.assertEqual(["Furniture", "Fashion"], [json.loads(line)["category"] for line in handle])
         self.assertEqual(1, self._run(["format", "--categories", "missing.json"], {}, {}))
 
+    def test_marked_posts_join_the_scrape_and_each_owner_uses_their_own_key(self):
+        with open(os.path.join(self.folder, "marked.jsonl"), "w", encoding="utf-8") as handle:
+            handle.write(RawPost("https://www.facebook.com/z/posts/9", "Table\nPrix 30 000 Ar", (), "extension", "t", "zed").to_json() + "\n")
+        self.assertEqual(0, self._run(["run", "--source", "public", "--dry-run", "u"], {}, {"scraper": FakeScraper()}))
+        self.assertIn("posts/9", self.out.getvalue())
+        self.assertEqual("STORE_API_KEY_ZED", cli.key_name("zed"))
+        self.assertEqual(1, self._run(["submit"], {"STORE_URL": "http://s", "STORE_API_KEY": "k"}, {}))
+        self.assertIn("STORE_API_KEY_ZED", self.out.getvalue())
+
+    def test_a_pages_file_sets_owner_and_depth_of_each_source(self):
+        pages = os.path.join(self.folder, "pages.json")
+        with open(pages, "w", encoding="utf-8") as handle:
+            json.dump([{"url": "u", "owner": "langio", "depth": 2}], handle)
+        seen = []
+        scraper = FakeScraper()
+        scraper.scrape = lambda sources: seen.extend(sources) or iter(())
+        self._run(["scrape", "--pages", pages], {}, {"scraper": scraper})
+        self.assertEqual(("u", "langio", 2), (seen[0].url, seen[0].owner, seen[0].depth))
+        self.assertEqual(1, self._run(["scrape", "--pages", "missing.json"], {}, {}))
+
 
 if __name__ == "__main__":
     unittest.main()

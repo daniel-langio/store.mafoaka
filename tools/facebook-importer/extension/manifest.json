@@ -1,0 +1,11 @@
+{
+  "manifest_version": 3,
+  "name": "MAFOAKA post marker",
+  "version": "0.1.0",
+  "description": "Adds a MARK button to Facebook posts and sends the marked post to your local fbimport serve.",
+  "permissions": ["storage"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "content_scripts": [{"matches": ["https://www.facebook.com/*"], "js": ["content.js"], "css": ["content.css"]}],
+  "background": {"service_worker": "background.js"},
+  "action": {"default_popup": "popup.html"}
+}
