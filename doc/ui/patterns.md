@@ -88,7 +88,7 @@ A user page is `/u/{handle}` and a product page is `/u/{handle}/{slug}` (for exa
 A product list is filtered by a list of criteria, each `attribute:value` and excluded with a leading `-`, carried in the URL as repeated `f` parameters (`/?f=category:Toys&f=-seller:zed`) so a filtered list can be shared.
 
 - The attributes are category, seller (handle), digital (true or false) and color. The included values of one attribute are alternatives (Toys or Home); all the rest must match.
-- The filters sit in a bordered section with the legend FILTERS, like the groups of the site editor. Active criteria show as chips: the label ("category: Toys", "not seller: zed", dashed when excluded), INCLUDE or EXCLUDE to invert it, and ✕ (labelled "Remove the filter …") to drop it; CLEAR ALL drops them all.
+- The filters sit in a bordered section with the legend FILTERS, like the groups of the site editor. Active criteria show as chips: the label ("category: Toys", "not seller: zed", dashed when excluded), INCLUDE or EXCLUDE to invert it, and ✕ (labelled "Remove the filter …") to drop it; CLEAR ALL drops them all. Adding a criterion is hidden behind the + button of the box, which opens a dialog (the picker pattern) with ATTRIBUTE, IS or IS NOT, VALUE; it needs JavaScript.
 - The "Filter" form adds one criterion: attribute, "is" or "is not", value.
 - The header categories set one category criterion and keep their `aria-current`.
 - With htmx every change swaps the chips and the grid in `#grid` and the server pushes the shareable `/?f=…` URL; without JavaScript the same links and form are plain GETs of `/`.

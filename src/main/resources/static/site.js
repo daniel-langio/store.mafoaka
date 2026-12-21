@@ -312,7 +312,7 @@ document.addEventListener("click", e => {
   if (opener) {
     const dialog = $(opener.dataset.pickOpen);
     dialog.showModal();
-    dialog.querySelector("input[type=search]").focus();
+    dialog.querySelector("input[type=search], input:not([type=hidden])")?.focus();
     return;
   }
   const dialog = e.target.closest("dialog.picker");

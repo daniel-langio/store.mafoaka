@@ -11,24 +11,28 @@
 </th:block>
 <th:block th:fragment="homeResults">
 <fieldset class="section filters"><legend>FILTERS</legend>
-  <ul class="chips" th:if="${!chips.isEmpty()}" aria-label="Active filters">
+  <ul class="chips" aria-label="Active filters">
     <li class="chip" th:each="c : ${chips}" th:classappend="${c.exclude} ? 'not'">
       <span th:text="${c.label}">category: Toys</span>
       <a th:href="'/?' + ${c.invertQuery}" th:attr="hx-get='/products?' + ${c.invertQuery}" hx-target="#grid" th:text="${c.exclude} ? 'INCLUDE' : 'EXCLUDE'">EXCLUDE</a>
       <a th:href="'/?' + ${c.removeQuery}" th:attr="hx-get='/products?' + ${c.removeQuery},aria-label='Remove the filter ' + ${c.label}" hx-target="#grid">✕</a>
     </li>
-    <li><a class="clear" href="/" hx-get="/products" hx-target="#grid">CLEAR ALL</a></li>
+    <li th:if="${!chips.isEmpty()}"><a class="clear" href="/" hx-get="/products" hx-target="#grid">CLEAR ALL</a></li>
+    <li class="js-only"><button type="button" class="btn inline" id="addfilter-open" data-pick-open="addfilter-dialog" aria-label="Add a filter">+</button></li>
   </ul>
-  <form class="addfilter" action="/" method="get" hx-get="/products" hx-target="#grid">
-    <input type="hidden" name="f" th:each="c : ${criteria}" th:value="${c.token()}">
-    <label for="fa">ATTRIBUTE</label>
-    <select id="fa" name="fa"><option th:each="a : ${attributes}" th:value="${a.key()}" th:text="${#strings.toUpperCase(a.key())}">CATEGORY</option></select>
-    <label class="sr-only" for="fx">Include or exclude</label>
-    <select id="fx" name="fx"><option value="false">IS</option><option value="true">IS NOT</option></select>
-    <label class="sr-only" for="fv">Value</label>
-    <input id="fv" name="fv" placeholder="VALUE" required maxlength="100" autocomplete="off">
-    <button class="btn inline">ADD</button>
-  </form>
+  <dialog class="picker" id="addfilter-dialog" aria-labelledby="addfilter-title" data-opener="addfilter-open">
+    <h2 id="addfilter-title">ADD A FILTER</h2>
+    <form class="addfilter" action="/" method="get" hx-get="/products" hx-target="#grid">
+      <input type="hidden" name="f" th:each="c : ${criteria}" th:value="${c.token()}">
+      <label for="fa">ATTRIBUTE</label>
+      <select id="fa" name="fa"><option th:each="a : ${attributes}" th:value="${a.key()}" th:text="${#strings.toUpperCase(a.key())}">CATEGORY</option></select>
+      <label class="sr-only" for="fx">Include or exclude</label>
+      <select id="fx" name="fx"><option value="false">IS</option><option value="true">IS NOT</option></select>
+      <label class="sr-only" for="fv">Value</label>
+      <input id="fv" name="fv" placeholder="VALUE" required maxlength="100" autocomplete="off">
+      <p class="actions"><button class="btn inline">ADD</button> <button type="button" class="link" data-pick-close>CANCEL</button></p>
+    </form>
+  </dialog>
 </fieldset>
 <div th:replace="~{fragments :: grid(${products})}"></div>
 </th:block>
