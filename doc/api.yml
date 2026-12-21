@@ -1130,7 +1130,7 @@ components:
       properties:
         barEnabled: { type: boolean, example: true }
         barText: { type: string, maxLength: 120, example: FREE SHIPPING OVER $150 }
-        heroMode: { type: string, enum: [text, product], description: A `product` hero showcases `heroProductId`., example: text }
+        heroMode: { type: string, enum: [text, product, none], description: A `product` hero showcases `heroProductId`; `none` hides the hero section., example: text }
         heroTitle: { type: string, minLength: 1, maxLength: 80, example: Everything, Well Made }
         heroSubtitle: { type: string, maxLength: 80, example: PHYSICAL · DIGITAL }
         heroProductId: { type: string, format: uuid, nullable: true, description: Required when `heroMode` is `product`. }

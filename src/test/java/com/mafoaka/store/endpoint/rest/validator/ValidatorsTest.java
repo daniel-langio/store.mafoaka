@@ -62,6 +62,7 @@ class ValidatorsTest {
     @Test void validatesSiteSettings() {
         var validator = new SiteSettingsValidator();
         assertDoesNotThrow(() -> validator.validate(new SiteSettings(true, null, "text", "Title", null, null)));
+        assertDoesNotThrow(() -> validator.validate(new SiteSettings(true, null, "none", "Title", null, null)));
         assertDoesNotThrow(() -> validator.validate(new SiteSettings(true, "bar", "product", "Title", "sub", randomUUID())));
         assertEquals("The site settings are required.", message(() -> validator.validate(null)));
         assertEquals("Top bar text is limited to 120 characters.", message(() -> validator.validate(new SiteSettings(true, "b".repeat(121), "text", "Title", "", null))));

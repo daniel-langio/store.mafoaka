@@ -9,6 +9,7 @@ public class SiteSettings {
     @Id private final Long id;
     private final String barText;
     private final boolean barEnabled;
+    private final boolean heroEnabled;
     private final boolean heroProduct;
     private final String heroTitle;
     private final String heroSubtitle;
@@ -18,6 +19,7 @@ public class SiteSettings {
         this.id = null;
         this.barText = null;
         this.barEnabled = false;
+        this.heroEnabled = true;
         this.heroProduct = false;
         this.heroTitle = null;
         this.heroSubtitle = null;
@@ -28,6 +30,7 @@ public class SiteSettings {
         this.id = b.id;
         this.barText = b.barText;
         this.barEnabled = b.barEnabled;
+        this.heroEnabled = b.heroEnabled;
         this.heroProduct = b.heroProduct;
         this.heroTitle = b.heroTitle;
         this.heroSubtitle = b.heroSubtitle;
@@ -41,6 +44,7 @@ public class SiteSettings {
     public Long id() { return id; }
     public String barText() { return barText; }
     public boolean barEnabled() { return barEnabled; }
+    public boolean heroEnabled() { return heroEnabled; }
     public boolean heroProduct() { return heroProduct; }
     public String heroTitle() { return heroTitle; }
     public String heroSubtitle() { return heroSubtitle; }
@@ -53,6 +57,7 @@ public class SiteSettings {
         private Long id = 1L;
         private String barText = "FREE SHIPPING OVER $150";
         private boolean barEnabled = true;
+        private boolean heroEnabled = true;
         private boolean heroProduct;
         private String heroTitle = "Everything, Well Made";
         private String heroSubtitle = "PHYSICAL · DIGITAL";
@@ -64,6 +69,7 @@ public class SiteSettings {
             this.id = s.id;
             this.barText = s.barText;
             this.barEnabled = s.barEnabled;
+            this.heroEnabled = s.heroEnabled;
             this.heroProduct = s.heroProduct;
             this.heroTitle = s.heroTitle;
             this.heroSubtitle = s.heroSubtitle;
@@ -73,6 +79,7 @@ public class SiteSettings {
         public Builder id(Long id) { this.id = id; return this; }
         public Builder barText(String barText) { this.barText = barText; return this; }
         public Builder barEnabled(boolean barEnabled) { this.barEnabled = barEnabled; return this; }
+        public Builder heroEnabled(boolean heroEnabled) { this.heroEnabled = heroEnabled; return this; }
         public Builder heroProduct(boolean heroProduct) { this.heroProduct = heroProduct; return this; }
         public Builder heroTitle(String heroTitle) { this.heroTitle = heroTitle; return this; }
         public Builder heroSubtitle(String heroSubtitle) { this.heroSubtitle = heroSubtitle; return this; }

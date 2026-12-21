@@ -11,7 +11,8 @@ public class SiteSettingsValidator {
         if (trim(settings.barText()).length() > 120) throw new BadRequestException("Top bar text is limited to 120 characters.");
         if (trim(settings.heroTitle()).isEmpty() || trim(settings.heroTitle()).length() > 80 || trim(settings.heroSubtitle()).length() > 80)
             throw new BadRequestException("Hero title is required (max 80); subtitle max 80.");
-        if (!"text".equals(settings.heroMode()) && !"product".equals(settings.heroMode())) throw new BadRequestException("Hero mode must be text or product.");
+        if (!"text".equals(settings.heroMode()) && !"product".equals(settings.heroMode()) && !"none".equals(settings.heroMode()))
+            throw new BadRequestException("Hero mode must be text, product or none.");
     }
 
     private String trim(String text) { return text == null ? "" : text.trim(); }

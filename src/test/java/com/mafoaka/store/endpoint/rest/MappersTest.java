@@ -160,6 +160,8 @@ class MappersTest {
         var text = mapper.toRest(com.mafoaka.store.model.site.SiteSettings.builder().build());
         assertEquals("text", text.heroMode());
         assertTrue(text.barEnabled());
+        assertEquals("none", mapper.toRest(com.mafoaka.store.model.site.SiteSettings.builder().heroEnabled(false).build()).heroMode());
+        assertFalse(mapper.toDomain(new SiteSettings(true, null, "none", "Title", null, null)).heroEnabled());
     }
 
     @Test void mapsAUserWithoutItsEmailOrPassword() {

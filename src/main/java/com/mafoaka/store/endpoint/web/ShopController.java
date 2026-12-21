@@ -115,7 +115,7 @@ class ShopController {
         AppUser me = layout.fill(m, s, p);
         resultsModel(criteria(filters, category, attribute, value, exclude), me, m);
         SiteSettings site = (SiteSettings) m.getAttribute("site");
-        if (site.heroProduct() && site.heroProductId() != null) products.findById(site.heroProductId()).filter(Product::listed).ifPresent(h -> m.addAttribute("heroProduct", h));
+        if (site.heroEnabled() && site.heroProduct() && site.heroProductId() != null) products.findById(site.heroProductId()).filter(Product::listed).ifPresent(h -> m.addAttribute("heroProduct", h));
         m.addAttribute("ajaxNav", true);
         return "index";
     }

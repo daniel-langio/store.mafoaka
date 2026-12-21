@@ -13,8 +13,9 @@
       <div class="field"><label for="barText">Text</label><input id="barText" name="barText" maxlength="120" aria-describedby="barText-hint" th:value="${site.barText}"><small class="hint" id="barText-hint">Up to 120 characters.</small></div>
     </fieldset>
     <fieldset class="section"><legend>HERO</legend>
-      <label class="row"><input type="radio" name="heroMode" value="text" th:checked="${!site.heroProduct}"> Text banner</label>
-      <label class="row"><input type="radio" name="heroMode" value="product" th:checked="${site.heroProduct}"> Product display</label>
+      <label class="row"><input type="radio" name="heroMode" value="text" th:checked="${site.heroEnabled and !site.heroProduct}"> Text banner</label>
+      <label class="row"><input type="radio" name="heroMode" value="product" th:checked="${site.heroEnabled and site.heroProduct}"> Product display</label>
+      <label class="row"><input type="radio" name="heroMode" value="none" th:checked="${!site.heroEnabled}"> No hero</label>
       <div class="field"><label for="heroTitle">Title</label><input id="heroTitle" name="heroTitle" maxlength="80" aria-describedby="heroTitle-hint" required th:value="${site.heroTitle}"><small class="hint" id="heroTitle-hint">Up to 80 characters.</small></div>
       <div class="field"><label for="heroSubtitle">Subtitle (optional)</label><input id="heroSubtitle" name="heroSubtitle" maxlength="80" aria-describedby="heroSubtitle-hint" th:value="${site.heroSubtitle}"><small class="hint" id="heroSubtitle-hint">Up to 80 characters.</small></div>
       <div class="field"><span class="label" id="heroProduct-label">Product (for product display)</span>
