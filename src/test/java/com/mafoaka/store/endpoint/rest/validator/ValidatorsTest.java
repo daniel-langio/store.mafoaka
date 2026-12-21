@@ -69,7 +69,7 @@ class ValidatorsTest {
         assertEquals("Hero title is required (max 80); subtitle max 80.", message(() -> validator.validate(new SiteSettings(true, "", "text", " ", "", null))));
         assertEquals("Hero title is required (max 80); subtitle max 80.", message(() -> validator.validate(new SiteSettings(true, "", "text", "t".repeat(81), "", null))));
         assertEquals("Hero title is required (max 80); subtitle max 80.", message(() -> validator.validate(new SiteSettings(true, "", "text", "t", "s".repeat(81), null))));
-        assertEquals("Hero mode must be text or product.", message(() -> validator.validate(new SiteSettings(true, "", "other", "t", "", null))));
+        assertEquals("Hero mode must be text, product or none.", message(() -> validator.validate(new SiteSettings(true, "", "other", "t", "", null))));
     }
 
     @Test void validatesAUser() {
