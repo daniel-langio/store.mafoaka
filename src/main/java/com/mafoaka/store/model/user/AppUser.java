@@ -1,6 +1,8 @@
 package com.mafoaka.store.model.user;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 import java.util.UUID;
 
 @Entity @Table(name = "app_user")
@@ -10,7 +12,7 @@ public class AppUser {
     @Column(nullable = false) private final String passwordHash;
     @Column(nullable = false) private final String displayName;
     @Column(unique = true, length = 30) private final String handle;
-    @Enumerated(EnumType.STRING) @Column(nullable = false) private final Role role;
+    @JdbcTypeCode(SqlTypes.NAMED_ENUM) @Column(nullable = false) private final Role role;
 
     protected AppUser() {
         this.id = null;
