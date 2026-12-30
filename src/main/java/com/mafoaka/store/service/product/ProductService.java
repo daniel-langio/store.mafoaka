@@ -239,7 +239,7 @@ public class ProductService {
         }
         List<String> photoLinks = draft.photoLinks() == null ? List.of() : draft.photoLinks();
         Product saved = products.save(Product.builder().name(draft.name()).slug(slugFor(draft.ownerId(), draft.name())).category(draft.category()).digital(draft.file() != null).color(draft.color())
-                .price(draft.price().setScale(0, RoundingMode.HALF_UP)).ownerId(draft.ownerId()).delivery(emptyToNull(draft.delivery()))
+                .price(draft.price().setScale(0, RoundingMode.HALF_UP)).ownerId(draft.ownerId()).deliveryText(emptyToNull(draft.deliveryText()))
                 .description(emptyToNull(draft.description())).sourceUrl(emptyToNull(draft.sourceUrl())).fileKey(fileKey).fileName(draft.file() == null ? null : fileName(draft.file()))
                 .imageKey(imageKeys.isEmpty() ? null : imageKeys.get(0)).coverUrl(imageKeys.isEmpty() && !photoLinks.isEmpty() ? photoLinks.get(0) : null).build());
         for (int position = 0; position < imageKeys.size(); position++)

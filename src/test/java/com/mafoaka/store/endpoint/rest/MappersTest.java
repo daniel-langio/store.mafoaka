@@ -43,7 +43,7 @@ class MappersTest {
         assertEquals("Zine", draft.name());
         assertEquals("Print", draft.category());
         assertEquals("d", draft.description());
-        assertEquals("", draft.delivery());
+        assertEquals("", draft.deliveryText());
         assertEquals("z.zip", draft.file().fileName());
         assertEquals(1, draft.photos().size());
         assertEquals("a.png", draft.photos().get(0).fileName());
@@ -121,13 +121,13 @@ class MappersTest {
     @Test void mapsAnOrderHidingTheDeliveryUntilItIsPaid() {
         var mapper = new com.mafoaka.store.endpoint.rest.mapper.OrderMapper();
         var pending = com.mafoaka.store.model.order.OrderRecord.builder().id(randomUUID()).total(new BigDecimal("2500.4")).customerName("Hery").email("h@x.io")
-                .payUrl("https://pay").delivery("secret").build();
+                .payUrl("https://pay").deliveryText("secret").build();
         var paid = pending.toBuilder().status(com.mafoaka.store.model.order.OrderStatus.PAID).build();
         assertEquals("PENDING", mapper.toRest(pending).status());
-        assertNull(mapper.toRest(pending).delivery());
+        assertNull(mapper.toRest(pending).deliveryText());
         assertEquals(2500L, mapper.toRest(pending).total());
         assertEquals("https://pay", mapper.toRest(pending).payUrl());
-        assertEquals("secret", mapper.toRest(paid).delivery());
+        assertEquals("secret", mapper.toRest(paid).deliveryText());
         assertEquals("PAID", mapper.toRest(paid).status());
     }
 

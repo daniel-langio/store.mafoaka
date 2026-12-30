@@ -22,7 +22,7 @@ public class CreateProductValidator {
         validateName(product.name());
         validateCategory(product.category());
         validatePrice(product.price());
-        if (trim(product.delivery()).length() > 2000) throw new BadRequestException("The message to the buyer is limited to 2000 characters.");
+        if (trim(product.deliveryText()).length() > 2000) throw new BadRequestException("The message to the buyer is limited to 2000 characters.");
         validateDescription(product.description());
         validateColor(product.color());
         long photos = product.photos() == null ? 0 : product.photos().stream().filter(photo -> !photo.isEmpty()).count();

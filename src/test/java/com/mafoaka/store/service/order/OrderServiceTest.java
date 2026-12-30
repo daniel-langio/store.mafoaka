@@ -38,8 +38,8 @@ class OrderServiceTest {
     private final OrderService service = new OrderService(orders, downloads, cart, papi, mailer, tokens, "https://store");
     private final Cart guest = new Cart();
 
-    private CartLine line(String price, int quantity, boolean digital, String delivery, String fileKey) {
-        return new CartLine(Product.builder().id(randomUUID()).name("Zine").price(new BigDecimal(price)).digital(digital).delivery(delivery).fileKey(fileKey).fileName("z.zip").build(), quantity);
+    private CartLine line(String price, int quantity, boolean digital, String deliveryText, String fileKey) {
+        return new CartLine(Product.builder().id(randomUUID()).name("Zine").price(new BigDecimal(price)).digital(digital).deliveryText(deliveryText).fileKey(fileKey).fileName("z.zip").build(), quantity);
     }
 
     private OrderRecord pendingOrder(UUID id, String token) {
@@ -61,7 +61,7 @@ class OrderServiceTest {
         assertEquals("tok", order.notificationToken());
         assertEquals(2500L, order.amountMga());
         assertEquals(userId, order.userId());
-        assertEquals("Zine:\nThanks", order.delivery());
+        assertEquals("Zine:\nThanks", order.deliveryText());
         assertEquals("Hery", order.customerName());
         ArgumentCaptor<Download> saved = ArgumentCaptor.forClass(Download.class);
         verify(downloads).save(saved.capture());
@@ -148,7 +148,7 @@ class OrderServiceTest {
     }
 
     @Test void aSuccessNotificationPaysTheOrderArmsTheLinksAndEmailsTheBuyer() {
-        OrderRecord order = pendingOrder(randomUUID(), "tok").toBuilder().delivery("Enjoy").build();
+        OrderRecord order = pendingOrder(randomUUID(), "tok").toBuilder().deliveryText("Enjoy").build();
         Download download = Download.builder().token("dl").productName("Zine").build();
         when(orders.findById(order.id())).thenReturn(Optional.of(order));
         when(downloads.findByOrderId(order.id())).thenReturn(List.of(download));

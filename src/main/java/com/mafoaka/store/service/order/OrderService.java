@@ -49,9 +49,9 @@ public class OrderService {
         long amountMga = total.setScale(0, RoundingMode.HALF_UP).longValue();
         if (!papi.enabled()) throw new BadGatewayException("Payments are not configured.");
         if (amountMga < MINIMUM_ORDER_MGA) throw new BadRequestException("Minimum order is 300 Ar.");
-        String delivery = lines.stream().filter(l -> l.product().digital() && l.product().delivery() != null)
-                .map(l -> l.product().name() + ":\n" + l.product().delivery()).collect(Collectors.joining("\n\n"));
-        OrderRecord pending = orders.save(OrderRecord.builder().userId(userId).customerName(name.trim()).email(email.trim()).total(total).delivery(delivery).build());
+        String deliveryText = lines.stream().filter(l -> l.product().digital() && l.product().deliveryText() != null)
+                .map(l -> l.product().name() + ":\n" + l.product().deliveryText()).collect(Collectors.joining("\n\n"));
+        OrderRecord pending = orders.save(OrderRecord.builder().userId(userId).customerName(name.trim()).email(email.trim()).total(total).deliveryText(deliveryText).build());
         OrderRecord started;
         try {
             PaymentLink link = papi.createLink(pending.id().toString(), amountMga, pending.customerName(), "MAFOAKA order " + pending.id(), baseUrl);
@@ -109,7 +109,7 @@ public class OrderService {
         OrderRecord paid = orders.save(order.toBuilder().status(OrderStatus.PAID).build());
         mailer.send(paid.email(), "Your MAFOAKA order", "Hi " + paid.customerName() + ",\n\nThank you! Payment received for order " + paid.id() + ".\n\n"
                 + (links.isEmpty() ? "" : "Your downloads (each link works once and expires in 7 days):\n" + links + "\n")
-                + (paid.delivery() == null ? "" : paid.delivery() + "\n\n") + "MAFOAKA");
+                + (paid.deliveryText() == null ? "" : paid.deliveryText() + "\n\n") + "MAFOAKA");
         return paid;
     }
 }

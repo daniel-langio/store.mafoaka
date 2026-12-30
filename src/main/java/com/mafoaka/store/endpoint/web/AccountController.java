@@ -171,11 +171,11 @@ class AccountController {
 
     @PostMapping("/products")
     String publish(@RequestParam String name, @RequestParam String category, @RequestParam BigDecimal price,
-                   @RequestParam(defaultValue = "") String delivery, @RequestParam(required = false) MultipartFile file, @RequestParam String color,
+                   @RequestParam(defaultValue = "") String deliveryText, @RequestParam(required = false) MultipartFile file, @RequestParam String color,
                    @RequestParam(defaultValue = "") String description, @RequestParam(required = false) List<MultipartFile> photos,
                    @RequestParam(defaultValue = "") String sourceUrl, @RequestParam(defaultValue = "") String photoLinks, Model m, HttpSession s, Principal p, HttpServletResponse response) {
         AppUser me = layout.fill(m, s, p);
-        CreateProduct request = new CreateProduct(name, category, price, color, description, delivery, file, photos, sourceUrl, lines(photoLinks));
+        CreateProduct request = new CreateProduct(name, category, price, color, description, deliveryText, file, photos, sourceUrl, lines(photoLinks));
         try {
             validator.validate(request);
             return "redirect:" + paths.product(products.publish(mapper.toDomain(request, me.id())));
@@ -184,7 +184,7 @@ class AccountController {
             m.addAttribute("error", e.getMessage());
             m.addAttribute("colors", validator.colors());
             m.addAttribute("name", name.trim()); m.addAttribute("category", category.trim()); m.addAttribute("price", price);
-            m.addAttribute("delivery", delivery.trim()); m.addAttribute("description", description.trim()); m.addAttribute("sourceUrl", sourceUrl.trim()); m.addAttribute("photoLinks", photoLinks.trim());
+            m.addAttribute("deliveryText", deliveryText.trim()); m.addAttribute("description", description.trim()); m.addAttribute("sourceUrl", sourceUrl.trim()); m.addAttribute("photoLinks", photoLinks.trim());
             return "sell";
         }
     }

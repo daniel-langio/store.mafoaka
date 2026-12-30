@@ -5,7 +5,7 @@ import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.UUID;
 
-/** A checkout; userId is null for a guest, delivery is the snapshot of what to email once paid. */
+/** A checkout; userId is null for a guest, deliveryText is the snapshot of what to email once paid. */
 @Entity @Table(name = "orders")
 public class OrderRecord {
     @Id @GeneratedValue(strategy = GenerationType.UUID) private final UUID id;
@@ -18,7 +18,7 @@ public class OrderRecord {
     private final Long amountMga;
     private final String notificationToken;
     private final String payUrl;
-    @Column(columnDefinition = "text") private final String delivery;
+    @Column(columnDefinition = "text") private final String deliveryText;
 
     protected OrderRecord() {
         this.id = null;
@@ -31,7 +31,7 @@ public class OrderRecord {
         this.amountMga = null;
         this.notificationToken = null;
         this.payUrl = null;
-        this.delivery = null;
+        this.deliveryText = null;
     }
 
     private OrderRecord(Builder b) {
@@ -45,7 +45,7 @@ public class OrderRecord {
         this.amountMga = b.amountMga;
         this.notificationToken = b.notificationToken;
         this.payUrl = b.payUrl;
-        this.delivery = b.delivery;
+        this.deliveryText = b.deliveryText;
     }
 
     public static Builder builder() { return new Builder(); }
@@ -62,7 +62,7 @@ public class OrderRecord {
     public Long amountMga() { return amountMga; }
     public String notificationToken() { return notificationToken; }
     public String payUrl() { return payUrl; }
-    public String delivery() { return delivery; }
+    public String deliveryText() { return deliveryText; }
 
     @Override public boolean equals(Object o) { return o instanceof OrderRecord other && id != null && id.equals(other.id); }
     @Override public int hashCode() { return getClass().hashCode(); }
@@ -78,7 +78,7 @@ public class OrderRecord {
         private Long amountMga;
         private String notificationToken;
         private String payUrl;
-        private String delivery;
+        private String deliveryText;
 
         private Builder() { }
 
@@ -93,7 +93,7 @@ public class OrderRecord {
             this.amountMga = s.amountMga;
             this.notificationToken = s.notificationToken;
             this.payUrl = s.payUrl;
-            this.delivery = s.delivery;
+            this.deliveryText = s.deliveryText;
         }
 
         public Builder id(UUID id) { this.id = id; return this; }
@@ -106,7 +106,7 @@ public class OrderRecord {
         public Builder amountMga(Long amountMga) { this.amountMga = amountMga; return this; }
         public Builder notificationToken(String notificationToken) { this.notificationToken = notificationToken; return this; }
         public Builder payUrl(String payUrl) { this.payUrl = payUrl; return this; }
-        public Builder delivery(String delivery) { this.delivery = delivery; return this; }
+        public Builder deliveryText(String deliveryText) { this.deliveryText = deliveryText; return this; }
 
         public OrderRecord build() { return new OrderRecord(this); }
     }

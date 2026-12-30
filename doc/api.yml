@@ -956,7 +956,7 @@ components:
         price: { type: integer, format: int64, minimum: 300, maximum: 100000000, description: Price in Ariary., example: 45000 }
         color: { type: string, description: Swatch shown while the product has no photo. The first color of the list of `CreateProduct` when absent., example: '#89b2c4' }
         description: { type: string, maxLength: 2000, example: Washed linen, relaxed fit. }
-        delivery: { type: string, maxLength: 2000, description: Message emailed to the buyer once the payment succeeds. }
+        deliveryText: { type: string, maxLength: 2000, description: Message emailed to the buyer once the payment succeeds. }
         sourceUrl: { type: string, format: uri, maxLength: 2048, nullable: true, description: Where the product comes from, an absolute http or https URL. Absent or empty means none., example: 'https://www.facebook.com/ateliervola/posts/1001' }
         photoLinks:
           type: array
@@ -971,7 +971,7 @@ components:
         price: { type: integer, format: int64, minimum: 300, maximum: 100000000, example: 45000 }
         color: { type: string, enum: ['#89b2c4', '#8cbfb5', '#ded9cb', '#e1d1d2', '#de6137', '#284c60', '#af272f', '#24292a'] }
         description: { type: string, maxLength: 2000 }
-        delivery: { type: string, maxLength: 2000, description: Message emailed to the buyer once the payment succeeds. }
+        deliveryText: { type: string, maxLength: 2000, description: Message emailed to the buyer once the payment succeeds. }
         file: { type: string, format: binary, description: The downloadable file, at most 25 MB. }
         sourceUrl: { type: string, format: uri, maxLength: 2048, nullable: true, description: Where the product comes from, an absolute http or https URL. Absent or empty means none., example: 'https://www.facebook.com/ateliervola/posts/1001' }
         photoLinks:
@@ -1114,7 +1114,7 @@ components:
         email: { type: string, format: email, example: hery@example.com }
         createdAt: { type: string, format: date-time, example: '2026-12-13T08:30:00Z' }
         payUrl: { type: string, nullable: true, description: Hosted payment page of Papi., example: https://pay.papi.mg/p/abc123 }
-        delivery: { type: string, nullable: true, description: Message of the sellers, present once the order is paid. }
+        deliveryText: { type: string, nullable: true, description: Message of the sellers, present once the order is paid. }
     Download:
       type: object
       required: [productName, fileName, url, expiresAt, used]

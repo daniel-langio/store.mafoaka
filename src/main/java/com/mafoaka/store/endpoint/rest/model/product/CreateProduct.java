@@ -4,5 +4,5 @@ import java.math.BigDecimal;
 import java.util.List;
 import org.springframework.web.multipart.MultipartFile;
 
-public record CreateProduct(String name, String category, BigDecimal price, String color, String description, String delivery,
+public record CreateProduct(String name, String category, BigDecimal price, String color, String description, String deliveryText,
                             MultipartFile file, List<MultipartFile> photos, String sourceUrl, List<String> photoLinks) { }

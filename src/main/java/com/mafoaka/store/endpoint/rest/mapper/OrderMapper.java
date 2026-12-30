@@ -12,7 +12,7 @@ public class OrderMapper {
     /** The sellers' message is for the buyer of a paid order only. */
     public Order toRest(OrderRecord order) {
         return new Order(order.id(), order.status().name(), order.total().setScale(0, RoundingMode.HALF_UP).longValue(), order.customerName(), order.email(),
-                order.createdAt(), order.payUrl(), order.status() == OrderStatus.PAID ? order.delivery() : null);
+                order.createdAt(), order.payUrl(), order.status() == OrderStatus.PAID ? order.deliveryText() : null);
     }
 
     public Download toRest(com.mafoaka.store.model.order.Download download) {

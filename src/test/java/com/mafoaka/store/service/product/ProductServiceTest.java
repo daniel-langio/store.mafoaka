@@ -103,7 +103,7 @@ class ProductServiceTest {
         assertEquals(ownerId, saved.ownerId());
         assertTrue(saved.digital());
         assertNull(saved.description());
-        assertEquals("Thanks", saved.delivery());
+        assertEquals("Thanks", saved.deliveryText());
         assertEquals("k1", saved.imageKey());
         assertEquals("fileKey", saved.fileKey());
         assertEquals("my zine_.pdf", saved.fileName());

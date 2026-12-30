@@ -16,7 +16,7 @@ public class Product {
     private final String imageKey;
     private final UUID ownerId;
     private final boolean digital;
-    @Column(length = 2000) private final String delivery;
+    @Column(length = 2000) private final String deliveryText;
     private final String fileKey;
     private final String fileName;
     private final String color;
@@ -35,7 +35,7 @@ public class Product {
         this.imageKey = null;
         this.ownerId = null;
         this.digital = false;
-        this.delivery = null;
+        this.deliveryText = null;
         this.fileKey = null;
         this.fileName = null;
         this.color = null;
@@ -55,7 +55,7 @@ public class Product {
         this.imageKey = b.imageKey;
         this.ownerId = b.ownerId;
         this.digital = b.digital;
-        this.delivery = b.delivery;
+        this.deliveryText = b.deliveryText;
         this.fileKey = b.fileKey;
         this.fileName = b.fileName;
         this.color = b.color;
@@ -78,7 +78,7 @@ public class Product {
     public String imageKey() { return imageKey; }
     public UUID ownerId() { return ownerId; }
     public boolean digital() { return digital; }
-    public String delivery() { return delivery; }
+    public String deliveryText() { return deliveryText; }
     public String fileKey() { return fileKey; }
     public String fileName() { return fileName; }
     public String color() { return color; }
@@ -111,7 +111,7 @@ public class Product {
         private String imageKey;
         private UUID ownerId;
         private boolean digital;
-        private String delivery;
+        private String deliveryText;
         private String fileKey;
         private String fileName;
         private String color;
@@ -132,7 +132,7 @@ public class Product {
             this.imageKey = s.imageKey;
             this.ownerId = s.ownerId;
             this.digital = s.digital;
-            this.delivery = s.delivery;
+            this.deliveryText = s.deliveryText;
             this.fileKey = s.fileKey;
             this.fileName = s.fileName;
             this.color = s.color;
@@ -151,7 +151,7 @@ public class Product {
         public Builder imageKey(String imageKey) { this.imageKey = imageKey; return this; }
         public Builder ownerId(UUID ownerId) { this.ownerId = ownerId; return this; }
         public Builder digital(boolean digital) { this.digital = digital; return this; }
-        public Builder delivery(String delivery) { this.delivery = delivery; return this; }
+        public Builder deliveryText(String deliveryText) { this.deliveryText = deliveryText; return this; }
         public Builder fileKey(String fileKey) { this.fileKey = fileKey; return this; }
         public Builder fileName(String fileName) { this.fileName = fileName; return this; }
         public Builder color(String color) { this.color = color; return this; }
