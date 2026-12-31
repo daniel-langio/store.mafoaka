@@ -973,6 +973,7 @@ components:
         description: { type: string, maxLength: 2000 }
         deliveryText: { type: string, maxLength: 2000, description: Message emailed to the buyer once the payment succeeds. }
         file: { type: string, format: binary, description: The downloadable file, at most 25 MB. }
+        digital: { type: boolean, description: "`true` needs the file, `false` takes none. Absent means digital when a file is sent.", example: true }
         sourceUrl: { type: string, format: uri, maxLength: 2048, nullable: true, description: Where the product comes from, an absolute http or https URL. Absent or empty means none., example: 'https://www.facebook.com/ateliervola/posts/1001' }
         photoLinks:
           type: array

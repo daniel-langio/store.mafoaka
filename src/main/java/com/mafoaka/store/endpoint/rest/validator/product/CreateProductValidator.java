@@ -30,6 +30,13 @@ public class CreateProductValidator {
         if (photos + links > MAX_PHOTOS) throw new BadRequestException("You can add up to " + MAX_PHOTOS + " photos.");
         if (product.photoLinks() != null) product.photoLinks().stream().filter(link -> !trim(link).isEmpty()).forEach(this::validateImageLink);
         validateSourceUrl(product.sourceUrl());
+        validateDigital(product);
+    }
+
+    private void validateDigital(CreateProduct product) {
+        boolean hasFile = product.file() != null && !product.file().isEmpty();
+        if (Boolean.TRUE.equals(product.digital()) && !hasFile) throw new BadRequestException("A digital product needs its file.");
+        if (Boolean.FALSE.equals(product.digital()) && hasFile) throw new BadRequestException("A physical product has no file.");
     }
 
     public void validateName(String name) {

@@ -67,14 +67,14 @@ public class ProductsController {
         return products.list(criterionMapper.toDomain(tokens), q, currentUser.find(principal).orElse(null), page, pageSize).stream().map(this::toRest).toList(); // ponytail: one gallery query per product, join them if pages get large
     }
 
-    /** A product without a file is a physical one; photos are added with the images resource. */
+    /** A product created from JSON has no file, so it is a physical one; photos are added with the images resource. */
     @ResponseStatus(HttpStatus.CREATED)
     @PostMapping(consumes = MediaType.APPLICATION_JSON_VALUE)
     public Product createProductFromJson(@RequestBody(required = false) CreateProductJson product, Principal principal) {
         AppUser seller = currentUser.require(principal);
         CreateProduct request = product == null ? null
                 : new CreateProduct(product.name(), product.category(), product.price(), product.color() == null || product.color().isBlank() ? validator.colors().get(0) : product.color(),
-                        product.description(), product.deliveryText(), null, null, product.sourceUrl(), product.photoLinks());
+                        product.description(), product.deliveryText(), null, null, product.sourceUrl(), product.photoLinks(), null);
         validator.validate(request);
         return toRest(products.publish(mapper.toDomain(request, seller.id())));
     }
@@ -113,9 +113,9 @@ public class ProductsController {
     public Product createProduct(@RequestParam(required = false) String name, @RequestParam(required = false) String category, @RequestParam(required = false) BigDecimal price,
                                  @RequestParam(required = false) String color, @RequestParam(required = false) String description, @RequestParam(required = false) String deliveryText,
                                  @RequestParam(required = false) MultipartFile file, @RequestParam(required = false) List<MultipartFile> photos,
-                                 @RequestParam(required = false) String sourceUrl, @RequestParam(required = false) List<String> photoLinks, Principal principal) {
+                                 @RequestParam(required = false) String sourceUrl, @RequestParam(required = false) List<String> photoLinks, @RequestParam(required = false) Boolean digital, Principal principal) {
         AppUser seller = currentUser.require(principal);
-        CreateProduct request = new CreateProduct(name, category, price, color, description, deliveryText, file, photos, sourceUrl, photoLinks);
+        CreateProduct request = new CreateProduct(name, category, price, color, description, deliveryText, file, photos, sourceUrl, photoLinks, digital);
         validator.validate(request);
         return toRest(products.publish(mapper.toDomain(request, seller.id())));
     }

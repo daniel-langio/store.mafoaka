@@ -181,6 +181,7 @@ body[data-select] .pick{display:flex}
 .photos li{display:grid;gap:var(--space-2);align-content:start}
 .photos .frame{aspect-ratio:4/5}.photos img{width:100%;height:100%;object-fit:cover;display:block}
 .photos form{margin:0}.photos .btn.danger{margin:0}
+.choice{display:grid;gap:var(--space-1);margin:0;padding:0;border:0}.choice legend{padding:0;margin-bottom:var(--space-1);font-size:var(--fs-3);letter-spacing:var(--track-1)}
 .field-title{margin:0;font-size:var(--fs-3);letter-spacing:var(--track-1)}
 .tiles li{position:relative}
 .tiles .frame{position:relative;overflow:hidden;border:var(--border-w) solid var(--border);background:var(--surface)}

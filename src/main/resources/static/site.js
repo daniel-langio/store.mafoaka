@@ -351,6 +351,17 @@ document.querySelectorAll("form[data-draft]").forEach(form => {
   form.addEventListener("submit", () => { try { localStorage.removeItem(key); } catch (_) { /* private mode */ } });
 });
 
+// the sell form asks for the file and the buyer message of a digital product only
+document.querySelectorAll("form:has([name=digital])").forEach(form => {
+  const sync = () => {
+    const digital = form.querySelector("[name=digital]:checked")?.value !== "false";
+    form.querySelectorAll("[data-digital-only]").forEach(field => { field.hidden = !digital; });
+    form.querySelector("[name=file]").required = digital;
+  };
+  form.addEventListener("change", e => { if (e.target.name === "digital") sync(); });
+  sync();
+});
+
 // photo tiles of the sell form: uploads and links as same-size previews, kept in the form's own file input and links textarea
 const photoTiles = document.querySelector("[data-photo-tiles]");
 if (photoTiles) {
