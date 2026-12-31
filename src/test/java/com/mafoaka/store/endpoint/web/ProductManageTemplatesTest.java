@@ -73,9 +73,10 @@ class ProductManageTemplatesTest {
         assertTrue(product.contains("th:alt=\"${product.name}\" referrerpolicy=\"no-referrer\" onerror=\"this.hidden=true\""));
         assertTrue(product.contains("<p th:if=\"${canEdit}\"><a class=\"btn inline\" th:href=\"@{/products/{id}/edit(id=${product.id})}\">EDIT</a></p>"));
         assertTrue(fragments.contains("<a class=\"btn\" th:href=\"@{/products/{id}/edit(id=${p.id})}\">EDIT</a>"));
-        assertTrue(edit.contains("<label for=\"photoLinks\">Add image links (optional)</label>"));
+        assertTrue(edit.contains("~{fragments :: mediaField(${images}, ${video})}") && edit.contains("~{fragments :: mediaFallback}"));
         assertTrue(edit.contains("referrerpolicy=\"no-referrer\" onerror=\"this.hidden=true\""));
         assertTrue(edit.contains("MAKE COVER") && edit.contains("REMOVE"));
-        assertTrue(resource("templates/sell.html").contains("<label for=\"photoLinks\">Image links (optional)</label>"));
+        assertTrue(fragments.contains("<label for=\"photoLinks\">Image links (optional)</label>"));
+        assertTrue(resource("templates/sell.html").contains("~{fragments :: mediaFallback}"));
     }
 }
