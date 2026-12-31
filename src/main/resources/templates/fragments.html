@@ -1,6 +1,12 @@
 <!doctype html>
 <html xmlns:th="http://www.thymeleaf.org">
 <body>
+<th:block th:fragment="video(video, name)">
+<div class="video" data-video>
+  <iframe th:if="${video.kind.name() == 'YOUTUBE'}" th:src="${video.src}" th:title="'Video of ' + ${name}" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen referrerpolicy="strict-origin-when-cross-origin" data-youtube></iframe>
+  <video th:unless="${video.kind.name() == 'YOUTUBE'}" th:src="${video.src}" th:attr="aria-label='Video of ' + ${name}" controls playsinline preload="metadata"></video>
+</div>
+</th:block>
 <th:block th:fragment="productPicks">
 <p class="muted" th:if="${items.isEmpty()}">No product matches.</p>
 <ul class="picks" th:unless="${items.isEmpty()}">

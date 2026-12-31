@@ -1,5 +1,6 @@
 package com.mafoaka.store.endpoint.web;
 
+import com.mafoaka.store.service.video.VideoResolver;
 import static java.util.UUID.randomUUID;
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
@@ -41,7 +42,7 @@ class ShopControllerTest extends WebTestSupport {
     private final FavoriteService favorites = mock(FavoriteService.class);
     private final UserService users = mock(UserService.class);
     private final MockMvc mvc = mvc(new ShopController(products, cart, orders, favorites, users, currentUser, new SessionCart(), new CreateOrderValidator(), layout, new Paths(users, "https://store.test"),
-            new CriteriaValidator(), new CriterionMapper()));
+            new CriteriaValidator(), new CriterionMapper(), new VideoResolver()));
     private final AppUser me = AppUser.builder().id(randomUUID()).email("me@x.io").build();
 
     private Product product(UUID id) { return Product.builder().id(id).name("Zine").price(new BigDecimal("1000")).build(); }
@@ -73,7 +74,7 @@ class ShopControllerTest extends WebTestSupport {
         when(products.getBySlug(ownerId, "zine", null)).thenReturn(product);
         mvc.perform(get("/u/seller/zine")).andExpect(content().string("view:product")).andExpect(model().attribute("seller", seller))
                 .andExpect(model().attributeExists("images", "similar")).andExpect(model().attribute("canEdit", false))
-                .andExpect(model().attribute("canonical", "https://store.test/u/seller/zine"));
+                .andExpect(model().attribute("canonical", "https://store.test/u/seller/zine")).andExpect(model().attribute("video", (Object) null));
         when(currentUser.find(principal)).thenReturn(Optional.of(seller));
         when(products.getBySlug(ownerId, "zine", seller)).thenReturn(product);
         mvc.perform(get("/u/seller/zine").principal(principal)).andExpect(model().attribute("canEdit", true));
@@ -147,5 +148,15 @@ class ShopControllerTest extends WebTestSupport {
         mvc.perform(post("/checkout").param("name", "Hery").param("email", "h@x.io")).andExpect(model().attribute("error", "Payments are not configured."));
         when(orders.checkout(any(Cart.class), isNull(), eq("Hery"), eq("h@x.io"))).thenThrow(new BadRequestException("Minimum order is 300 Ar."));
         mvc.perform(post("/checkout").param("name", "Hery").param("email", "h@x.io")).andExpect(model().attribute("error", "Minimum order is 300 Ar."));
+    }
+
+    @Test void detailCarriesTheVideoOfTheProduct() throws Exception {
+        UUID id = randomUUID(), ownerId = randomUUID();
+        Product product = product(id).toBuilder().ownerId(ownerId).slug("zine").videoKey("vk").build();
+        AppUser seller = AppUser.builder().id(ownerId).handle("seller").build();
+        when(users.findByHandle("seller")).thenReturn(Optional.of(seller));
+        when(users.findById(ownerId)).thenReturn(Optional.of(seller));
+        when(products.getBySlug(ownerId, "zine", null)).thenReturn(product);
+        mvc.perform(get("/u/seller/zine")).andExpect(model().attribute("video", new com.mafoaka.store.model.video.Video(com.mafoaka.store.model.video.VideoKind.UPLOAD, "/v1/videos/vk")));
     }
 }

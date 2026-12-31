@@ -1,5 +1,6 @@
 package com.mafoaka.store.endpoint.web;
 
+import com.mafoaka.store.service.video.VideoResolver;
 import org.springframework.web.util.UriComponentsBuilder;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
@@ -55,13 +56,14 @@ class ShopController {
     private final Paths paths;
     private final CriteriaValidator criteriaValidator;
     private final CriterionMapper criterionMapper;
+    private final VideoResolver videos;
 
     ShopController(ProductService products, CartService cart, OrderService orders, FavoriteService favorites, UserService users,
                    CurrentUser currentUser, SessionCart sessionCart, CreateOrderValidator orderValidator, Layout layout, Paths paths,
-                   CriteriaValidator criteriaValidator, CriterionMapper criterionMapper) {
+                   CriteriaValidator criteriaValidator, CriterionMapper criterionMapper, VideoResolver videos) {
         this.products = products; this.cart = cart; this.orders = orders; this.favorites = favorites; this.users = users;
         this.currentUser = currentUser; this.sessionCart = sessionCart; this.orderValidator = orderValidator; this.layout = layout; this.paths = paths;
-        this.criteriaValidator = criteriaValidator; this.criterionMapper = criterionMapper;
+        this.criteriaValidator = criteriaValidator; this.criterionMapper = criterionMapper; this.videos = videos;
     }
 
     private UUID idOf(AppUser user) { return user == null ? null : user.id(); }
@@ -133,6 +135,7 @@ class ShopController {
         Product product = products.getBySlug(seller.id(), slug, me);
         m.addAttribute("images", products.gallery(product));
         m.addAttribute("product", product);
+        m.addAttribute("video", videos.of(product).orElse(null));
         m.addAttribute("seller", seller);
         m.addAttribute("canonical", paths.absolute(paths.product(product)));
         m.addAttribute("similar", products.similar(product));

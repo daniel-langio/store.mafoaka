@@ -362,89 +362,155 @@ document.querySelectorAll("form:has([name=digital])").forEach(form => {
   sync();
 });
 
-// photo tiles of the sell form: uploads and links as same-size previews, kept in the form's own file input and links textarea
-const photoTiles = document.querySelector("[data-photo-tiles]");
-if (photoTiles) {
-  const MAX_PHOTOS = 6, MAX_BYTES = 5 * 1024 * 1024;
-  const input = $("photos"), textarea = $("photoLinks"), picker = $("photoPicker");
-  const list = photoTiles.querySelector("ul"), addTile = list.querySelector(".add"), menu = addTile.querySelector("details");
-  const error = photoTiles.querySelector("[data-photo-error]"), count = photoTiles.querySelector("[data-photo-count]");
-  const linkDialog = $("linkDialog"), linkInput = $("linkUrl"), linkError = $("linkError");
+// a YouTube video returns to its poster when it ends, so that the end screen with its suggestions never stays
+document.querySelectorAll("iframe[data-youtube]").forEach(frame => {
+  const origin = "https://www.youtube-nocookie.com";
+  frame.addEventListener("load", () => frame.contentWindow.postMessage(JSON.stringify({ event: "listening" }), origin));
+  window.addEventListener("message", e => {
+    if (e.origin !== origin || e.source !== frame.contentWindow) return;
+    let data;
+    try { data = JSON.parse(e.data); } catch (_) { return; }
+    if (data.event === "onStateChange" && data.info === 0) frame.src = frame.src;
+  });
+});
+
+// media of the sell form: images and one video as same-size previews, added through a dialog that asks the kind, then upload or link;
+// the form's own file inputs and link fields stay in the form (hidden) and carry the values
+const media = document.querySelector("[data-media]");
+if (media) {
+  const MAX_IMAGES = 6, MAX_IMAGE_BYTES = 5 * 1024 * 1024, MAX_VIDEO_BYTES = 25 * 1024 * 1024;
+  const KINDS = {
+    image: { title: "Add an image", linkTitle: "Image link", linkHint: "An https link to a JPEG or PNG. It stops showing when its source expires." },
+    video: { title: "Add a video", linkTitle: "Video link", linkHint: "A YouTube address or an https link to an MP4 or WebM file. A new video replaces the current one." }
+  };
+  const YOUTUBE_ID = /(?:youtube(?:-nocookie)?\.com\/(?:watch\?(?:.*&)?v=|embed\/|shorts\/|live\/|v\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/;
+  const imageInput = $("photos"), imageLinks = $("photoLinks"), videoInput = $("video"), videoLinkInput = $("videoLink");
+  const imagePicker = $("imagePicker"), videoPicker = $("videoPicker");
+  const list = media.querySelector("ul"), addTile = list.querySelector(".add");
+  const error = media.querySelector("[data-media-error]"), count = media.querySelector("[data-media-count]");
+  const dialog = $("mediaDialog"), title = $("mediaTitle"), linkForm = $("mediaLinkForm"), linkInput = $("mediaLink"), linkError = $("mediaLinkError");
   const previews = new Map();
-  let files = [];
-  let links = textarea.value.split("\n").map(line => line.trim()).filter(Boolean);
-  input.closest(".field").hidden = true;
-  textarea.closest(".field").hidden = true;
+  let images = [], links = imageLinks.value.split("\n").map(line => line.trim()).filter(Boolean);
+  let video = videoLinkInput.value.trim() ? { link: videoLinkInput.value.trim() } : null;
+  let kind = "image";
+  [imageInput, imageLinks, videoInput, videoLinkInput].forEach(field => { field.closest(".field").hidden = true; });
 
-  const total = () => files.length + links.length;
   const say = (element, message) => { element.textContent = message; element.hidden = !message; };
+  const imageTotal = () => images.length + links.length;
   const previewOf = file => previews.get(file) ?? previews.set(file, URL.createObjectURL(file)).get(file);
+  const element = (tag, props) => Object.assign(document.createElement(tag), props);
 
-  function tile(source, name, isCover, remove) {
-    const item = document.createElement("li");
-    const frame = document.createElement("div"), image = document.createElement("img"), button = document.createElement("button");
-    frame.className = "frame";
-    image.alt = "";
-    image.referrerPolicy = "no-referrer";
-    image.src = source;
-    image.addEventListener("error", () => image.replaceWith(Object.assign(document.createElement("p"), { className: "broken", textContent: "Preview unavailable" })));
-    button.type = "button";
-    button.className = "rm";
-    button.textContent = "✕";
+  function tile(preview, name, label, remove) {
+    const item = element("li", {}), frame = element("div", { className: "frame" });
+    const button = element("button", { type: "button", className: "rm", textContent: "✕" });
+    preview.addEventListener("error", () => preview.replaceWith(element("p", { className: "broken", textContent: "Preview unavailable" })));
     button.setAttribute("aria-label", "Remove " + name);
     button.addEventListener("click", () => { remove(); render(); });
-    frame.append(image, button);
-    if (isCover) frame.append(Object.assign(document.createElement("span"), { className: "cover", textContent: "Cover" }));
+    frame.append(preview, button);
+    if (label) frame.append(element("span", { className: "cover", textContent: label }));
     item.append(frame);
+    return item;
+  }
+
+  function imageTile(source, name, isCover, remove) {
+    return tile(element("img", { alt: "", referrerPolicy: "no-referrer", src: source }), name, isCover ? "Cover" : "", remove);
+  }
+
+  function videoTile() {
+    const remove = () => { if (video.file) { URL.revokeObjectURL(previewOf(video.file)); previews.delete(video.file); } video = null; };
+    const youtube = video.link && YOUTUBE_ID.exec(video.link);
+    const preview = youtube ? element("img", { alt: "", referrerPolicy: "no-referrer", src: `https://i.ytimg.com/vi/${youtube[1]}/hqdefault.jpg` })
+      : element("video", { muted: true, preload: "metadata", src: (video.file ? previewOf(video.file) : video.link) + "#t=0.1" });
+    const item = tile(preview, "the video", "", remove);
+    item.querySelector(".frame").append(element("span", { className: "kind", textContent: "Video" }));
     return item;
   }
 
   function render() {
     const transfer = new DataTransfer();
-    files.forEach(file => transfer.items.add(file));
-    input.files = transfer.files;
-    textarea.value = links.join("\n");
-    textarea.dispatchEvent(new Event("input", { bubbles: true }));
+    images.forEach(file => transfer.items.add(file));
+    imageInput.files = transfer.files;
+    imageLinks.value = links.join("\n");
+    imageLinks.dispatchEvent(new Event("input", { bubbles: true }));
+    const videoTransfer = new DataTransfer();
+    if (video?.file) videoTransfer.items.add(video.file);
+    videoInput.files = videoTransfer.files;
+    videoLinkInput.value = video?.link ?? "";
+    videoLinkInput.dispatchEvent(new Event("input", { bubbles: true }));
     list.querySelectorAll("li:not(.add)").forEach(item => item.remove());
     addTile.before(
-      ...files.map((file, index) => tile(previewOf(file), file.name, index === 0, () => { URL.revokeObjectURL(previewOf(file)); previews.delete(file); files = files.filter(f => f !== file); })),
-      ...links.map((link, index) => tile(link, link, files.length === 0 && index === 0, () => { links = links.filter(l => l !== link); })));
-    addTile.hidden = total() >= MAX_PHOTOS;
-    count.textContent = total() ? `· ${total()} of ${MAX_PHOTOS}` : "";
+      ...images.map((file, index) => imageTile(previewOf(file), file.name, index === 0, () => { URL.revokeObjectURL(previewOf(file)); previews.delete(file); images = images.filter(f => f !== file); })),
+      ...links.map((link, index) => imageTile(link, link, images.length === 0 && index === 0, () => { links = links.filter(l => l !== link); })),
+      ...(video ? [videoTile()] : []));
+    const parts = [imageTotal() && `${imageTotal()} of ${MAX_IMAGES} images`, video && "1 video"].filter(Boolean);
+    count.textContent = parts.length ? "· " + parts.join(", ") : "";
   }
 
-  function addFiles(picked) {
+  function addImages(picked) {
     const problems = [];
     for (const file of picked) {
       if (!/^image\/(jpeg|png)$/.test(file.type)) problems.push(`${file.name}: JPEG or PNG only.`);
-      else if (file.size > MAX_BYTES) problems.push(`${file.name}: 5 MB at most.`);
-      else if (total() >= MAX_PHOTOS) { problems.push(`A product has up to ${MAX_PHOTOS} photos.`); break; }
-      else files.push(file);
+      else if (file.size > MAX_IMAGE_BYTES) problems.push(`${file.name}: 5 MB at most.`);
+      else if (imageTotal() >= MAX_IMAGES) { problems.push(`A product has up to ${MAX_IMAGES} images.`); break; }
+      else images.push(file);
     }
     say(error, problems.join(" "));
     render();
   }
 
-  function linkProblem(value) {
-    if (!/^https:\/\/[^\s/]+/i.test(value)) return "Start the link with https://.";
-    if (links.includes(value)) return "This link is already added.";
-    return total() >= MAX_PHOTOS ? `A product has up to ${MAX_PHOTOS} photos.` : "";
+  function addVideo(file) {
+    if (!file) return;
+    const problem = !/^video\/(mp4|webm)$/.test(file.type) ? `${file.name}: MP4 or WebM only.` : file.size > MAX_VIDEO_BYTES ? `${file.name}: 25 MB at most.` : "";
+    say(error, problem);
+    if (problem) return;
+    if (video?.file) { URL.revokeObjectURL(previewOf(video.file)); previews.delete(video.file); }
+    video = { file };
+    render();
   }
 
-  menu.querySelector("[data-photo-upload]").addEventListener("click", () => { menu.open = false; picker.click(); });
-  menu.querySelector("[data-pick-open]").addEventListener("click", () => { menu.open = false; linkInput.value = ""; say(linkError, ""); });
-  document.addEventListener("click", e => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
-  picker.addEventListener("change", () => { addFiles([...picker.files]); picker.value = ""; });
-  $("linkForm").addEventListener("submit", e => {
+  function linkProblem(value) {
+    if (!/^https:\/\/[^\s/]+/i.test(value)) return "Start the link with https://.";
+    if (kind === "image") return links.includes(value) ? "This link is already added." : imageTotal() >= MAX_IMAGES ? `A product has up to ${MAX_IMAGES} images.` : "";
+    return YOUTUBE_ID.test(value) || /\.(mp4|webm|ogv)(\?|#|$)/i.test(value) ? "" : "Use a YouTube address or a link to an MP4 or WebM file.";
+  }
+
+  // the dialog: kind, then upload or link, then the link itself
+  const steps = [...dialog.querySelectorAll("[data-step]")];
+  function show(step) {
+    steps.forEach(panel => { panel.hidden = panel.dataset.step !== step; });
+    title.textContent = step === "kind" ? "Add media" : step === "source" ? KINDS[kind].title : KINDS[kind].linkTitle;
+    dialog.querySelector(`[data-step=${step}]`).querySelector("button, input").focus();
+  }
+  $("mediaAdd").addEventListener("click", () => { dialog.showModal(); show("kind"); });
+  dialog.addEventListener("close", () => { linkInput.value = ""; say(linkError, ""); show("kind"); });
+  dialog.addEventListener("click", e => {
+    const choice = e.target.closest("[data-kind], [data-source], [data-back]");
+    if (!choice) return;
+    if (choice.dataset.kind) {
+      kind = choice.dataset.kind;
+      dialog.querySelector("[data-source-hint]").textContent = kind === "image" ? "Upload images from your device or add an image link." : "Upload a video from your device or add a video link.";
+      show("source");
+    } else if (choice.dataset.source === "link") {
+      linkForm.querySelector("[data-link-label]").textContent = KINDS[kind].linkTitle;
+      linkForm.querySelector("[data-link-hint]").textContent = KINDS[kind].linkHint;
+      show("link");
+    } else if (choice.dataset.source === "upload") {
+      dialog.close();
+      (kind === "image" ? imagePicker : videoPicker).click();
+    } else show(linkForm.hidden ? "kind" : "source");
+  });
+  imagePicker.addEventListener("change", () => { addImages([...imagePicker.files]); imagePicker.value = ""; });
+  videoPicker.addEventListener("change", () => { addVideo(videoPicker.files[0]); videoPicker.value = ""; });
+  linkForm.addEventListener("submit", e => {
     e.preventDefault();
-    const value = linkInput.value.trim();
-    const problem = linkProblem(value);
+    const value = linkInput.value.trim(), problem = linkProblem(value);
     say(linkError, problem);
     if (problem) return;
-    links.push(value);
+    if (kind === "image") links.push(value);
+    else { if (video?.file) { URL.revokeObjectURL(previewOf(video.file)); previews.delete(video.file); } video = { link: value }; }
     say(error, "");
     render();
-    linkDialog.close();
+    dialog.close();
   });
   render();
 }

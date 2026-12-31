@@ -36,7 +36,7 @@ public class CreateProductValidator {
         if (product.photoLinks() != null) product.photoLinks().stream().filter(link -> !trim(link).isEmpty()).forEach(this::validateImageLink);
         validateSourceUrl(product.sourceUrl());
         validateDigital(product);
-        validateVideo(product);
+        validateVideo(product.video(), product.videoLink());
     }
 
     private void validateDigital(CreateProduct product) {
@@ -45,10 +45,10 @@ public class CreateProductValidator {
         if (Boolean.FALSE.equals(product.digital()) && hasFile) throw new BadRequestException("A physical product has no file.");
     }
 
-    private void validateVideo(CreateProduct product) {
-        boolean hasFile = product.video() != null && !product.video().isEmpty(), hasLink = !trim(product.videoLink()).isEmpty();
+    public void validateVideo(MultipartFile video, String link) {
+        boolean hasFile = video != null && !video.isEmpty(), hasLink = !trim(link).isEmpty();
         if (hasFile && hasLink) throw new BadRequestException("A product has one video: a file or a link.");
-        if (hasLink) validateVideoLink(product.videoLink());
+        if (hasLink) validateVideoLink(link);
     }
 
     public void validateVideoLink(String link) {

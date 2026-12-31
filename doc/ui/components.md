@@ -57,14 +57,19 @@ States: hover, `:focus-visible`, `:active`, `:disabled`, and `.htmx-request` (di
 - A native `<details class="menu">` with a `<summary class="btn">` (44px) and the actions in `.menu-list`. No script is needed to open it; Escape closes it and returns the focus to the summary, and a menu on a toolbar closes after its action.
 - The destructive action is a `.btn.danger` inside the menu and keeps its confirmation ("Delete NAME? This cannot be undone."). A summary that repeats on every card names its card for assistive technology (`sr-only`).
 
-## Photo tiles
+## Media tiles
 
-The sell form shows its photos as a grid of same-size boxes (4/5, the `.photos` grid) and an ADD tile of the same box at the end of the grid.
+The sell form's media section shows its images and its video as a grid of same-size boxes (4/5, the `.photos` grid) and an ADD tile of the same box at the end of the grid.
 
-- The ADD tile is a native `<details class="menu add-tile">`. Its menu opens below the tile as an overlay, so the grid never moves, and offers UPLOAD PHOTOS (a multiple file picker, JPEG or PNG, 5 MB each) and ADD A LINK (a `<dialog class="picker">` with an https field).
-- Each added photo is a preview in the same box, with a 44px round ✕ button named "Remove NAME" and a COVER label on the first. A link that cannot load shows "Preview unavailable" in its box.
-- The tile hides at 6 photos; the heading counts "N of 6". Messages for a refused file or link sit below the grid with `role="alert"`.
-- The grid is built in JavaScript on top of the form's own file input and links textarea, which stay in the form (hidden) and carry the values. Without JavaScript the two plain fields show.
+- ADD opens a native `<dialog class="picker">` that asks in steps: the kind (Image, Video; a new kind is one entry of `KINDS` in `site.js`), then Upload or Link, then the link itself in a labelled `type="url"` field. Each step has BACK, and CANCEL closes; Escape closes too and the focus returns to ADD.
+- Upload opens the browser's file picker: several images at once (JPEG or PNG, 5 MB each, 6 in all) or one video (MP4 or WebM, 25 MB). A link is an https image link, a YouTube address or an https link to an MP4 or WebM file.
+- Each added item is a preview in the same box, with a 44px round ✕ button named "Remove NAME". The first image carries COVER, the video carries VIDEO (a YouTube link shows its thumbnail, a file shows its first frame). A link that cannot load shows "Preview unavailable".
+- One video per product: a new one replaces the current one. The heading counts "N of 6 images, 1 video". Messages for a refused file or link sit below the grid with `role="alert"`.
+- The grid is built in JavaScript on top of the form's own file inputs and link fields, which stay in the form (hidden) and carry the values. Without JavaScript the plain fields show.
+
+## Video player
+
+A product page and the editor play the video in a 16/9 box (`fragments :: video`). An uploaded or linked file uses the browser's `<video controls>`; a YouTube video uses an iframe on `youtube-nocookie.com` with `rel=0` (only videos of the same channel), `modestbranding`, `iv_load_policy=3` and `enablejsapi=1`. When the video ends, `site.js` reloads the iframe so that YouTube's end screen with its suggestions never stays.
 
 ## Select mode
 

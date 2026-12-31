@@ -41,6 +41,10 @@
       <button class="btn solid" th:if="${product.listed}" th:attr="hx-post=@{/cart/add/{id}(id=${product.id})},data-id=${product.id},data-name=${product.name},data-price=${product.price}" hx-target="#cart" hx-swap="innerHTML">ADD TO CART</button>
     </div>
   </section>
+  <section th:if="${video != null}" aria-labelledby="video-heading">
+    <h2 class="related" id="video-heading">VIDEO</h2>
+    <div th:replace="~{fragments :: video(${video}, ${product.name})}"></div>
+  </section>
   <th:block th:unless="${similar.isEmpty()}">
     <h2 class="related">YOU MAY ALSO LIKE</h2>
     <div th:insert="~{fragments :: grid(${similar})}"></div>

@@ -20,6 +20,17 @@
       </li>
     </ul>
   </section>
+  <section class="section" aria-labelledby="video-heading">
+    <h2 id="video-heading">VIDEO</h2>
+    <p class="muted" th:if="${video == null}">No video yet.</p>
+    <th:block th:if="${video != null}"><div th:replace="~{fragments :: video(${video}, ${product.name})}"></div></th:block>
+    <form th:if="${video != null}" th:action="@{/products/{id}/video/delete(id=${product.id})}" method="post" data-confirm="Remove the video? An uploaded video cannot be recovered."><button class="btn danger">REMOVE VIDEO</button></form>
+    <form class="form" th:action="@{/products/{id}/video(id=${product.id})}" method="post" enctype="multipart/form-data">
+      <div class="field"><label for="videoFile">Video file</label><input id="videoFile" type="file" name="video" accept="video/mp4,video/webm" aria-describedby="videoFile-hint"><small class="hint" id="videoFile-hint">MP4 or WebM, 25 MB at most. It replaces the current video.</small></div>
+      <div class="field"><label for="videoLink">Video link</label><input id="videoLink" name="videoLink" type="url" inputmode="url" maxlength="2048" aria-describedby="videoLink-hint"><small class="hint" id="videoLink-hint">A YouTube address or an https link to an MP4 or WebM file. Use the file or the link, not both.</small></div>
+      <button class="btn">SET VIDEO</button>
+    </form>
+  </section>
   <form class="form" th:action="@{/products/{id}/edit(id=${product.id})}" method="post" enctype="multipart/form-data" data-unsaved th:attr="data-draft='edit-' + ${product.id}">
     <div class="field"><label for="name">Name</label><input id="name" name="name" maxlength="120" aria-describedby="name-hint" required th:value="${name}"><small class="hint" id="name-hint">Up to 120 characters.</small></div>
     <div class="field"><label for="category">Category</label><input id="category" name="category" list="cats" maxlength="40" aria-describedby="category-hint" required th:value="${category}"><small class="hint" id="category-hint">Up to 40 characters.</small></div>

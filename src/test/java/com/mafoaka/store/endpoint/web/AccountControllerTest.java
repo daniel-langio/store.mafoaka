@@ -40,7 +40,7 @@ class AccountControllerTest extends WebTestSupport {
     private final ProductService products = mock(ProductService.class);
     private final UserService users = mock(UserService.class);
     private final FavoriteService favorites = mock(FavoriteService.class);
-    private final MockMvc mvc = mvc(new AccountController(products, users, favorites, currentUser, new CreateProductValidator(new VideoResolver()), new ProductMapper(), new ProductActionsValidator(), new ProductActionMapper(), new UpdateProductValidator(new CreateProductValidator(new VideoResolver())), layout, new Paths(users, "https://store.test")));
+    private final MockMvc mvc = mvc(new AccountController(products, users, favorites, currentUser, new CreateProductValidator(new VideoResolver()), new ProductMapper(), new ProductActionsValidator(), new ProductActionMapper(), new UpdateProductValidator(new CreateProductValidator(new VideoResolver())), layout, new Paths(users, "https://store.test"), new VideoResolver()));
     private final AppUser me = AppUser.builder().id(randomUUID()).email("me@x.io").handle("me").build();
 
     /** A seller known by id and by handle; returns the path of their page. */
@@ -308,5 +308,38 @@ class AccountControllerTest extends WebTestSupport {
         ArgumentCaptor<ProductDraft> draft = ArgumentCaptor.forClass(ProductDraft.class);
         verify(products).publish(draft.capture());
         assertEquals(List.of("https://x.example/a.jpg"), draft.getValue().photoLinks());
+    }
+
+    @Test void theSellerSetsOrRemovesTheVideoFromTheEditor() throws Exception {
+        signIn(me);
+        UUID id = randomUUID();
+        mvc.perform(multipart("/products/" + id + "/video").file(new MockMultipartFile("video", "v.mp4", "video/mp4", new byte[]{1})).principal(principal))
+                .andExpect(redirectedUrl("/products/" + id + "/edit"));
+        verify(products).setVideoUpload(eq(id), any(com.mafoaka.store.model.product.Upload.class), eq(me));
+        mvc.perform(multipart("/products/" + id + "/video").param("videoLink", " https://youtu.be/dQw4w9WgXcQ ").principal(principal)).andExpect(redirectedUrl("/products/" + id + "/edit"));
+        verify(products).setVideoLink(id, "https://youtu.be/dQw4w9WgXcQ", me);
+        mvc.perform(post("/products/" + id + "/video/delete").principal(principal)).andExpect(redirectedUrl("/products/" + id + "/edit"));
+        verify(products).removeVideo(id, me);
+    }
+
+    @Test void anInvalidVideoRendersTheEditorAgainWithTheError() throws Exception {
+        signIn(me);
+        UUID id = randomUUID();
+        Product product = Product.builder().id(id).ownerId(me.id()).name("Chair").category("Home").price(new BigDecimal("45000")).color("#89b2c4").build();
+        when(products.getForChange(id, me)).thenReturn(product);
+        mvc.perform(multipart("/products/" + id + "/video").principal(principal)).andExpect(status().isBadRequest())
+                .andExpect(content().string("view:product-edit")).andExpect(model().attribute("error", "Choose a video file or give a video link.")).andExpect(model().attribute("name", "Chair"));
+        mvc.perform(multipart("/products/" + id + "/video").param("videoLink", "https://vimeo.com/1").principal(principal)).andExpect(status().isBadRequest())
+                .andExpect(model().attribute("error", "A video link must be a YouTube address or an https link to an MP4 or WebM file."));
+        mvc.perform(multipart("/products/" + id + "/video").file(new MockMultipartFile("video", "v.mp4", "video/mp4", new byte[]{1})).param("videoLink", "https://youtu.be/dQw4w9WgXcQ").principal(principal))
+                .andExpect(status().isBadRequest()).andExpect(model().attribute("error", "A product has one video: a file or a link."));
+        verify(products, never()).setVideoLink(any(), any(), any());
+        verify(products, never()).setVideoUpload(any(), any(), any());
+    }
+
+    @Test void thePublishFormKeepsTheVideoLinkWhenItComesBack() throws Exception {
+        signIn(me);
+        mvc.perform(multipart("/products").param("name", "Chair").param("category", "Home").param("price", "45000").param("color", "#89b2c4").param("videoLink", "https://vimeo.com/1").principal(principal))
+                .andExpect(status().isBadRequest()).andExpect(model().attribute("videoLink", "https://vimeo.com/1"));
     }
 }

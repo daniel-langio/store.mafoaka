@@ -1,5 +1,6 @@
 package com.mafoaka.store.endpoint.web;
 
+import com.mafoaka.store.service.video.VideoResolver;
 import org.springframework.http.ResponseEntity;
 import org.springframework.http.HttpStatus;
 import jakarta.servlet.http.HttpServletRequest;
@@ -55,13 +56,14 @@ class AccountController {
     private final UpdateProductValidator updateValidator;
     private final Layout layout;
     private final Paths paths;
+    private final VideoResolver videos;
 
     AccountController(ProductService products, UserService users, FavoriteService favorites, CurrentUser currentUser,
                       CreateProductValidator validator, ProductMapper mapper, ProductActionsValidator actionsValidator, ProductActionMapper actionMapper,
-                      UpdateProductValidator updateValidator, Layout layout, Paths paths) {
+                      UpdateProductValidator updateValidator, Layout layout, Paths paths, VideoResolver videos) {
         this.products = products; this.users = users; this.favorites = favorites; this.currentUser = currentUser;
         this.validator = validator; this.mapper = mapper; this.actionsValidator = actionsValidator; this.actionMapper = actionMapper;
-        this.updateValidator = updateValidator; this.layout = layout; this.paths = paths;
+        this.updateValidator = updateValidator; this.layout = layout; this.paths = paths; this.videos = videos;
     }
 
     private static final String PRODUCT_GRID = "fragments :: userGrid(items=${items},oob=true)";
@@ -212,14 +214,19 @@ class AccountController {
         layout.fill(m, s, p);
         Product product = products.getForChange(id, currentUser.require(p));
         editModel(product, m);
+        editValues(product, m);
+        return "product-edit";
+    }
+
+    private void editValues(Product product, Model m) {
         m.addAttribute("name", product.name()); m.addAttribute("category", product.category()); m.addAttribute("price", product.price());
         m.addAttribute("description", product.description()); m.addAttribute("sourceUrl", product.sourceUrl()); m.addAttribute("color", product.color());
-        return "product-edit";
     }
 
     private void editModel(Product product, Model m) {
         m.addAttribute("product", product);
         m.addAttribute("images", products.gallery(product));
+        m.addAttribute("video", videos.of(product).orElse(null));
         m.addAttribute("colors", validator.colors());
     }
 
@@ -250,6 +257,34 @@ class AccountController {
             m.addAttribute("photoLinks", photoLinks.trim());
             return "product-edit";
         }
+    }
+
+    /** Sets the video of a product from an uploaded file or a link. */
+    @PostMapping("/products/{id}/video")
+    String setVideo(@PathVariable UUID id, @RequestParam(required = false) MultipartFile video, @RequestParam(defaultValue = "") String videoLink,
+                    Model m, HttpSession s, Principal p, HttpServletResponse response) {
+        layout.fill(m, s, p);
+        AppUser me = currentUser.require(p);
+        try {
+            validator.validateVideo(video, videoLink);
+            if (video != null && !video.isEmpty()) products.setVideoUpload(id, mapper.toDomain(video), me);
+            else if (videoLink.isBlank()) throw new BadRequestException("Choose a video file or give a video link.");
+            else products.setVideoLink(id, videoLink.trim(), me);
+            return "redirect:/products/" + id + "/edit";
+        } catch (BadRequestException | BadGatewayException e) {
+            response.setStatus(e.status().value());
+            Product product = products.getForChange(id, me);
+            editModel(product, m);
+            editValues(product, m);
+            m.addAttribute("error", e.getMessage());
+            return "product-edit";
+        }
+    }
+
+    @PostMapping("/products/{id}/video/delete")
+    String removeVideo(@PathVariable UUID id, Principal p) {
+        products.removeVideo(id, currentUser.require(p));
+        return "redirect:/products/" + id + "/edit";
     }
 
     @PostMapping("/products/{id}/photos/{imageId}/delete")
