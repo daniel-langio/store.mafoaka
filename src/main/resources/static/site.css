@@ -86,10 +86,10 @@ pre.delivery{white-space:pre-wrap}
 .link.htmx-request{opacity:.6;pointer-events:none}
 
 /* form */
-.form{display:grid;gap:var(--space-3);margin:var(--space-4) 0}
+.form{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-3);margin:var(--space-4) 0}
 .form label{display:grid;gap:var(--space-2);font-size:var(--fs-3);letter-spacing:var(--track-1)}
 .form label.row{display:flex;gap:var(--space-2);align-items:center;min-height:var(--target)}
-.field{display:grid;gap:var(--space-2)}
+.field{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--space-2)}
 .form input:not([type=checkbox],[type=radio]),.form select,.form textarea,#drawer input,.search input{min-height:var(--target);padding:var(--space-3);border:var(--border-w) solid var(--border-strong);font:inherit;font-size:var(--fs-form)}
 .form input[type=checkbox],.form input[type=radio]{width:var(--space-5);height:var(--space-5)}
 .form textarea{resize:vertical}
