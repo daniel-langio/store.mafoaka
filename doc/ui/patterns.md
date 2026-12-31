@@ -58,6 +58,7 @@ Unlisting is the default way to take a product down: it disappears from the home
 - Validate on the server, show the error above the form, keep the values.
 - Say the limit before the error: the hint under the field states it.
 - One primary button, at the bottom, full width in a narrow form.
+- A long form (publish and edit a product) carries `data-draft="KEY"`: its text fields, choices and image links are kept in `localStorage` while typing, restored after a reload into the fields still at their initial value, and dropped on submit. Files cannot be kept, so a reload asks for them again.
 
 ## Destructive actions
 

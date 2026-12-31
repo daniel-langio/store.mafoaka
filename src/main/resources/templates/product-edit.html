@@ -20,7 +20,7 @@
       </li>
     </ul>
   </section>
-  <form class="form" th:action="@{/products/{id}/edit(id=${product.id})}" method="post" enctype="multipart/form-data" data-unsaved>
+  <form class="form" th:action="@{/products/{id}/edit(id=${product.id})}" method="post" enctype="multipart/form-data" data-unsaved th:attr="data-draft='edit-' + ${product.id}">
     <div class="field"><label for="name">Name</label><input id="name" name="name" maxlength="120" aria-describedby="name-hint" required th:value="${name}"><small class="hint" id="name-hint">Up to 120 characters.</small></div>
     <div class="field"><label for="category">Category</label><input id="category" name="category" list="cats" maxlength="40" aria-describedby="category-hint" required th:value="${category}"><small class="hint" id="category-hint">Up to 40 characters.</small></div>
     <datalist id="cats"><option th:each="f : ${featuredFilters}" th:value="${f.category}"></option></datalist>

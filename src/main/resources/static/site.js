@@ -327,6 +327,30 @@ document.addEventListener("click", e => {
 });
 document.querySelectorAll("dialog.picker").forEach(dialog => dialog.addEventListener("close", () => $(dialog.dataset.opener)?.focus()));
 
+// a form with data-draft keeps its fields in localStorage across reloads until it is submitted; files cannot be kept
+document.querySelectorAll("form[data-draft]").forEach(form => {
+  const key = "draft:" + form.dataset.draft;
+  const kept = form.elements;
+  const keepable = field => field.name && !["file", "hidden", "submit", "button"].includes(field.type);
+  const valueOf = field => field.type === "checkbox" ? field.checked : field.value;
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(key)) ?? {}; } catch (_) { /* private mode or damaged draft: start empty */ }
+  [...kept].filter(keepable).forEach(field => {
+    if (!(field.name in saved)) return;
+    if (field.type === "radio") field.checked = field.value === saved[field.name];
+    else if (field.type === "checkbox") field.checked = saved[field.name];
+    else if (field.value === field.defaultValue) field.value = saved[field.name];
+  });
+  const store = () => {
+    const data = {};
+    [...kept].filter(keepable).forEach(field => { if (field.type !== "radio" || field.checked) data[field.name] = valueOf(field); });
+    try { localStorage.setItem(key, JSON.stringify(data)); } catch (_) { /* private mode: nothing is kept */ }
+  };
+  form.addEventListener("input", store);
+  form.addEventListener("change", store);
+  form.addEventListener("submit", () => { try { localStorage.removeItem(key); } catch (_) { /* private mode */ } });
+});
+
 // photo tiles of the sell form: uploads and links as same-size previews, kept in the form's own file input and links textarea
 const photoTiles = document.querySelector("[data-photo-tiles]");
 if (photoTiles) {
@@ -369,6 +393,7 @@ if (photoTiles) {
     files.forEach(file => transfer.items.add(file));
     input.files = transfer.files;
     textarea.value = links.join("\n");
+    textarea.dispatchEvent(new Event("input", { bubbles: true }));
     list.querySelectorAll("li:not(.add)").forEach(item => item.remove());
     addTile.before(
       ...files.map((file, index) => tile(previewOf(file), file.name, index === 0, () => { URL.revokeObjectURL(previewOf(file)); previews.delete(file); files = files.filter(f => f !== file); })),

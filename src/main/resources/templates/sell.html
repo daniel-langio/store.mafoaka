@@ -7,7 +7,7 @@
   <h1>Publish a product</h1>
   <p class="err" role="alert" th:if="${error}" th:text="${error}"></p>
   <p class="err" role="alert" th:if="${param.toolarge}">Upload too large (photos max 5 MB each, product file max 25 MB, 30 MB in total).</p>
-  <form class="form" th:action="@{/products}" method="post" enctype="multipart/form-data">
+  <form class="form" th:action="@{/products}" method="post" enctype="multipart/form-data" data-draft="sell">
     <div class="field"><label for="name">Name</label><input id="name" name="name" maxlength="120" aria-describedby="name-hint" required th:value="${name}"><small class="hint" id="name-hint">Up to 120 characters.</small></div>
     <div class="field"><label for="category">Category</label><input id="category" name="category" list="cats" maxlength="40" aria-describedby="category-hint" required th:value="${category}"><small class="hint" id="category-hint">Up to 40 characters. Pick a suggestion or type your own.</small></div>
     <datalist id="cats"><option th:each="f : ${featuredFilters}" th:value="${f.category}"></option></datalist>
