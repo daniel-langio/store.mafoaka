@@ -57,6 +57,15 @@ States: hover, `:focus-visible`, `:active`, `:disabled`, and `.htmx-request` (di
 - A native `<details class="menu">` with a `<summary class="btn">` (44px) and the actions in `.menu-list`. No script is needed to open it; Escape closes it and returns the focus to the summary, and a menu on a toolbar closes after its action.
 - The destructive action is a `.btn.danger` inside the menu and keeps its confirmation ("Delete NAME? This cannot be undone."). A summary that repeats on every card names its card for assistive technology (`sr-only`).
 
+## Photo tiles
+
+The sell form shows its photos as a grid of same-size boxes (4/5, the `.photos` grid) and an ADD tile of the same box at the end of the grid.
+
+- The ADD tile is a native `<details class="menu add-tile">`. Its menu opens below the tile as an overlay, so the grid never moves, and offers UPLOAD PHOTOS (a multiple file picker, JPEG or PNG, 5 MB each) and ADD A LINK (a `<dialog class="picker">` with an https field).
+- Each added photo is a preview in the same box, with a 44px round ✕ button named "Remove NAME" and a COVER label on the first. A link that cannot load shows "Preview unavailable" in its box.
+- The tile hides at 6 photos; the heading counts "N of 6". Messages for a refused file or link sit below the grid with `role="alert"`.
+- The grid is built in JavaScript on top of the form's own file input and links textarea, which stay in the form (hidden) and carry the values. Without JavaScript the two plain fields show.
+
 ## Select mode
 
 - On the Products tab, the owner and the admin get a SELECT toggle (`aria-pressed`, JavaScript only) next to PUBLISH A PRODUCT. In select mode each card shows a checkbox with a visible "Select" label (the product name is added for screen readers) and a toolbar appears: a polite "N selected" count, SELECT ALL (every product of the current filtered result, which is not paged) and an ACTIONS menu with UNLIST, RELIST, ARCHIVE, RESTORE and DELETE, disabled until something is checked.

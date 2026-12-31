@@ -326,3 +326,89 @@ document.addEventListener("click", e => {
   dialog.close();
 });
 document.querySelectorAll("dialog.picker").forEach(dialog => dialog.addEventListener("close", () => $(dialog.dataset.opener)?.focus()));
+
+// photo tiles of the sell form: uploads and links as same-size previews, kept in the form's own file input and links textarea
+const photoTiles = document.querySelector("[data-photo-tiles]");
+if (photoTiles) {
+  const MAX_PHOTOS = 6, MAX_BYTES = 5 * 1024 * 1024;
+  const input = $("photos"), textarea = $("photoLinks"), picker = $("photoPicker");
+  const list = photoTiles.querySelector("ul"), addTile = list.querySelector(".add"), menu = addTile.querySelector("details");
+  const error = photoTiles.querySelector("[data-photo-error]"), count = photoTiles.querySelector("[data-photo-count]");
+  const linkDialog = $("linkDialog"), linkInput = $("linkUrl"), linkError = $("linkError");
+  const previews = new Map();
+  let files = [];
+  let links = textarea.value.split("\n").map(line => line.trim()).filter(Boolean);
+  input.closest(".field").hidden = true;
+  textarea.closest(".field").hidden = true;
+
+  const total = () => files.length + links.length;
+  const say = (element, message) => { element.textContent = message; element.hidden = !message; };
+  const previewOf = file => previews.get(file) ?? previews.set(file, URL.createObjectURL(file)).get(file);
+
+  function tile(source, name, isCover, remove) {
+    const item = document.createElement("li");
+    const frame = document.createElement("div"), image = document.createElement("img"), button = document.createElement("button");
+    frame.className = "frame";
+    image.alt = "";
+    image.referrerPolicy = "no-referrer";
+    image.src = source;
+    image.addEventListener("error", () => image.replaceWith(Object.assign(document.createElement("p"), { className: "broken", textContent: "Preview unavailable" })));
+    button.type = "button";
+    button.className = "rm";
+    button.textContent = "✕";
+    button.setAttribute("aria-label", "Remove " + name);
+    button.addEventListener("click", () => { remove(); render(); });
+    frame.append(image, button);
+    if (isCover) frame.append(Object.assign(document.createElement("span"), { className: "cover", textContent: "Cover" }));
+    item.append(frame);
+    return item;
+  }
+
+  function render() {
+    const transfer = new DataTransfer();
+    files.forEach(file => transfer.items.add(file));
+    input.files = transfer.files;
+    textarea.value = links.join("\n");
+    list.querySelectorAll("li:not(.add)").forEach(item => item.remove());
+    addTile.before(
+      ...files.map((file, index) => tile(previewOf(file), file.name, index === 0, () => { URL.revokeObjectURL(previewOf(file)); previews.delete(file); files = files.filter(f => f !== file); })),
+      ...links.map((link, index) => tile(link, link, files.length === 0 && index === 0, () => { links = links.filter(l => l !== link); })));
+    addTile.hidden = total() >= MAX_PHOTOS;
+    count.textContent = total() ? `· ${total()} of ${MAX_PHOTOS}` : "";
+  }
+
+  function addFiles(picked) {
+    const problems = [];
+    for (const file of picked) {
+      if (!/^image\/(jpeg|png)$/.test(file.type)) problems.push(`${file.name}: JPEG or PNG only.`);
+      else if (file.size > MAX_BYTES) problems.push(`${file.name}: 5 MB at most.`);
+      else if (total() >= MAX_PHOTOS) { problems.push(`A product has up to ${MAX_PHOTOS} photos.`); break; }
+      else files.push(file);
+    }
+    say(error, problems.join(" "));
+    render();
+  }
+
+  function linkProblem(value) {
+    if (!/^https:\/\/[^\s/]+/i.test(value)) return "Start the link with https://.";
+    if (links.includes(value)) return "This link is already added.";
+    return total() >= MAX_PHOTOS ? `A product has up to ${MAX_PHOTOS} photos.` : "";
+  }
+
+  menu.querySelector("[data-photo-upload]").addEventListener("click", () => { menu.open = false; picker.click(); });
+  menu.querySelector("[data-pick-open]").addEventListener("click", () => { menu.open = false; linkInput.value = ""; say(linkError, ""); });
+  document.addEventListener("click", e => { if (menu.open && !menu.contains(e.target)) menu.open = false; });
+  picker.addEventListener("change", () => { addFiles([...picker.files]); picker.value = ""; });
+  $("linkForm").addEventListener("submit", e => {
+    e.preventDefault();
+    const value = linkInput.value.trim();
+    const problem = linkProblem(value);
+    say(linkError, problem);
+    if (problem) return;
+    links.push(value);
+    say(error, "");
+    render();
+    linkDialog.close();
+  });
+  render();
+}
