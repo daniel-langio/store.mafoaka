@@ -342,4 +342,52 @@ class AccountControllerTest extends WebTestSupport {
         mvc.perform(multipart("/products").param("name", "Chair").param("category", "Home").param("price", "45000").param("color", "#89b2c4").param("videoLink", "https://vimeo.com/1").principal(principal))
                 .andExpect(status().isBadRequest()).andExpect(model().attribute("videoLink", "https://vimeo.com/1"));
     }
+
+    private UUID editableProduct() {
+        UUID id = randomUUID();
+        when(products.getForChange(id, me)).thenReturn(Product.builder().id(id).ownerId(me.id()).build());
+        when(products.update(eq(id), any(com.mafoaka.store.model.product.ProductChange.class), eq(me))).thenReturn(Product.builder().id(id).ownerId(me.id()).slug("stool").build());
+        when(users.findById(me.id())).thenReturn(Optional.of(me));
+        return id;
+    }
+
+    private org.springframework.test.web.servlet.request.MockMultipartHttpServletRequestBuilder edit(UUID id) {
+        return multipart("/products/" + id + "/edit").param("name", "Stool").param("category", "Home").param("price", "2500").param("color", "#284c60");
+    }
+
+    @Test void savingTheEditorRemovesTheMarkedPhotosAndTheVideoAndMakesTheCover() throws Exception {
+        signIn(me);
+        UUID id = editableProduct(), gone = randomUUID(), cover = randomUUID();
+        mvc.perform(edit(id).param("removeImage", gone.toString()).param("coverImage", cover.toString()).param("removeVideo", "true").principal(principal)).andExpect(redirectedUrl("/u/me/stool"));
+        verify(products).removePhoto(id, gone, me);
+        verify(products).setCover(id, cover, me);
+        verify(products).removeVideo(id, me);
+    }
+
+    @Test void aCoverRemovedInTheSameSaveIsNotSet() throws Exception {
+        signIn(me);
+        UUID id = editableProduct(), photo = randomUUID();
+        mvc.perform(edit(id).param("removeImage", photo.toString()).param("coverImage", photo.toString()).principal(principal)).andExpect(redirectedUrl("/u/me/stool"));
+        verify(products).removePhoto(id, photo, me);
+        verify(products, never()).setCover(any(), any(), any());
+        verify(products, never()).removeVideo(any(), any());
+    }
+
+    @Test void savingTheEditorSetsANewVideoFromAFileOrALink() throws Exception {
+        signIn(me);
+        UUID id = editableProduct();
+        mvc.perform(edit(id).file(new MockMultipartFile("video", "v.mp4", "video/mp4", new byte[]{1})).principal(principal)).andExpect(redirectedUrl("/u/me/stool"));
+        verify(products).setVideoUpload(eq(id), any(com.mafoaka.store.model.product.Upload.class), eq(me));
+        mvc.perform(edit(id).param("videoLink", " https://youtu.be/dQw4w9WgXcQ ").param("removeVideo", "true").principal(principal)).andExpect(redirectedUrl("/u/me/stool"));
+        verify(products).setVideoLink(id, "https://youtu.be/dQw4w9WgXcQ", me);
+        verify(products, never()).removeVideo(any(), any());
+    }
+
+    @Test void anInvalidVideoInTheEditorChangesNothingAndKeepsTheLink() throws Exception {
+        signIn(me);
+        UUID id = editableProduct();
+        mvc.perform(edit(id).param("videoLink", "https://vimeo.com/1").principal(principal)).andExpect(status().isBadRequest())
+                .andExpect(model().attribute("error", "A video link must be a YouTube address or an https link to an MP4 or WebM file.")).andExpect(model().attribute("videoLink", "https://vimeo.com/1"));
+        verify(products, never()).update(any(), any(), any());
+    }
 }

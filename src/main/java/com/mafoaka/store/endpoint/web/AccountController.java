@@ -235,6 +235,8 @@ class AccountController {
     String edit(@PathVariable UUID id, @RequestParam(defaultValue = "") String name, @RequestParam(defaultValue = "") String category, @RequestParam(required = false) BigDecimal price,
                 @RequestParam(defaultValue = "") String description, @RequestParam(defaultValue = "") String color, @RequestParam(defaultValue = "") String sourceUrl,
                 @RequestParam(required = false) List<MultipartFile> photos, @RequestParam(defaultValue = "") String photoLinks,
+                @RequestParam(required = false) List<UUID> removeImage, @RequestParam(required = false) UUID coverImage, @RequestParam(defaultValue = "false") boolean removeVideo,
+                @RequestParam(required = false) MultipartFile video, @RequestParam(defaultValue = "") String videoLink,
                 Model m, HttpSession s, Principal p, HttpServletResponse response) {
         layout.fill(m, s, p);
         AppUser me = currentUser.require(p);
@@ -244,9 +246,16 @@ class AccountController {
             updateValidator.validate(change);
             if (price == null) throw new BadRequestException("Price must be between 300 and 100 000 000 Ar.");
             lines(photoLinks).forEach(validator::validateImageLink);
+            validator.validateVideo(video, videoLink);
             Product updated = products.update(id, mapper.toDomain(change), me);
+            List<UUID> removed = removeImage == null ? List.of() : removeImage;
+            removed.forEach(imageId -> products.removePhoto(id, imageId, me));
             if (photos != null) photos.stream().filter(photo -> !photo.isEmpty()).forEach(photo -> products.addPhoto(id, mapper.toDomain(photo), me));
             lines(photoLinks).forEach(link -> products.addPhotoLink(id, link, me));
+            if (coverImage != null && !removed.contains(coverImage)) products.setCover(id, coverImage, me);
+            if (video != null && !video.isEmpty()) products.setVideoUpload(id, mapper.toDomain(video), me);
+            else if (!videoLink.isBlank()) products.setVideoLink(id, videoLink.trim(), me);
+            else if (removeVideo) products.removeVideo(id, me);
             return "redirect:" + paths.product(updated);
         } catch (BadRequestException | BadGatewayException e) {
             response.setStatus(e.status().value());
@@ -254,7 +263,7 @@ class AccountController {
             m.addAttribute("error", e.getMessage());
             m.addAttribute("name", name.trim()); m.addAttribute("category", category.trim()); m.addAttribute("price", price);
             m.addAttribute("description", description.trim()); m.addAttribute("sourceUrl", sourceUrl.trim()); m.addAttribute("color", color);
-            m.addAttribute("photoLinks", photoLinks.trim());
+            m.addAttribute("photoLinks", photoLinks.trim()); m.addAttribute("videoLink", videoLink.trim());
             return "product-edit";
         }
     }

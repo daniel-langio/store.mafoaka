@@ -14,24 +14,12 @@
     <div class="field"><label for="price">Price (Ar)</label><input id="price" name="price" type="number" inputmode="numeric" step="1" min="300" max="100000000" aria-describedby="price-hint" required th:value="${price}"><small class="hint" id="price-hint">Between 300 and 100 000 000 Ar.</small></div>
     <div class="field"><label for="description">Description (optional)</label><textarea id="description" name="description" rows="5" maxlength="2000" aria-describedby="description-hint" th:text="${description}"></textarea><small class="hint" id="description-hint">Up to 2000 characters.</small></div>
     <div class="field"><label for="sourceUrl">Source (optional)</label><input id="sourceUrl" name="sourceUrl" type="url" inputmode="url" maxlength="2048" aria-describedby="sourceUrl-hint" th:value="${sourceUrl}"><small class="hint" id="sourceUrl-hint">Where the product comes from, starting with https://. Shown as a "Source" link on the product page.</small></div>
-    <div class="field"><label for="photos">Photos (optional)</label><input id="photos" type="file" name="photos" accept="image/jpeg,image/png" multiple aria-describedby="photos-hint"><small class="hint" id="photos-hint">Up to 6 photos, JPEG or PNG, 5 MB each. The first is the cover.</small></div>
-    <div class="field"><label for="photoLinks">Image links (optional)</label><textarea id="photoLinks" name="photoLinks" rows="3" maxlength="13000" inputmode="url" aria-describedby="photoLinks-hint" th:text="${photoLinks}"></textarea><small class="hint" id="photoLinks-hint">One https link per line, shown after the uploaded photos, 6 photos in all. The image is not copied: a link that expires (Facebook links do after some weeks) stops showing, an upload stays.</small></div>
-    <div class="field"><label for="video">Video file (optional)</label><input id="video" type="file" name="video" accept="video/mp4,video/webm" aria-describedby="video-hint"><small class="hint" id="video-hint">One video per product: MP4 or WebM, 25 MB at most.</small></div>
-    <div class="field"><label for="videoLink">Video link (optional)</label><input id="videoLink" name="videoLink" type="url" inputmode="url" maxlength="2048" aria-describedby="videoLink-hint" th:value="${videoLink}"><small class="hint" id="videoLink-hint">A YouTube address or an https link to an MP4 or WebM file. Use the file or the link, not both.</small></div>
+    <th:block th:replace="~{fragments :: mediaFallback}"></th:block>
     <fieldset class="choice"><legend>Kind of product</legend>
       <label class="row"><input type="radio" name="digital" value="true" th:checked="${digital == null or digital}"> Digital, the buyer downloads a file</label>
       <label class="row"><input type="radio" name="digital" value="false" th:checked="${digital != null and !digital}"> Physical, delivered to the buyer</label>
     </fieldset>
-    <div class="field js-only" data-media>
-      <p class="field-title" id="mediaTitleLabel">Media (optional) <span data-media-count aria-live="polite"></span></p>
-      <ul class="photos tiles" aria-labelledby="mediaTitleLabel" aria-describedby="mediaHint">
-        <li class="add"><button type="button" class="add-tile" id="mediaAdd"><b aria-hidden="true">+</b>Add</button></li>
-      </ul>
-      <small class="hint" id="mediaHint">Up to 6 images, JPEG or PNG, 5 MB each, the first is the cover. One video, MP4 or WebM up to 25 MB, a YouTube link or a link to a video file. An upload stays; a link stops showing when its source expires.</small>
-      <p class="err" role="alert" data-media-error hidden></p>
-      <input id="imagePicker" type="file" accept="image/jpeg,image/png" multiple hidden>
-      <input id="videoPicker" type="file" accept="video/mp4,video/webm" hidden>
-    </div>
+    <th:block th:replace="~{fragments :: mediaField(${images}, ${video})}"></th:block>
     <div class="field" data-digital-only><label for="file">Product file</label><input id="file" type="file" name="file" aria-describedby="file-hint"><small class="hint" id="file-hint">The file the buyer receives, 25 MB at most. A .zip also gets a purchase receipt added.</small></div>
     <div class="field" data-digital-only><label for="deliveryText">Message to the buyer (optional)</label><textarea id="deliveryText" name="deliveryText" rows="3" maxlength="2000" aria-describedby="deliveryText-hint" th:text="${deliveryText}"></textarea><small class="hint" id="deliveryText-hint">Sent with the download link. Up to 2000 characters.</small></div>
     <fieldset class="swatches"><legend>Cover color</legend>
@@ -39,26 +27,7 @@
     </fieldset>
     <button class="btn solid">PUBLISH</button>
   </form>
-  <dialog class="picker" id="mediaDialog" aria-labelledby="mediaTitle" data-opener="mediaAdd">
-    <h2 id="mediaTitle">Add media</h2>
-    <div class="steps" data-step="kind">
-      <p class="hint">What do you want to add?</p>
-      <button type="button" class="btn" data-kind="image">Image</button>
-      <button type="button" class="btn" data-kind="video">Video</button>
-    </div>
-    <div class="steps" data-step="source" hidden>
-      <p class="hint" data-source-hint></p>
-      <button type="button" class="btn" data-source="upload">Upload</button>
-      <button type="button" class="btn" data-source="link">Link</button>
-      <button type="button" class="btn" data-back>BACK</button>
-    </div>
-    <form class="form steps" id="mediaLinkForm" data-step="link" hidden novalidate>
-      <div class="field"><label for="mediaLink" data-link-label>Link</label><input id="mediaLink" type="url" inputmode="url" maxlength="2048" placeholder="https://" aria-describedby="mediaLinkHint mediaLinkError"><small class="hint" id="mediaLinkHint" data-link-hint></small><p class="err" id="mediaLinkError" role="alert" hidden></p></div>
-      <button class="btn solid">ADD</button>
-      <button type="button" class="btn" data-back>BACK</button>
-    </form>
-    <button type="button" class="btn" data-pick-close>CANCEL</button>
-  </dialog>
+  <th:block th:replace="~{fragments :: mediaDialog}"></th:block>
 </main>
 <aside th:replace="~{layout :: drawer}"></aside>
 <footer th:replace="~{layout :: footer}"></footer>
