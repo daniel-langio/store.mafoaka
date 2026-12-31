@@ -37,7 +37,7 @@ class MappersTest {
     @Test void mapsAProductRequestToADraftWithTrimmedTextAndNonEmptyPhotos() throws Exception {
         UUID ownerId = randomUUID();
         var request = new CreateProduct(" Zine ", " Print ", new BigDecimal("500"), "#89b2c4", " d ", null, file("z.zip", new byte[]{9}, false),
-                List.of(file("a.png", new byte[]{1}, false), file("b.png", new byte[0], true)), null, null, null);
+                List.of(file("a.png", new byte[]{1}, false), file("b.png", new byte[0], true)), null, null, null, null, null);
         ProductDraft draft = productMapper.toDomain(request, ownerId);
         assertEquals(ownerId, draft.ownerId());
         assertEquals("Zine", draft.name());
@@ -50,7 +50,7 @@ class MappersTest {
     }
 
     @Test void mapsAMissingFileAndMissingPhotos() {
-        ProductDraft draft = productMapper.toDomain(new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, null, null, null, null, null), randomUUID());
+        ProductDraft draft = productMapper.toDomain(new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, null, null, null, null, null, null, null), randomUUID());
         assertNull(draft.file());
         assertTrue(draft.photos().isEmpty());
     }
@@ -58,13 +58,13 @@ class MappersTest {
     @Test void mapsAnEmptyFilePartToNoFile() {
         MultipartFile empty = mock(MultipartFile.class);
         when(empty.isEmpty()).thenReturn(true);
-        assertNull(productMapper.toDomain(new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, empty, null, null, null, false), randomUUID()).file());
+        assertNull(productMapper.toDomain(new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, empty, null, null, null, false, null, null), randomUUID()).file());
     }
 
     @Test void reportsAnUnreadableUploadAsBadRequest() throws Exception {
         MultipartFile broken = mock(MultipartFile.class);
         when(broken.getBytes()).thenThrow(new IOException("x"));
-        var request = new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, broken, null, null, null, null);
+        var request = new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, broken, null, null, null, null, null, null);
         assertThrows(BadRequestException.class, () -> productMapper.toDomain(request, randomUUID()));
     }
 
@@ -181,8 +181,8 @@ class MappersTest {
 
     @Test void theSourceUrlGoesFromTheRequestToTheDraftAndFromTheProductToItsRestModel() {
         String source = "https://www.facebook.com/ateliervola/posts/1001";
-        assertEquals(source, productMapper.toDomain(new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, null, null, " " + source + " ", null, null), randomUUID()).sourceUrl());
-        assertEquals("", productMapper.toDomain(new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, null, null, null, null, null), randomUUID()).sourceUrl());
+        assertEquals(source, productMapper.toDomain(new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, null, null, " " + source + " ", null, null, null, null), randomUUID()).sourceUrl());
+        assertEquals("", productMapper.toDomain(new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, null, null, null, null, null, null, null), randomUUID()).sourceUrl());
         var product = com.mafoaka.store.model.product.Product.builder().id(randomUUID()).price(BigDecimal.TEN).sourceUrl(source).build();
         assertEquals(source, productMapper.toRest(product, List.of()).sourceUrl());
         assertNull(productMapper.toRest(product.toBuilder().sourceUrl(null).build(), List.of()).sourceUrl());
@@ -196,5 +196,28 @@ class MappersTest {
                 productMapper.toRest(com.mafoaka.store.model.product.ProductImage.builder().id(id).externalUrl("https://x.example/a.jpg").build()));
         assertEquals(new com.mafoaka.store.endpoint.rest.model.product.Photo(id, "k", null, "/v1/images/k/thumb", "/v1/images/k/full"),
                 productMapper.toRest(com.mafoaka.store.model.product.ProductImage.builder().id(id).imageKey("k").build()));
+    }
+
+    @Test void mapsTheVideoOfARequestToTheDraftAndSkipsAnEmptyOne() throws Exception {
+        MultipartFile video = file("v.mp4", new byte[]{1}, false), empty = file("e.mp4", new byte[0], true);
+        ProductDraft uploaded = productMapper.toDomain(new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, null, null, null, null, null, video, null), randomUUID());
+        assertEquals("v.mp4", uploaded.video().fileName());
+        assertEquals("", uploaded.videoLink());
+        ProductDraft linked = productMapper.toDomain(new CreateProduct("Zine", "Print", BigDecimal.TEN, "#89b2c4", null, null, null, null, null, null, null, empty, " https://youtu.be/dQw4w9WgXcQ "), randomUUID());
+        assertNull(linked.video());
+        assertEquals("https://youtu.be/dQw4w9WgXcQ", linked.videoLink());
+    }
+
+    @Test void mapsAVideoToTheRestModelAndAStoredVideoToAResponse() throws Exception {
+        var mapper = new com.mafoaka.store.endpoint.rest.mapper.VideoMapper();
+        var removedAt = java.time.Instant.parse("2026-12-31T10:00:00Z");
+        var rest = mapper.toRest(new com.mafoaka.store.model.video.Video(com.mafoaka.store.model.video.VideoKind.YOUTUBE, "https://e/x"), removedAt);
+        assertEquals("youtube", rest.kind());
+        assertEquals("https://e/x", rest.src());
+        assertEquals(removedAt, rest.deletedAt());
+        var response = mapper.toResponse(new com.mafoaka.store.model.video.StoredVideo(new byte[]{1, 2}, "video/mp4"));
+        assertEquals("video/mp4", response.getHeaders().getContentType().toString());
+        assertEquals("max-age=31536000, public, immutable", response.getHeaders().getCacheControl());
+        assertEquals(2, response.getBody().contentLength());
     }
 }

@@ -74,7 +74,7 @@ public class ProductsController {
         AppUser seller = currentUser.require(principal);
         CreateProduct request = product == null ? null
                 : new CreateProduct(product.name(), product.category(), product.price(), product.color() == null || product.color().isBlank() ? validator.colors().get(0) : product.color(),
-                        product.description(), product.deliveryText(), null, null, product.sourceUrl(), product.photoLinks(), null);
+                        product.description(), product.deliveryText(), null, null, product.sourceUrl(), product.photoLinks(), null, null, product.videoLink());
         validator.validate(request);
         return toRest(products.publish(mapper.toDomain(request, seller.id())));
     }
@@ -113,9 +113,10 @@ public class ProductsController {
     public Product createProduct(@RequestParam(required = false) String name, @RequestParam(required = false) String category, @RequestParam(required = false) BigDecimal price,
                                  @RequestParam(required = false) String color, @RequestParam(required = false) String description, @RequestParam(required = false) String deliveryText,
                                  @RequestParam(required = false) MultipartFile file, @RequestParam(required = false) List<MultipartFile> photos,
-                                 @RequestParam(required = false) String sourceUrl, @RequestParam(required = false) List<String> photoLinks, @RequestParam(required = false) Boolean digital, Principal principal) {
+                                 @RequestParam(required = false) String sourceUrl, @RequestParam(required = false) List<String> photoLinks, @RequestParam(required = false) Boolean digital,
+                                 @RequestParam(required = false) MultipartFile video, @RequestParam(required = false) String videoLink, Principal principal) {
         AppUser seller = currentUser.require(principal);
-        CreateProduct request = new CreateProduct(name, category, price, color, description, deliveryText, file, photos, sourceUrl, photoLinks, digital);
+        CreateProduct request = new CreateProduct(name, category, price, color, description, deliveryText, file, photos, sourceUrl, photoLinks, digital, video, videoLink);
         validator.validate(request);
         return toRest(products.publish(mapper.toDomain(request, seller.id())));
     }

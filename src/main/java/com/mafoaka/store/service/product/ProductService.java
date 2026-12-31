@@ -13,6 +13,7 @@ import com.mafoaka.store.model.product.ProductPurge;
 import com.mafoaka.store.model.product.ProductImage;
 import com.mafoaka.store.model.product.Upload;
 import com.mafoaka.store.model.user.AppUser;
+import com.mafoaka.store.service.video.VideoStore;
 import com.mafoaka.store.repository.CartItemRepository;
 import com.mafoaka.store.repository.FavoriteRepository;
 import com.mafoaka.store.repository.ProductImageRepository;
@@ -45,14 +46,15 @@ public class ProductService {
     private final FavoriteRepository favorites;
     private final ImageStore imageStore;
     private final FileStore fileStore;
+    private final VideoStore videoStore;
     private final Slugs slugs;
     private final UserRepository users;
     private static final UUID NO_SELLER = new UUID(0, 0);
     private final int archiveDays;
 
     ProductService(ProductRepository products, ProductImageRepository images, CartItemRepository cartItems, FavoriteRepository favorites,
-                   ImageStore imageStore, FileStore fileStore, Slugs slugs, UserRepository users, @Value("${app.archive-days:30}") int archiveDays) {
-        this.products = products; this.images = images; this.cartItems = cartItems; this.favorites = favorites; this.imageStore = imageStore; this.fileStore = fileStore;
+                   ImageStore imageStore, FileStore fileStore, VideoStore videoStore, Slugs slugs, UserRepository users, @Value("${app.archive-days:30}") int archiveDays) {
+        this.products = products; this.images = images; this.cartItems = cartItems; this.favorites = favorites; this.imageStore = imageStore; this.fileStore = fileStore; this.videoStore = videoStore;
         this.slugs = slugs; this.users = users; this.archiveDays = archiveDays;
     }
 
@@ -171,6 +173,31 @@ public class ProductService {
         return removed;
     }
 
+    /** Replaces the video of a product with an uploaded file and deletes the previous upload. The seller or an admin may. */
+    public Product setVideoUpload(UUID productId, Upload video, AppUser actor) {
+        Product product = manageable(productId, actor, "add a video to");
+        Product saved = products.save(product.toBuilder().videoKey(videoStore.save(video)).videoUrl(null).build());
+        videoStore.delete(product.videoKey());
+        return saved;
+    }
+
+    /** Replaces the video of a product with a link, a YouTube address or a video file, and deletes the previous upload. */
+    public Product setVideoLink(UUID productId, String url, AppUser actor) {
+        Product product = manageable(productId, actor, "add a video to");
+        Product saved = products.save(product.toBuilder().videoKey(null).videoUrl(url).build());
+        videoStore.delete(product.videoKey());
+        return saved;
+    }
+
+    /** Removes the video and deletes its upload; returns the product as it was, to show what went. */
+    public Product removeVideo(UUID productId, AppUser actor) {
+        Product product = manageable(productId, actor, "remove the video of");
+        if (product.videoKey() == null && product.videoUrl() == null) throw new NotFoundException("Product " + productId + " has no video.");
+        products.save(product.toBuilder().videoKey(null).videoUrl(null).build());
+        videoStore.delete(product.videoKey());
+        return product;
+    }
+
     /** Makes a photo the first one, which is the cover. */
     public Product setCover(UUID productId, UUID imageId, AppUser actor) {
         Product product = manageable(productId, actor, "change the photos of");
@@ -229,18 +256,20 @@ public class ProductService {
     /** A product published without a file is a physical one. */
     public Product publish(ProductDraft draft) {
         List<String> imageKeys = new ArrayList<>();
-        String fileKey;
+        String fileKey, videoKey = null;
         try {
             for (Upload photo : draft.photos()) imageKeys.add(imageStore.save(photo));
+            videoKey = draft.video() == null ? null : videoStore.save(draft.video());
             fileKey = draft.file() == null ? null : fileStore.save(draft.file());
         } catch (BadRequestException | BadGatewayException e) {
             imageKeys.forEach(imageStore::delete);
+            videoStore.delete(videoKey);
             throw e;
         }
         List<String> photoLinks = draft.photoLinks() == null ? List.of() : draft.photoLinks();
         Product saved = products.save(Product.builder().name(draft.name()).slug(slugFor(draft.ownerId(), draft.name())).category(draft.category()).digital(draft.file() != null).color(draft.color())
                 .price(draft.price().setScale(0, RoundingMode.HALF_UP)).ownerId(draft.ownerId()).deliveryText(emptyToNull(draft.deliveryText()))
-                .description(emptyToNull(draft.description())).sourceUrl(emptyToNull(draft.sourceUrl())).fileKey(fileKey).fileName(draft.file() == null ? null : fileName(draft.file()))
+                .description(emptyToNull(draft.description())).sourceUrl(emptyToNull(draft.sourceUrl())).videoKey(videoKey).videoUrl(emptyToNull(draft.videoLink())).fileKey(fileKey).fileName(draft.file() == null ? null : fileName(draft.file()))
                 .imageKey(imageKeys.isEmpty() ? null : imageKeys.get(0)).coverUrl(imageKeys.isEmpty() && !photoLinks.isEmpty() ? photoLinks.get(0) : null).build());
         for (int position = 0; position < imageKeys.size(); position++)
             images.save(ProductImage.builder().productId(saved.id()).imageKey(imageKeys.get(position)).position(position).build());
@@ -339,6 +368,7 @@ public class ProductService {
         products.delete(product);
         images.findByProductId(productId).forEach(i -> imageStore.delete(i.imageKey()));
         imageStore.delete(product.imageKey()); // no-op when already removed above
+        videoStore.delete(product.videoKey());
         images.deleteByProductId(productId);
         return product;
     }

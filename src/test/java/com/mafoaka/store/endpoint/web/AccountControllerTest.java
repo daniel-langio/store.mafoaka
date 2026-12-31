@@ -1,5 +1,6 @@
 package com.mafoaka.store.endpoint.web;
 
+import com.mafoaka.store.service.video.VideoResolver;
 import static java.util.UUID.randomUUID;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.mockito.ArgumentMatchers.any;
@@ -39,7 +40,7 @@ class AccountControllerTest extends WebTestSupport {
     private final ProductService products = mock(ProductService.class);
     private final UserService users = mock(UserService.class);
     private final FavoriteService favorites = mock(FavoriteService.class);
-    private final MockMvc mvc = mvc(new AccountController(products, users, favorites, currentUser, new CreateProductValidator(), new ProductMapper(), new ProductActionsValidator(), new ProductActionMapper(), new UpdateProductValidator(new CreateProductValidator()), layout, new Paths(users, "https://store.test")));
+    private final MockMvc mvc = mvc(new AccountController(products, users, favorites, currentUser, new CreateProductValidator(new VideoResolver()), new ProductMapper(), new ProductActionsValidator(), new ProductActionMapper(), new UpdateProductValidator(new CreateProductValidator(new VideoResolver())), layout, new Paths(users, "https://store.test")));
     private final AppUser me = AppUser.builder().id(randomUUID()).email("me@x.io").handle("me").build();
 
     /** A seller known by id and by handle; returns the path of their page. */

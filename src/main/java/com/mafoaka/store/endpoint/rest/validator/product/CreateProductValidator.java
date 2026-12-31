@@ -2,6 +2,7 @@ package com.mafoaka.store.endpoint.rest.validator.product;
 
 import com.mafoaka.store.endpoint.rest.model.product.CreateProduct;
 import com.mafoaka.store.exception.BadRequestException;
+import com.mafoaka.store.service.video.VideoResolver;
 import java.math.BigDecimal;
 import java.net.URI;
 import java.net.URISyntaxException;
@@ -14,6 +15,10 @@ public class CreateProductValidator {
     private static final List<String> COLORS = List.of("#89b2c4", "#8cbfb5", "#ded9cb", "#e1d1d2", "#de6137", "#284c60", "#af272f", "#24292a");
     private static final BigDecimal MIN_PRICE = new BigDecimal("300"), MAX_PRICE = new BigDecimal("100000000");
     private static final int MAX_PHOTOS = 6, MAX_URL = 2048;
+
+    private final VideoResolver videos;
+
+    public CreateProductValidator(VideoResolver videos) { this.videos = videos; }
 
     public List<String> colors() { return COLORS; }
 
@@ -31,12 +36,23 @@ public class CreateProductValidator {
         if (product.photoLinks() != null) product.photoLinks().stream().filter(link -> !trim(link).isEmpty()).forEach(this::validateImageLink);
         validateSourceUrl(product.sourceUrl());
         validateDigital(product);
+        validateVideo(product);
     }
 
     private void validateDigital(CreateProduct product) {
         boolean hasFile = product.file() != null && !product.file().isEmpty();
         if (Boolean.TRUE.equals(product.digital()) && !hasFile) throw new BadRequestException("A digital product needs its file.");
         if (Boolean.FALSE.equals(product.digital()) && hasFile) throw new BadRequestException("A physical product has no file.");
+    }
+
+    private void validateVideo(CreateProduct product) {
+        boolean hasFile = product.video() != null && !product.video().isEmpty(), hasLink = !trim(product.videoLink()).isEmpty();
+        if (hasFile && hasLink) throw new BadRequestException("A product has one video: a file or a link.");
+        if (hasLink) validateVideoLink(product.videoLink());
+    }
+
+    public void validateVideoLink(String link) {
+        if (videos.fromLink(link).isEmpty()) throw new BadRequestException("A video link must be a YouTube address or an https link to an MP4 or WebM file.");
     }
 
     public void validateName(String name) {

@@ -26,6 +26,8 @@ public class Product {
     @Column(length = 2048) private final String sourceUrl;
     @Column(length = 2048) private final String coverUrl;
     @Column(length = 80) private final String slug;
+    private final String videoKey;
+    @Column(length = 2048) private final String videoUrl;
 
     protected Product() {
         this.id = null;
@@ -45,6 +47,8 @@ public class Product {
         this.sourceUrl = null;
         this.coverUrl = null;
         this.slug = null;
+        this.videoKey = null;
+        this.videoUrl = null;
     }
 
     private Product(Builder b) {
@@ -65,6 +69,8 @@ public class Product {
         this.sourceUrl = b.sourceUrl;
         this.coverUrl = b.coverUrl;
         this.slug = b.slug;
+        this.videoKey = b.videoKey;
+        this.videoUrl = b.videoUrl;
     }
 
     public static Builder builder() { return new Builder(); }
@@ -98,6 +104,10 @@ public class Product {
 
     public String slug() { return slug; }
 
+    public String videoKey() { return videoKey; }
+
+    public String videoUrl() { return videoUrl; }
+
     public String fullUrl() { return imageKey == null ? coverUrl : "/img/" + imageKey + "/full"; }
 
     @Override public boolean equals(Object o) { return o instanceof Product other && id != null && id.equals(other.id); }
@@ -121,6 +131,8 @@ public class Product {
         private String sourceUrl;
         private String coverUrl;
         private String slug;
+        private String videoKey;
+        private String videoUrl;
 
         private Builder() { }
 
@@ -142,6 +154,8 @@ public class Product {
             this.sourceUrl = s.sourceUrl;
             this.coverUrl = s.coverUrl;
             this.slug = s.slug;
+            this.videoKey = s.videoKey;
+            this.videoUrl = s.videoUrl;
         }
 
         public Builder id(UUID id) { this.id = id; return this; }
@@ -162,6 +176,8 @@ public class Product {
         public Builder coverUrl(String coverUrl) { this.coverUrl = coverUrl; return this; }
 
         public Builder slug(String slug) { this.slug = slug; return this; }
+        public Builder videoKey(String videoKey) { this.videoKey = videoKey; return this; }
+        public Builder videoUrl(String videoUrl) { this.videoUrl = videoUrl; return this; }
         public Product build() { return new Product(this); }
     }
 }

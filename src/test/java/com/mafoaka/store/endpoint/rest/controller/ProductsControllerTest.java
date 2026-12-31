@@ -1,5 +1,6 @@
 package com.mafoaka.store.endpoint.rest.controller;
 
+import com.mafoaka.store.service.video.VideoResolver;
 import static java.util.UUID.randomUUID;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -34,7 +35,7 @@ import org.springframework.test.web.servlet.MockMvc;
 
 class ProductsControllerTest extends RestTestSupport {
     private final ProductService products = mock(ProductService.class);
-    private final MockMvc mvc = mvc(new ProductsController(products, new ProductMapper(), new CreateProductValidator(), new UpdateProductValidator(new CreateProductValidator()), new PageValidator(), currentUser, new CriteriaValidator(), new CriterionMapper()));
+    private final MockMvc mvc = mvc(new ProductsController(products, new ProductMapper(), new CreateProductValidator(new VideoResolver()), new UpdateProductValidator(new CreateProductValidator(new VideoResolver())), new PageValidator(), currentUser, new CriteriaValidator(), new CriterionMapper()));
     private final AppUser seller = AppUser.builder().id(randomUUID()).build();
 
     private Product product(UUID id) {

@@ -181,6 +181,97 @@ paths:
           content:
             application/json:
               schema: { $ref: '#/components/schemas/Error' }
+  /v1/products/{productId}/video:
+    parameters:
+      - $ref: '#/components/parameters/ProductId'
+    get:
+      tags: [Products]
+      operationId: getProductVideo
+      summary: Get the video of a product.
+      description: An unlisted product is visible to its seller and to the admins only.
+      responses:
+        '200':
+          description: The video, with what a player needs in `src`.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Video' }
+        '404':
+          description: The product does not exist or has no video.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    post:
+      tags: [Products]
+      operationId: createProductVideo
+      summary: Set the video of a product.
+      description: A product has one video, so a new one replaces the previous one and an uploaded file is deleted. Only the seller or an admin may set it. The video is an uploaded MP4 or WebM file of at most 25 MB (multipart) or a link (JSON) to a YouTube video or to an https MP4, WebM or OGV file. A link is never fetched; a YouTube video is shown in the privacy-enhanced player that offers only videos of the same channel, and the page stops it at its end so that no suggestions appear.
+      security: [{ session: [] }, { bearer: [] }]
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [video]
+              properties:
+                video: { type: string, format: binary, description: MP4 or WebM file of at most 25 MB. }
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateVideoLink' }
+      responses:
+        '201':
+          description: The video.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Video' }
+        '400':
+          description: The part named video is missing or empty, it is not an MP4 or WebM file of at most 25 MB, or the link is neither a YouTube address nor an https link to an MP4, WebM or OGV file.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: The user is neither the seller of the product nor an admin.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: The product does not exist.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '500':
+          description: The uploads are not configured on this server.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '502':
+          description: The video could not be stored.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+    delete:
+      tags: [Products]
+      operationId: deleteProductVideo
+      summary: Remove the video of a product.
+      description: The uploaded file is deleted too; a link is only forgotten. Only the seller or an admin may remove it.
+      security: [{ session: [] }, { bearer: [] }]
+      responses:
+        '200':
+          description: The removed video, with the date of its removal.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Video' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403':
+          description: The user is neither the seller of the product nor an admin.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '404':
+          description: The product does not exist or has no video.
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
   /v1/products/{productId}:
     parameters:
       - $ref: '#/components/parameters/ProductId'
@@ -509,6 +600,28 @@ paths:
           content:
             image/jpeg:
               schema: { type: string, format: binary }
+        '404': { $ref: '#/components/responses/NotFound' }
+  /v1/videos/{videoKey}:
+    parameters:
+      - name: videoKey
+        in: path
+        required: true
+        schema: { type: string, format: uuid, example: 5d1e8a37-2b4c-4e90-8f16-3a7c9b0d2e48 }
+    get:
+      tags: [Products]
+      operationId: getVideoFile
+      summary: Get an uploaded product video.
+      description: Answers a `Range` request with the requested bytes (206), so that a player can seek.
+      responses:
+        '200':
+          description: The MP4 or WebM file, cacheable for a year.
+          content:
+            video/mp4:
+              schema: { type: string, format: binary }
+            video/webm:
+              schema: { type: string, format: binary }
+        '206':
+          description: The requested bytes of the file.
         '404': { $ref: '#/components/responses/NotFound' }
   /v1/site-settings:
     get:
@@ -922,6 +1035,18 @@ components:
         listed: { type: boolean, description: A product that is not listed is hidden from the public pages and kept for its seller., example: true }
         archivedAt: { type: string, format: date-time, nullable: true, description: Date of the archiving. An archived product is unlisted and is deleted after the archive days., example: null }
         sourceUrl: { type: string, format: uri, maxLength: 2048, nullable: true, description: Where the product comes from, an absolute http or https URL. Null when the product has none., example: 'https://www.facebook.com/ateliervola/posts/1001' }
+    CreateVideoLink:
+      type: object
+      required: [url]
+      properties:
+        url: { type: string, format: uri, maxLength: 2048, description: A YouTube address or an https link to an MP4, WebM or OGV file., example: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ' }
+    Video:
+      type: object
+      required: [kind, src]
+      properties:
+        kind: { type: string, enum: [upload, link, youtube], description: "`upload` is a file of the store, `link` a video file elsewhere, `youtube` a YouTube video.", example: youtube }
+        src: { type: string, description: The file URL for `upload` and `link`; the embed URL of the player for `youtube., example: 'https://www.youtube-nocookie.com/embed/dQw4w9WgXcQ?rel=0&modestbranding=1&playsinline=1&iv_load_policy=3&enablejsapi=1' }
+        deletedAt: { type: string, format: date-time, nullable: true, description: The removal date, present on the response of a removal only. }
     Photo:
       type: object
       required: [thumbUrl, fullUrl]
@@ -962,6 +1087,7 @@ components:
           type: array
           description: Image links, absolute https URLs shown as is after the uploaded photos; at most 6 photos in all. A link may expire.
           items: { type: string, format: uri, maxLength: 2048, example: 'https://scontent.example.net/v/t39/chair.jpg' }
+        videoLink: { type: string, format: uri, maxLength: 2048, description: A YouTube address or an https link to an MP4, WebM or OGV file., example: 'https://youtu.be/dQw4w9WgXcQ' }
     CreateProduct:
       type: object
       required: [name, category, price, color]
@@ -973,6 +1099,8 @@ components:
         description: { type: string, maxLength: 2000 }
         deliveryText: { type: string, maxLength: 2000, description: Message emailed to the buyer once the payment succeeds. }
         file: { type: string, format: binary, description: The downloadable file, at most 25 MB. }
+        video: { type: string, format: binary, description: MP4 or WebM file of at most 25 MB. Not with `videoLink`. }
+        videoLink: { type: string, format: uri, maxLength: 2048, description: A YouTube address or an https link to an MP4, WebM or OGV file. Not with `video`., example: 'https://youtu.be/dQw4w9WgXcQ' }
         digital: { type: boolean, description: "`true` needs the file, `false` takes none. Absent means digital when a file is sent.", example: true }
         sourceUrl: { type: string, format: uri, maxLength: 2048, nullable: true, description: Where the product comes from, an absolute http or https URL. Absent or empty means none., example: 'https://www.facebook.com/ateliervola/posts/1001' }
         photoLinks:

@@ -1,5 +1,6 @@
 package com.mafoaka.store.service.product;
 
+import com.mafoaka.store.service.video.VideoStore;
 import com.mafoaka.store.repository.UserRepository;
 import com.mafoaka.store.model.product.ProductAttribute;
 import com.mafoaka.store.model.product.Criterion;
@@ -41,7 +42,8 @@ class ProductServiceTest {
     private final ImageStore imageStore = mock(ImageStore.class);
     private final FileStore fileStore = mock(FileStore.class);
     private final UserRepository users = mock(UserRepository.class);
-    private final ProductService service = new ProductService(products, images, cartItems, favorites, imageStore, fileStore, new Slugs(), users, 30);
+    private final VideoStore videoStore = mock(VideoStore.class);
+    private final ProductService service = new ProductService(products, images, cartItems, favorites, imageStore, fileStore, videoStore, new Slugs(), users, 30);
 
     private Product product(String category) { return Product.builder().id(randomUUID()).category(category).build(); }
 
@@ -88,7 +90,7 @@ class ProductServiceTest {
     }
 
     private ProductDraft draft(UUID ownerId, List<Upload> photos) {
-        return new ProductDraft(ownerId, "Zine", "Print", new BigDecimal("1500.4"), "#89b2c4", "", "Thanks", new Upload("C:\\docs\\my zine!.pdf", new byte[]{1}), photos, null, List.of());
+        return new ProductDraft(ownerId, "Zine", "Print", new BigDecimal("1500.4"), "#89b2c4", "", "Thanks", new Upload("C:\\docs\\my zine!.pdf", new byte[]{1}), photos, null, List.of(), null, null);
     }
 
     @Test void publishStoresThePhotosTheFileAndTheProduct() {
@@ -118,7 +120,7 @@ class ProductServiceTest {
     @Test void publishWithoutPhotosKeepsTheCoverEmptyAndShortensALongFileName() {
         when(fileStore.save(any(Upload.class))).thenReturn("fileKey");
         when(products.save(any(Product.class))).thenAnswer(i -> i.getArgument(0));
-        ProductDraft longName = new ProductDraft(randomUUID(), "Zine", "Print", BigDecimal.TEN, "#89b2c4", "text", null, new Upload("x".repeat(200) + ".zip", new byte[]{1}), List.of(), null, List.of());
+        ProductDraft longName = new ProductDraft(randomUUID(), "Zine", "Print", BigDecimal.TEN, "#89b2c4", "text", null, new Upload("x".repeat(200) + ".zip", new byte[]{1}), List.of(), null, List.of(), null, null);
         Product saved = service.publish(longName);
         assertNull(saved.imageKey());
         assertEquals("text", saved.description());
@@ -373,7 +375,7 @@ class ProductServiceTest {
 
     @Test void aProductPublishedWithoutAFileIsAPhysicalOne() {
         when(products.save(any(Product.class))).thenAnswer(call -> ((Product) call.getArgument(0)).toBuilder().id(randomUUID()).build());
-        Product saved = service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(), null, List.of()));
+        Product saved = service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(), null, List.of(), null, null));
         assertFalse(saved.digital());
         assertNull(saved.fileKey());
         assertNull(saved.fileName());
@@ -430,8 +432,8 @@ class ProductServiceTest {
     @Test void aProductKeepsItsSourceUrlAndABlankOneIsNone() {
         when(products.save(any(Product.class))).thenAnswer(call -> ((Product) call.getArgument(0)).toBuilder().id(randomUUID()).build());
         String source = "https://www.facebook.com/ateliervola/posts/1001";
-        assertEquals(source, service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(), source, List.of())).sourceUrl());
-        assertNull(service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(), "", List.of())).sourceUrl());
+        assertEquals(source, service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(), source, List.of(), null, null)).sourceUrl());
+        assertNull(service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(), "", List.of(), null, null)).sourceUrl());
     }
 
     private ProductImage photo(UUID productId, int position, String imageKey, String link) {
@@ -554,7 +556,7 @@ class ProductServiceTest {
     @Test void publishingWithLinksOnlyMakesTheFirstLinkTheCoverAndKeepsTheirOrder() {
         when(products.save(any(Product.class))).thenAnswer(call -> ((Product) call.getArgument(0)).toBuilder().id(randomUUID()).build());
         Product saved = service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(), null,
-                List.of("https://img.example/a.jpg", "https://img.example/b.jpg")));
+                List.of("https://img.example/a.jpg", "https://img.example/b.jpg"), null, null));
         assertNull(saved.imageKey());
         assertEquals("https://img.example/a.jpg", saved.coverUrl());
         ArgumentCaptor<ProductImage> rows = ArgumentCaptor.forClass(ProductImage.class);
@@ -568,7 +570,7 @@ class ProductServiceTest {
         when(imageStore.save(upload)).thenReturn("k1");
         when(products.save(any(Product.class))).thenAnswer(call -> ((Product) call.getArgument(0)).toBuilder().id(randomUUID()).build());
         Product saved = service.publish(new ProductDraft(randomUUID(), "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(upload), null,
-                List.of("https://img.example/a.jpg")));
+                List.of("https://img.example/a.jpg"), null, null));
         assertEquals("k1", saved.imageKey());
         assertNull(saved.coverUrl());
         ArgumentCaptor<ProductImage> rows = ArgumentCaptor.forClass(ProductImage.class);
@@ -607,5 +609,91 @@ class ProductServiceTest {
         verify(products).save(saved.capture());
         assertEquals(old.id(), saved.getValue().id());
         assertEquals("ceramic-mug", saved.getValue().slug());
+    }
+
+    private ProductDraft videoDraft(UUID ownerId, Upload video, String link) {
+        return new ProductDraft(ownerId, "Chair", "Home", new BigDecimal("45000"), "#89b2c4", "Oak", "", null, List.of(), null, List.of(), video, link);
+    }
+
+    @Test void publishKeepsAnUploadedVideoOrALinkOnTheProduct() {
+        UUID ownerId = randomUUID();
+        Upload video = new Upload("v.mp4", new byte[]{1});
+        when(videoStore.save(video)).thenReturn("vk1");
+        when(products.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+        Product uploaded = service.publish(videoDraft(ownerId, video, null));
+        assertEquals("vk1", uploaded.videoKey());
+        assertNull(uploaded.videoUrl());
+        Product linked = service.publish(videoDraft(ownerId, null, "https://youtu.be/dQw4w9WgXcQ"));
+        assertNull(linked.videoKey());
+        assertEquals("https://youtu.be/dQw4w9WgXcQ", linked.videoUrl());
+    }
+
+    @Test void publishDeletesTheStoredVideoWhenTheFileIsRejectedAndThePhotosWhenTheVideoIs() {
+        Upload video = new Upload("v.mp4", new byte[]{1}), photo = new Upload("a.png", new byte[]{1});
+        when(videoStore.save(video)).thenReturn("vk1");
+        when(fileStore.save(any(Upload.class))).thenThrow(new BadRequestException("no file"));
+        assertThrows(BadRequestException.class, () -> service.publish(new ProductDraft(randomUUID(), "Zine", "Print", BigDecimal.TEN, "#89b2c4", "", "", new Upload("z.zip", new byte[]{1}), List.of(), null, List.of(), video, null)));
+        verify(videoStore).delete("vk1");
+        Upload bad = new Upload("v.avi", new byte[]{1});
+        when(imageStore.save(photo)).thenReturn("k1");
+        when(videoStore.save(bad)).thenThrow(new BadRequestException("Upload an MP4 or WebM video."));
+        assertThrows(BadRequestException.class, () -> service.publish(new ProductDraft(randomUUID(), "Zine", "Print", BigDecimal.TEN, "#89b2c4", "", "", null, List.of(photo), null, List.of(), bad, null)));
+        verify(imageStore).delete("k1");
+        verify(videoStore).delete(null);
+        verify(products, never()).save(any());
+    }
+
+    @Test void theSellerReplacesTheVideoWithAnUploadOrALinkAndTheOldUploadIsDeleted() {
+        UUID ownerId = randomUUID();
+        AppUser seller = AppUser.builder().id(ownerId).build();
+        Product product = owned(ownerId, true).toBuilder().videoKey("old").build();
+        when(products.findById(product.id())).thenReturn(Optional.of(product));
+        when(products.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+        Upload video = new Upload("v.mp4", new byte[]{1});
+        when(videoStore.save(video)).thenReturn("new");
+        Product uploaded = service.setVideoUpload(product.id(), video, seller);
+        assertEquals("new", uploaded.videoKey());
+        assertNull(uploaded.videoUrl());
+        Product linked = service.setVideoLink(product.id(), "https://youtu.be/dQw4w9WgXcQ", seller);
+        assertNull(linked.videoKey());
+        assertEquals("https://youtu.be/dQw4w9WgXcQ", linked.videoUrl());
+        verify(videoStore, times(2)).delete("old");
+    }
+
+    @Test void onlyTheSellerOrAnAdminSetsOrRemovesTheVideo() {
+        UUID ownerId = randomUUID();
+        Product product = owned(ownerId, true).toBuilder().videoUrl("https://youtu.be/dQw4w9WgXcQ").build();
+        when(products.findById(product.id())).thenReturn(Optional.of(product));
+        when(products.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+        AppUser stranger = AppUser.builder().id(randomUUID()).build();
+        assertEquals("Only the seller or an admin can add a video to this product.",
+                assertThrows(ForbiddenException.class, () -> service.setVideoLink(product.id(), "https://youtu.be/dQw4w9WgXcQ", stranger)).getMessage());
+        assertThrows(ForbiddenException.class, () -> service.setVideoUpload(product.id(), new Upload("v.mp4", new byte[]{1}), stranger));
+        assertEquals("Only the seller or an admin can remove the video of this product.",
+                assertThrows(ForbiddenException.class, () -> service.removeVideo(product.id(), stranger)).getMessage());
+        assertDoesNotThrow(() -> service.removeVideo(product.id(), admin()));
+    }
+
+    @Test void removingTheVideoDeletesItsUploadAndReturnsTheProductAsItWas() {
+        UUID ownerId = randomUUID();
+        Product product = owned(ownerId, true).toBuilder().videoKey("vk").build();
+        when(products.findById(product.id())).thenReturn(Optional.of(product));
+        when(products.save(any(Product.class))).thenAnswer(call -> call.getArgument(0));
+        assertSame(product, service.removeVideo(product.id(), AppUser.builder().id(ownerId).build()));
+        ArgumentCaptor<Product> saved = ArgumentCaptor.forClass(Product.class);
+        verify(products).save(saved.capture());
+        assertNull(saved.getValue().videoKey());
+        assertNull(saved.getValue().videoUrl());
+        verify(videoStore).delete("vk");
+        Product bare = owned(ownerId, true);
+        assertEquals("Product " + bare.id() + " has no video.", assertThrows(NotFoundException.class, () -> service.removeVideo(bare.id(), AppUser.builder().id(ownerId).build())).getMessage());
+    }
+
+    @Test void deletingAProductDeletesItsVideoUpload() {
+        AppUser seller = AppUser.builder().id(randomUUID()).build();
+        Product product = product("Home").toBuilder().ownerId(seller.id()).videoKey("vk").build();
+        when(products.findById(product.id())).thenReturn(Optional.of(product));
+        service.delete(product.id(), seller);
+        verify(videoStore).delete("vk");
     }
 }
